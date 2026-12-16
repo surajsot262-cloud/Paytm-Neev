@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(0, 186, 242, 0.14) 0%, transparent 40%),
+      radial-gradient(circle at 88% 12%, rgba(0, 41, 112, 0.10) 0%, transparent 42%),
+      linear-gradient(180deg, #f6f9ff 0%, #eef3fb 100%);
+    color: #0b1938;
+    min-height: 100vh;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.inspector-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.inspector-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.08);
+}
+.inspector-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 186, 242, 0.45);
+  border-radius: 9999px;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  animation: skeletonShimmer 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}

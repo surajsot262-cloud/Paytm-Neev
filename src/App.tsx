@@ -1,0 +1,2675 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
+import {
+  QrCode,
+  TrendingUp,
+  ShieldAlert,
+  Award,
+  RotateCcw,
+  Sparkles,
+  Wifi,
+  BatteryCharging,
+  AlertTriangle,
+  RefreshCw,
+  Zap,
+  ArrowUpRight,
+  MessageCircleHeart,
+  HelpCircle,
+  QrCode as QrCodeIcon,
+} from 'lucide-react';
+import {
+  computeLocalNeevDecision,
+  generateCoPilotChatReply,
+  generateTicketAutoReply,
+  generateWebsiteHelpReply,
+  getNeevAI,
+} from './ai/neevEngine';
+import { AiBrainInspector } from './components/AiBrainInspector';
+import { DailySpendTargetPanel } from './components/DailySpendTargetPanel';
+import { DatabaseUsersPanel, type DbStats } from './components/DatabaseUsersPanel';
+import { FloatingNeevSahayak } from './components/FloatingNeevSahayak';
+import { HelpSupportPanel } from './components/HelpSupportPanel';
+import { HowToUseModal } from './components/HowToUseModal';
+import { LeaderboardPanel } from './components/LeaderboardPanel';
+import { LoginPage, type AuthSession } from './components/LoginPage';
+import { PaymentHistoryModal } from './components/PaymentHistoryModal';
+import { QrProfileBankModal } from './components/QrProfileBankModal';
+import { Screen1UpiSimulator, computeRoundUpForRange } from './components/Screen1UpiSimulator';
+import { Screen2CalmDashboard } from './components/Screen2CalmDashboard';
+import { Screen3PanicShield } from './components/Screen3PanicShield';
+import { Screen4GraduatePortfolio } from './components/Screen4GraduatePortfolio';
+import { SideNav, SidebarScreenId } from './components/SideNav';
+import { SplitGroupPanel } from './components/SplitGroupPanel';
+import { TraderTerminal, getLiveStockPrice } from './components/TraderTerminal';
+import { TransactionDetailsView, type ReceiptData } from './components/TransactionDetailsView';
+import {
+  INITIAL_DAILY_SPENDS,
+  INITIAL_PORTFOLIO,
+  INITIAL_STOCK_HOLDINGS,
+  INITIAL_TRADER_WATCHLIST,
+  SEVEN_DAY_UPI_SWEEPS,
+  UPI_PRESETS,
+} from './data/presets';
+import { AnimatedRupee, AnimatedSplitBar } from './motion/MotionPrimitives';
+import {
+  MOTION_EASINGS,
+  MOTION_SPRING,
+  buttonMotionProps,
+  screenSlideVariants,
+} from './motion/tokens';
+import {
+  AiLogEntry,
+  BankAccount,
+  ChatActionChipId,
+  ChatMessage,
+  DailySpendItem,
+  Language,
+  LeaderboardPayload,
+  MarketRegime,
+  NeevAIDecision,
+  PortfolioLevel,
+  SplitStatePayload,
+  StockHolding,
+  StockOrderRecord,
+  SupportTicket,
+  SweepTransaction,
+  TabId,
+  TelemetryState,
+} from './types';
+
+function formatTimeNow(): string {
+  return new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function makeUpiRefNo(): string {
+  return `6350${Math.floor(10000000 + Math.random() * 89999999)}`;
+}
+
+function formatReceiptDateTime(): string {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  const date = now.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  return `${time.toUpperCase()}, ${date}`;
+}
+
+const SCREEN_HEADERS: Record<SidebarScreenId, { title: string; subtitle: string }> = {
+  upi: {
+    title: 'UPI Checkout & Spare-Change Sweep',
+    subtitle: 'Round up daily UPI payments automatically into Gold/Liquid + Nifty 50',
+  },
+  dashboard: {
+    title: 'Calm Wealth Vault',
+    subtitle: 'Track cushioned growth & test the -4% Market Dip Volatility Shield',
+  },
+  copilot: {
+    title: 'Panic-Shield Vernacular Co-Pilot',
+    subtitle: 'Behavioral anxiety protection in English, Hinglish & Kannada',
+  },
+  graduate: {
+    title: 'Graduate to Level 2 (65:35)',
+    subtitle: '90-day trust streak & 5-year wealth comparison vs 6.5% Bank FD',
+  },
+  spends: {
+    title: 'Daily Spends & Monthly Targets',
+    subtitle: 'Auto-updating daily spend chart with monthly spend & save goals',
+  },
+  split: {
+    title: 'Split Bills & Friend Groups',
+    subtitle: 'Add friends, create auto-split groups & push splits directly to friends’ apps',
+  },
+  leaderboard: {
+    title: 'Savings Leaderboard & Invite Friends',
+    subtitle: 'Compare who saves more this week or month & add friends via invite link',
+  },
+  trader: {
+    title: 'Stocks & ETF Trading Terminal',
+    subtitle: 'Separate active NSE trading desk with live watchlist, chart & order ticket',
+  },
+  history: {
+    title: 'Payment & Investment History',
+    subtitle: 'Searchable ledger of UPI round-ups, stock trades & profit exits',
+  },
+  telemetry: {
+    title: 'Paytm AI Engine Telemetry',
+    subtitle: 'Live behavioral inputs, anxiety score, raw request & JSON output',
+  },
+  database: {
+    title: 'Users & SQLite WAL Database',
+    subtitle: 'Multi-user persistence, search pagination & 500-user scale testing',
+  },
+  help: {
+    title: 'Help Center, Tickets & Gemini AI',
+    subtitle: 'Raise support tickets or ask our Gemini-powered assistant anything',
+  },
+};
+
+const INITIAL_SWEEPS: SweepTransaction[] = [
+  {
+    id: 'init-1',
+    merchant: 'Third Wave Coffee',
+    category: 'Food & Tea',
+    billAmount: 228,
+    sweptAmount: 22,
+    goldAdded: 18,
+    equityAdded: 4,
+    goldPctUsed: 80,
+    equityPctUsed: 20,
+    timestamp: 'Yesterday',
+    type: 'upi-sweep',
+  },
+  {
+    id: 'init-2',
+    merchant: 'Namma Metro Top-up',
+    category: 'Commute',
+    billAmount: 185,
+    sweptAmount: 15,
+    goldAdded: 12,
+    equityAdded: 3,
+    goldPctUsed: 80,
+    equityPctUsed: 20,
+    timestamp: '2 days ago',
+    type: 'upi-sweep',
+  },
+];
+
+const AUTH_STORAGE_KEY = 'paytm_neev_auth_session_v1';
+
+function readStoredAuthSession(): AuthSession | null {
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    if (parsed && typeof parsed.userId === 'string' && parsed.userId.length > 0) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function App() {
+  const prefersReduced = useReducedMotion();
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
+    readStoredAuthSession()
+  );
+  const [activeScreen, setActiveScreen] = useState<SidebarScreenId>('upi');
+  const [activeTab, setActiveTab] = useState<TabId>('upi');
+  const [tabDirection, setTabDirection] = useState<number>(1);
+  const [dipShakeTick, setDipShakeTick] = useState<number>(0);
+  const [vaultPulseTick, setVaultPulseTick] = useState<number>(0);
+  const [isAiEvaluating, setIsAiEvaluating] = useState<boolean>(false);
+
+  const [language, setLanguage] = useState<Language>('en');
+  const [roundUpRange, setRoundUpRange] = useState<number>(50);
+  const [activeUserId, setActiveUserId] = useState<string>('user-suraj');
+  const [activeUserRole, setActiveUserRole] = useState<'owner' | 'customer'>(() =>
+    authSession?.role === 'owner' || authSession?.userId === 'user-suraj' ? 'owner' : 'customer'
+  );
+  const [activeUserName, setActiveUserName] = useState<string>('Suraj Kumar');
+  const [activeUserPhone, setActiveUserPhone] = useState<string>('+91 98450 11223');
+  const [activeUserUpi, setActiveUserUpi] = useState<string>('neev.suraj@paytm');
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([
+    {
+      id: 'bank-sbi-user-suraj',
+      bankName: 'State Bank of India',
+      accountNumberMasked: '•••• 4821',
+      ifsc: 'SBIN0004120',
+      holderName: 'Suraj Kumar',
+      isPrimary: true,
+    },
+    {
+      id: 'bank-hdfc-user-suraj',
+      bankName: 'HDFC Bank',
+      accountNumberMasked: '•••• 9104',
+      ifsc: 'HDFC0001234',
+      holderName: 'Suraj Kumar',
+      isPrimary: false,
+    },
+  ]);
+  const [isProfileQrOpen, setIsProfileQrOpen] = useState<boolean>(false);
+  const [splitState, setSplitState] = useState<SplitStatePayload>({
+    friends: [],
+    groups: [],
+    sentSplits: [],
+    incomingRequests: [],
+  });
+  const [splitOnPayEnabled, setSplitOnPayEnabled] = useState<boolean>(true);
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState<'week' | 'month'>('month');
+  const [leaderboard, setLeaderboard] = useState<LeaderboardPayload>({
+    entries: [],
+    invites: [],
+  });
+  const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get('invite');
+      return code ? code.trim().toUpperCase() : null;
+    } catch {
+      return null;
+    }
+  });
+  const [inviteJoinNotice, setInviteJoinNotice] = useState<string | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<{
+    data: ReceiptData;
+    animate: boolean;
+  } | null>(null);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [dbUsersCount, setDbUsersCount] = useState<number>(3);
+  const [dbHydrated, setDbHydrated] = useState<boolean>(false);
+  const [marketRegime, setMarketRegime] = useState<MarketRegime>('calm');
+  const [level, setLevel] = useState<PortfolioLevel>(1);
+
+  const [principal, setPrincipal] = useState<number>(INITIAL_PORTFOLIO.principal);
+  const [goldValue, setGoldValue] = useState<number>(INITIAL_PORTFOLIO.goldLiquidValue);
+  const [equityValue, setEquityValue] = useState<number>(INITIAL_PORTFOLIO.equityValue);
+  const [crashDelta, setCrashDelta] = useState<{ gold: number; equity: number }>({
+    gold: 0,
+    equity: 0,
+  });
+
+  const [recentSweeps, setRecentSweeps] = useState<SweepTransaction[]>(INITIAL_SWEEPS);
+
+  // Daily Spends & Monthly Spend/Save Targets
+  const [dailySpends, setDailySpends] = useState<DailySpendItem[]>(INITIAL_DAILY_SPENDS);
+  const [monthlySpendTarget, setMonthlySpendTarget] = useState<number>(18000);
+  const [monthlySaveTarget, setMonthlySaveTarget] = useState<number>(3500);
+  const [monthlyBaseSpend, setMonthlyBaseSpend] = useState<number>(9420);
+  const [monthlySavedAmount, setMonthlySavedAmount] = useState<number>(1850);
+
+  // Trader Mode State
+  const [holdings, setHoldings] = useState<StockHolding[]>(INITIAL_STOCK_HOLDINGS);
+  const [tradingCash, setTradingCash] = useState<number>(25000);
+  const [stockOrders, setStockOrders] = useState<StockOrderRecord[]>([
+    {
+      id: 'ord-init-1',
+      symbol: 'NIFTYBEES',
+      side: 'BUY',
+      qty: 12,
+      price: 268.5,
+      total: 3222,
+      orderType: 'MARKET',
+      timestamp: 'Yesterday',
+    },
+  ]);
+
+  const [telemetry, setTelemetry] = useState<TelemetryState>({
+    appOpensToday: 1,
+    withdrawClicks: 0,
+    calmDepositsCount: 0,
+    panicWithdrawalsCount: 0,
+    trustDays: 68,
+    lastActionLabel: 'Session started',
+  });
+
+  const [geminiApiKey, setGeminiApiKey] = useState<string>('');
+  const [showInterventionModal, setShowInterventionModal] = useState<boolean>(false);
+  const [isHowToUseOpen, setIsHowToUseOpen] = useState<boolean>(false);
+  const [isThinking, setIsThinking] = useState<boolean>(false);
+
+  // Floating Neev Sahayak Chatbot State
+  const [isSahayakOpen, setIsSahayakOpen] = useState<boolean>(false);
+  const [hasUnreadNudge, setHasUnreadNudge] = useState<boolean>(false);
+
+  // 7-day animated micro-sweep state
+  const [isSimulating7Days, setIsSimulating7Days] = useState<boolean>(false);
+  const [sim7DayStep, setSim7DayStep] = useState<number>(0);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome-msg',
+      role: 'assistant',
+      text: 'Namaste! I am Neev Sahayak, your calm wealth helper. 80% of your vault is anchored in Digital Gold & Liquid Funds — ask me anything without jargon!',
+      language: 'en',
+      timestamp: formatTimeNow(),
+    },
+  ]);
+
+  const activeSplit = useMemo(() => {
+    if (marketRegime === 'crash') return { goldPct: 90, equityPct: 10 };
+    if (level === 2) return { goldPct: 65, equityPct: 35 };
+    return { goldPct: 80, equityPct: 20 };
+  }, [marketRegime, level]);
+
+  const totalBalance = Math.max(0, goldValue + equityValue);
+  const profit = Math.max(0, totalBalance - principal);
+  const level2Unlocked = telemetry.calmDepositsCount >= 3;
+
+  const todayNiftyImpactRs = marketRegime === 'crash' ? crashDelta.equity : 14;
+  const todayGoldImpactRs =
+    marketRegime === 'crash'
+      ? crashDelta.gold + INITIAL_PORTFOLIO.baseCalmGainToday
+      : 20;
+  const todayNetChange =
+    totalBalance <= 0 ? 0 : todayGoldImpactRs + todayNiftyImpactRs;
+
+  const monthlyGain =
+    totalBalance <= 0
+      ? 0
+      : INITIAL_PORTFOLIO.monthlyGain +
+        Math.max(
+          0,
+          totalBalance - (INITIAL_PORTFOLIO.principal + INITIAL_PORTFOLIO.profit)
+        );
+
+  const [latestDecision, setLatestDecision] = useState<NeevAIDecision>(() =>
+    computeLocalNeevDecision({
+      goldPct: 80,
+      equityPct: 20,
+      marketRegime: 'calm',
+      niftyChangePct: 0.4,
+      goldChangePct: 0.2,
+      netPortfolioTodayRs: 34,
+      profitAvailableRs: INITIAL_PORTFOLIO.profit,
+      principalRs: INITIAL_PORTFOLIO.principal,
+      telemetry: {
+        appOpensToday: 1,
+        withdrawClicks: 0,
+        calmDepositsCount: 0,
+        panicWithdrawalsCount: 0,
+        trustDays: 68,
+        lastActionLabel: 'Session started',
+      },
+      language: 'en',
+      level: 1,
+    })
+  );
+
+  const [logs, setLogs] = useState<AiLogEntry[]>([
+    {
+      id: 'log-init',
+      time: formatTimeNow(),
+      trigger: 'Neev AI Initialized',
+      summary:
+        'Comfort Ratio set to 80% Suraksha Vault (Gold/Liquid) : 20% Vikas Engine (Nifty 50).',
+      anxietyScore: 14,
+      splitLabel: '80:20',
+      source: 'local-engine',
+    },
+  ]);
+
+  const appendLog = useCallback(
+    (trigger: string, summary: string, decision: NeevAIDecision) => {
+      const entry: AiLogEntry = {
+        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        time: formatTimeNow(),
+        trigger,
+        summary,
+        anxietyScore: decision.anxiety_score,
+        splitLabel: `${decision.recommended_gold_pct}:${decision.recommended_equity_pct}`,
+        source: decision.source,
+      };
+      setLogs((prev) => [entry, ...prev.slice(0, 19)]);
+      if (dbHydrated) {
+        void fetch('/api/db/ai-log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, log: entry }),
+        }).catch(() => {});
+      }
+    },
+    [activeUserId, dbHydrated]
+  );
+
+  const loadUserFromDb = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/db/state?userId=${encodeURIComponent(userId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const nextRole: 'owner' | 'customer' =
+        data.user.role === 'owner' || data.user.id === 'user-suraj' ? 'owner' : 'customer';
+      setActiveUserId(data.user.id);
+      setActiveUserRole(nextRole);
+      setActiveUserName(data.user.name);
+      if (nextRole !== 'owner') {
+        setActiveScreen((prev) => (prev === 'database' ? 'upi' : prev));
+      }
+      setActiveUserPhone(data.user.phone || '+91 98450 11223');
+      setActiveUserUpi(data.user.upiHandle || 'neev.suraj@paytm');
+      setLanguage((data.user.language as Language) || 'en');
+      if (data.bankAccounts?.length) setBankAccounts(data.bankAccounts);
+      if (Array.isArray(data.tickets)) setTickets(data.tickets);
+      setPrincipal(data.portfolio.principal);
+      setGoldValue(data.portfolio.goldValue);
+      setEquityValue(data.portfolio.equityValue);
+      setLevel(data.portfolio.level);
+      setMarketRegime(data.portfolio.marketRegime);
+      setCrashDelta(data.portfolio.crashDelta);
+      setMonthlySpendTarget(data.portfolio.monthlySpendTarget);
+      setMonthlySaveTarget(data.portfolio.monthlySaveTarget);
+      setMonthlyBaseSpend(data.portfolio.monthlyBaseSpend);
+      setMonthlySavedAmount(data.portfolio.monthlySavedAmount);
+      setTradingCash(data.portfolio.tradingCash);
+      setTelemetry(data.telemetry);
+      setRecentSweeps(data.transactions || []);
+      setDailySpends(data.dailySpends || []);
+      setHoldings(data.holdings || []);
+      setStockOrders(data.stockOrders || []);
+      if (data.aiLogs?.length) setLogs(data.aiLogs);
+      if (data.stats?.users) setDbUsersCount(data.stats.users);
+
+      try {
+        const splitRes = await fetch(
+          `/api/db/splits?userId=${encodeURIComponent(data.user.id || userId)}`
+        );
+        if (splitRes.ok) {
+          const splitData = (await splitRes.json()) as SplitStatePayload;
+          setSplitState(splitData);
+        }
+      } catch {
+        // ignore split hydration error
+      }
+
+      try {
+        const lbRes = await fetch(
+          `/api/db/leaderboard?userId=${encodeURIComponent(data.user.id || userId)}&period=month`
+        );
+        if (lbRes.ok) {
+          const lbData = (await lbRes.json()) as LeaderboardPayload;
+          setLeaderboard(lbData);
+        }
+      } catch {
+        // ignore leaderboard hydration error
+      }
+
+      setAuthSession((prev) => {
+        if (!prev) return prev;
+        const next: AuthSession = {
+          ...prev,
+          userId: data.user.id,
+          name: data.user.name,
+          phone: data.user.phone || '+91 98450 11223',
+          upiHandle: data.user.upiHandle || 'neev.suraj@paytm',
+          role: nextRole,
+        };
+        try {
+          window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    } finally {
+      setDbHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authSession?.userId) return;
+    setDbHydrated(false);
+    void loadUserFromDb(authSession.userId);
+  }, [authSession?.userId, loadUserFromDb]);
+
+  const handleLoginSuccess = useCallback(
+    (session: AuthSession) => {
+      try {
+        window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+      } catch {
+        // ignore storage quota errors
+      }
+      if (pendingInviteCode) {
+        void fetch('/api/db/leaderboard/accept', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: pendingInviteCode, userId: session.userId }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.ok) {
+              setLeaderboard({ entries: d.entries || [], invites: d.invites || [] });
+              setInviteJoinNotice(
+                `Joined ${d.inviterName || "your friend's"} Savings Leaderboard via invite link!`
+              );
+              setPendingInviteCode(null);
+              try {
+                window.history.replaceState({}, '', window.location.pathname);
+              } catch {
+                // ignore history errors
+              }
+            }
+          })
+          .catch(() => {});
+        setActiveScreen('leaderboard');
+      } else {
+        setActiveScreen('upi');
+      }
+      setActiveTab('upi');
+      setAuthSession(session);
+    },
+    [pendingInviteCode]
+  );
+
+  const handleLogout = useCallback(() => {
+    try {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setDbHydrated(false);
+    setAuthSession(null);
+  }, []);
+
+  // Persist portfolio & telemetry changes back to SQLite WAL database
+  useEffect(() => {
+    if (!dbHydrated) return;
+    const timer = window.setTimeout(() => {
+      void fetch('/api/db/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: activeUserId,
+          language,
+          portfolio: {
+            principal,
+            goldValue,
+            equityValue,
+            level,
+            marketRegime,
+            crashDelta,
+            monthlySpendTarget,
+            monthlySaveTarget,
+            monthlySavedAmount,
+            tradingCash,
+          },
+          telemetry,
+        }),
+      }).catch(() => {});
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeUserId,
+    crashDelta,
+    dbHydrated,
+    equityValue,
+    goldValue,
+    language,
+    level,
+    marketRegime,
+    monthlySaveTarget,
+    monthlySavedAmount,
+    monthlySpendTarget,
+    principal,
+    telemetry,
+    tradingCash,
+  ]);
+
+  const evaluateAI = useCallback(
+    async (
+      overrides?: Partial<{
+        regime: MarketRegime;
+        nextTelemetry: TelemetryState;
+        nextLang: Language;
+        nextLevel: PortfolioLevel;
+        nextGoldVal: number;
+        nextEquityVal: number;
+        nextPrincipal: number;
+        logTrigger: string;
+        logSummary: string;
+      }>
+    ) => {
+      const regime = overrides?.regime ?? marketRegime;
+      const nextTelemetry = overrides?.nextTelemetry ?? telemetry;
+      const nextLang = overrides?.nextLang ?? language;
+      const nextLevel = overrides?.nextLevel ?? level;
+      const gVal = overrides?.nextGoldVal ?? goldValue;
+      const eVal = overrides?.nextEquityVal ?? equityValue;
+      const pVal = overrides?.nextPrincipal ?? principal;
+      const tot = Math.max(0, gVal + eVal);
+      const prof = Math.max(0, tot - pVal);
+
+      const currentSplit =
+        regime === 'crash'
+          ? { goldPct: 90, equityPct: 10 }
+          : nextLevel === 2
+          ? { goldPct: 65, equityPct: 35 }
+          : { goldPct: 80, equityPct: 20 };
+
+      const niftyChangePct = regime === 'crash' ? -4.0 : 0.4;
+      const goldChangePct = regime === 'crash' ? 0.6 : 0.2;
+      const netToday =
+        regime === 'crash'
+          ? Math.round(gVal * 0.006) +
+            INITIAL_PORTFOLIO.baseCalmGainToday -
+            Math.round(eVal * 0.04)
+          : 34;
+
+      setIsAiEvaluating(true);
+      const decision = await getNeevAI({
+        goldPct: currentSplit.goldPct,
+        equityPct: currentSplit.equityPct,
+        marketRegime: regime,
+        niftyChangePct,
+        goldChangePct,
+        netPortfolioTodayRs: netToday,
+        profitAvailableRs: prof,
+        principalRs: pVal,
+        telemetry: nextTelemetry,
+        language: nextLang,
+        level: nextLevel,
+        geminiApiKey,
+      });
+      setIsAiEvaluating(false);
+
+      setLatestDecision(decision);
+      if (overrides?.logTrigger && overrides?.logSummary) {
+        appendLog(overrides.logTrigger, overrides.logSummary, decision);
+      }
+      return decision;
+    },
+    [
+      appendLog,
+      equityValue,
+      geminiApiKey,
+      goldValue,
+      language,
+      level,
+      marketRegime,
+      principal,
+      telemetry,
+    ]
+  );
+
+  useEffect(() => {
+    void evaluateAI();
+  }, [language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pushSahayakContextNudge = useCallback(
+    (decision: NeevAIDecision, currentProfit: number, lang: Language, openDrawer: boolean) => {
+      const profitNum = Math.round(currentProfit);
+      const chips = [
+        {
+          id: 'keep-growing' as const,
+          label: lang === 'kn' ? 'ಮುಂದುವರಿಸಿ (Keep Growing)' : 'Keep Growing',
+        },
+        ...(profitNum > 0
+          ? [
+              {
+                id: 'withdraw-profit' as const,
+                label:
+                  lang === 'kn'
+                    ? `₹${profitNum} ಲಾಭ ಮಾತ್ರ ಪಡೆಯಿರಿ`
+                    : `Withdraw ₹${profitNum} Profit Only`,
+              },
+            ]
+          : []),
+      ];
+
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `nudge-${Date.now()}`,
+          role: 'assistant',
+          text: decision.nudge_message,
+          language: lang,
+          timestamp: formatTimeNow(),
+          chips,
+        },
+      ]);
+
+      if (openDrawer) {
+        setIsSahayakOpen(true);
+        setHasUnreadNudge(false);
+      } else {
+        setHasUnreadNudge(true);
+      }
+    },
+    []
+  );
+
+  const tabOrder: TabId[] = ['upi', 'dashboard', 'copilot', 'graduate'];
+
+  const handleSelectSideScreen = (id: SidebarScreenId) => {
+    if (id === 'database' && activeUserRole !== 'owner') {
+      setActiveScreen('upi');
+      setActiveTab('upi');
+      return;
+    }
+    setActiveScreen(id);
+    if (id !== 'upi') {
+      setActiveReceipt(null);
+    }
+    if (id === 'upi' || id === 'dashboard' || id === 'copilot' || id === 'graduate') {
+      const curIdx = tabOrder.indexOf(activeTab);
+      const nextIdx = tabOrder.indexOf(id);
+      setTabDirection(nextIdx >= curIdx ? 1 : -1);
+      setActiveTab(id);
+    }
+  };
+
+  const switchPhoneTab = (next: TabId) => {
+    const curIdx = tabOrder.indexOf(activeTab);
+    const nextIdx = tabOrder.indexOf(next);
+    setTabDirection(nextIdx >= curIdx ? 1 : -1);
+    setActiveTab(next);
+    setActiveScreen(next);
+  };
+
+  const persistTx = useCallback(
+    (tx: SweepTransaction) => {
+      if (!dbHydrated) return;
+      void fetch('/api/db/transaction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: activeUserId, transaction: tx }),
+      }).catch(() => {});
+    },
+    [activeUserId, dbHydrated]
+  );
+
+  const persistSpend = useCallback(
+    (spend: DailySpendItem) => {
+      if (!dbHydrated) return;
+      void fetch('/api/db/spend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: activeUserId, spend }),
+      }).catch(() => {});
+    },
+    [activeUserId, dbHydrated]
+  );
+
+  const handleExecutePayment = ({
+    merchant,
+    recipientUpi,
+    recipientUserId,
+    billAmount,
+    roundUpAmount,
+    enableRoundUp,
+    showReceipt = true,
+  }: {
+    merchant: string;
+    recipientUpi?: string;
+    recipientUserId?: string;
+    billAmount: number;
+    roundUpAmount: number;
+    enableRoundUp: boolean;
+    showReceipt?: boolean;
+  }) => {
+    const newSpend: DailySpendItem = {
+      id: makeId('sp-upi'),
+      title: `UPI: ${merchant}`,
+      category: merchant.toLowerCase().includes('uber')
+        ? 'Commute'
+        : merchant.toLowerCase().includes('kirana')
+        ? 'Groceries'
+        : 'Food & Tea',
+      amount: billAmount,
+      dateLabel: 'Today',
+    };
+    setDailySpends((prev) => [newSpend, ...prev]);
+    persistSpend(newSpend);
+
+    if (recipientUserId && recipientUserId !== activeUserId && billAmount > 0) {
+      void fetch('/api/db/transfer-credit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipientUserId,
+          senderUserId: activeUserId,
+          senderName: activeUserName,
+          senderUpi: activeUserUpi,
+          amount: billAmount,
+        }),
+      }).catch(() => {});
+    }
+
+    const openReceiptForTx = (tx: SweepTransaction) => {
+      if (!showReceipt) return;
+      const bank = bankAccounts.find((b) => b.isPrimary) ?? bankAccounts[0];
+      const digits = activeUserPhone.replace(/\D/g, '').slice(-4) || '1223';
+      setActiveReceipt({
+        animate: true,
+        data: {
+          id: tx.id,
+          merchant: tx.merchant,
+          recipientUpi: recipientUpi || `${tx.merchant.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}@paytm`,
+          category: tx.category || 'Services',
+          billAmount: tx.billAmount,
+          sweptAmount: tx.sweptAmount,
+          totalPaid: tx.billAmount + tx.sweptAmount,
+          goldAdded: tx.goldAdded,
+          equityAdded: tx.equityAdded,
+          goldPctUsed: tx.goldPctUsed,
+          equityPctUsed: tx.equityPctUsed,
+          senderName: activeUserName,
+          senderUpiMasked: `******${digits}@paytm`,
+          senderBankLabel: bank
+            ? `${bank.bankName} - ${bank.accountNumberMasked.slice(-4)}`
+            : 'State Bank of India - 4821',
+          paidAtLabel: formatReceiptDateTime(),
+          upiRefNo: makeUpiRefNo(),
+        },
+      });
+    };
+
+    const autoSplitGroup = splitState.groups.find((g) => g.autoSplit) || null;
+    if (autoSplitGroup && splitOnPayEnabled && billAmount > 0 && showReceipt) {
+      void fetch('/api/db/splits/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: activeUserId,
+          groupId: autoSplitGroup.id,
+          merchant,
+          totalAmount: billAmount,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.ok) {
+            setSplitState({
+              friends: d.friends,
+              groups: d.groups,
+              sentSplits: d.sentSplits,
+              incomingRequests: d.incomingRequests,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (!enableRoundUp || roundUpAmount <= 0) {
+      const tx: SweepTransaction = {
+        id: makeId('tx'),
+        merchant,
+        category: 'UPI Payment',
+        billAmount,
+        sweptAmount: 0,
+        goldAdded: 0,
+        equityAdded: 0,
+        goldPctUsed: activeSplit.goldPct,
+        equityPctUsed: activeSplit.equityPct,
+        timestamp: formatTimeNow(),
+        type: 'upi-only',
+      };
+      setRecentSweeps((prev) => [tx, ...prev]);
+      persistTx(tx);
+      openReceiptForTx(tx);
+      void evaluateAI({
+        logTrigger: 'UPI Payment (No Sweep)',
+        logSummary: `Paid ₹${billAmount} to ${merchant}; round-up toggle was OFF.`,
+      });
+      return;
+    }
+
+    const { goldPct, equityPct } = activeSplit;
+    const goldAdd = Math.round((roundUpAmount * goldPct) / 100);
+    const equityAdd = roundUpAmount - goldAdd;
+
+    const nextGold = goldValue + goldAdd;
+    const nextEquity = equityValue + equityAdd;
+    const nextPrincipal = principal + roundUpAmount;
+    const nextCalmCount = telemetry.calmDepositsCount + 1;
+    const nextTrustDays = Math.min(90, telemetry.trustDays + 7);
+
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      calmDepositsCount: nextCalmCount,
+      trustDays: nextTrustDays,
+      lastActionLabel: `Swept ₹${roundUpAmount} from ${merchant}`,
+    };
+
+    setGoldValue(nextGold);
+    setEquityValue(nextEquity);
+    setPrincipal(nextPrincipal);
+    setMonthlySavedAmount((s) => s + roundUpAmount);
+    setLeaderboard((prev) => ({
+      ...prev,
+      entries: prev.entries.map((entry) =>
+        entry.isSelf
+          ? {
+              ...entry,
+              weeklySaved: entry.weeklySaved + roundUpAmount,
+              monthlySaved: entry.monthlySaved + roundUpAmount,
+              totalVault: Math.round(nextGold + nextEquity),
+            }
+          : entry
+      ),
+    }));
+    setVaultPulseTick((t) => t + 1);
+    setTelemetry(nextTelemetry);
+
+    const tx: SweepTransaction = {
+      id: makeId('tx'),
+      merchant,
+      category: 'UPI Round-Up',
+      billAmount,
+      sweptAmount: roundUpAmount,
+      goldAdded: goldAdd,
+      equityAdded: equityAdd,
+      goldPctUsed: goldPct,
+      equityPctUsed: equityPct,
+      timestamp: 'Just now',
+      type: 'upi-sweep',
+    };
+    setRecentSweeps((prev) => [tx, ...prev]);
+    persistTx(tx);
+    openReceiptForTx(tx);
+
+    void evaluateAI({
+      nextTelemetry,
+      nextGoldVal: nextGold,
+      nextEquityVal: nextEquity,
+      nextPrincipal,
+      logTrigger: `Auto-Sweep +₹${roundUpAmount}`,
+      logSummary: `Paid ₹${billAmount} to ${merchant}. Split ${goldPct}:${equityPct} → +₹${goldAdd} Gold/Liquid, +₹${equityAdd} Nifty 50. Calm streak: ${nextCalmCount}/3.`,
+    });
+  };
+
+  const handleSimulate7Days = () => {
+    if (isSimulating7Days) return;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+
+    setIsSimulating7Days(true);
+    setSim7DayStep(0);
+
+    const { goldPct, equityPct } = activeSplit;
+    let runningGold = goldValue;
+    let runningEquity = equityValue;
+    let runningPrincipal = principal;
+    let runningCalm = telemetry.calmDepositsCount;
+    let runningTrust = telemetry.trustDays;
+
+    SEVEN_DAY_UPI_SWEEPS.forEach((item, idx) => {
+      const timerId = window.setTimeout(() => {
+        const gAdd = Math.round((item.roundUpAmount * goldPct) / 100);
+        const eAdd = item.roundUpAmount - gAdd;
+        runningGold += gAdd;
+        runningEquity += eAdd;
+        runningPrincipal += item.roundUpAmount;
+        runningCalm += 1;
+        runningTrust = Math.min(90, runningTrust + 7);
+
+        const nextTelemetry: TelemetryState = {
+          ...telemetry,
+          calmDepositsCount: runningCalm,
+          trustDays: runningTrust,
+          lastActionLabel: `Day ${idx + 1}: +₹${item.roundUpAmount} swept`,
+        };
+
+        setGoldValue(runningGold);
+        setEquityValue(runningEquity);
+        setPrincipal(runningPrincipal);
+        setMonthlySavedAmount((s) => s + item.roundUpAmount);
+        setVaultPulseTick((t) => t + 1);
+        const spendItem: DailySpendItem = {
+          id: `sp-7d-${Date.now()}-${idx}`,
+          title: item.merchant,
+          category: item.category,
+          amount: item.billAmount,
+          dateLabel: item.day,
+        };
+        setDailySpends((prev) => [spendItem, ...prev]);
+        persistSpend(spendItem);
+        setTelemetry(nextTelemetry);
+        setSim7DayStep(idx + 1);
+
+        const txItem: SweepTransaction = {
+          id: `7day-${Date.now()}-${idx}`,
+          merchant: item.merchant,
+          category: item.category,
+          billAmount: item.billAmount,
+          sweptAmount: item.roundUpAmount,
+          goldAdded: gAdd,
+          equityAdded: eAdd,
+          goldPctUsed: goldPct,
+          equityPctUsed: equityPct,
+          timestamp: item.day,
+          type: 'upi-sweep',
+        };
+        setRecentSweeps((prev) => [txItem, ...prev]);
+        persistTx(txItem);
+
+        if (idx === SEVEN_DAY_UPI_SWEEPS.length - 1) {
+          setIsSimulating7Days(false);
+          void evaluateAI({
+            nextTelemetry,
+            nextGoldVal: runningGold,
+            nextEquityVal: runningEquity,
+            nextPrincipal: runningPrincipal,
+            logTrigger: '7-Day UPI Micro-Sweeps (+₹168)',
+            logSummary: `Streamed 7 daily UPI round-ups (₹12–₹45) at ${goldPct}:${equityPct} into vault. Level 2 unlocked!`,
+          });
+        }
+      }, idx * 240);
+
+      timersRef.current.push(timerId);
+    });
+  };
+
+  const handleToggleMarketCrash = async () => {
+    if (marketRegime === 'calm') {
+      const niftyDrop = -Math.round(equityValue * 0.04);
+      const goldGain = Math.round(goldValue * 0.006);
+
+      const nextGold = goldValue + goldGain;
+      const nextEquity = Math.max(0, equityValue + niftyDrop);
+      const nextTelemetry: TelemetryState = {
+        ...telemetry,
+        appOpensToday: Math.max(telemetry.appOpensToday, 4),
+        lastActionLabel: 'Simulated -4% Market Dip',
+      };
+
+      setMarketRegime('crash');
+      setCrashDelta({ gold: goldGain, equity: niftyDrop });
+      setGoldValue(nextGold);
+      setEquityValue(nextEquity);
+      setTelemetry(nextTelemetry);
+      setDipShakeTick((t) => t + 1);
+
+      const decision = await evaluateAI({
+        regime: 'crash',
+        nextTelemetry,
+        nextGoldVal: nextGold,
+        nextEquityVal: nextEquity,
+        logTrigger: 'Volatility Shield Triggered',
+        logSummary: `Nifty -4.0% (${niftyDrop}) absorbed by Gold/Liquid +0.6% (+₹${goldGain} + daily buffer = +₹${
+          goldGain + INITIAL_PORTFOLIO.baseCalmGainToday + niftyDrop
+        } green). Future round-ups shifted to 90:10.`,
+      });
+
+      if (isPhoneStage) {
+        pushSahayakContextNudge(
+          decision,
+          Math.max(0, nextGold + nextEquity - principal),
+          language,
+          true
+        );
+      }
+    } else {
+      const hasBalance = totalBalance > 0;
+      const nextGold = hasBalance ? Math.max(0, goldValue - crashDelta.gold) : 0;
+      const nextEquity = hasBalance ? Math.max(0, equityValue - crashDelta.equity) : 0;
+      const nextTelemetry: TelemetryState = {
+        ...telemetry,
+        appOpensToday: 1,
+        withdrawClicks: 0,
+        lastActionLabel: 'Market Cooled Down',
+      };
+
+      setMarketRegime('calm');
+      setGoldValue(nextGold);
+      setEquityValue(nextEquity);
+      setCrashDelta({ gold: 0, equity: 0 });
+      setTelemetry(nextTelemetry);
+
+      await evaluateAI({
+        regime: 'calm',
+        nextTelemetry,
+        nextGoldVal: nextGold,
+        nextEquityVal: nextEquity,
+        logTrigger: 'Market Cooled Down',
+        logSummary: `Volatility normalized. Comfort Ratio restored to ${
+          level === 2 ? '65:35' : '80:20'
+        }.`,
+      });
+    }
+  };
+
+  const handleSimulateAppCheck = () => {
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      appOpensToday: telemetry.appOpensToday + 1,
+      lastActionLabel: 'Repeated app check detected',
+    };
+    setTelemetry(nextTelemetry);
+    void evaluateAI({
+      nextTelemetry,
+      logTrigger: 'Behavioral Check-In',
+      logSummary: `User opened app ${nextTelemetry.appOpensToday}x in 10 mins. Anxiety score recalculated.`,
+    });
+  };
+
+  const handleTriggerWithdrawAll = async () => {
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      appOpensToday: Math.max(telemetry.appOpensToday, 4),
+      withdrawClicks: telemetry.withdrawClicks + 1,
+      lastActionLabel: 'Tapped Withdraw All Money',
+    };
+    setTelemetry(nextTelemetry);
+    const decision = await evaluateAI({
+      nextTelemetry,
+      logTrigger: 'Panic-Shield Intercepted',
+      logSummary: `Intercepted "Withdraw All" tap (opens: ${nextTelemetry.appOpensToday}, clicks: ${nextTelemetry.withdrawClicks}). Neev Sahayak & Intervention Modal activated.`,
+    });
+    setShowInterventionModal(true);
+    pushSahayakContextNudge(decision, profit, language, false);
+  };
+
+  const handleWithdrawProfitOnly = () => {
+    if (profit <= 0) return;
+    const withdrawnProfit = Math.round(profit);
+    const gRatio = totalBalance > 0 ? goldValue / totalBalance : 0.8;
+    const gDeduct = Math.round(profit * gRatio);
+    const eDeduct = Math.round(profit - gDeduct);
+
+    const nextGold = Math.max(0, goldValue - gDeduct);
+    const nextEquity = Math.max(0, equityValue - eDeduct);
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      withdrawClicks: 0,
+      lastActionLabel: `Withdrew ₹${withdrawnProfit} profit only`,
+    };
+
+    setGoldValue(nextGold);
+    setEquityValue(nextEquity);
+    setTelemetry(nextTelemetry);
+
+    const exitTx: SweepTransaction = {
+      id: `exit-${Date.now()}`,
+      merchant: 'Profit Withdrawal to Bank',
+      category: 'Smart Profit Exit',
+      billAmount: withdrawnProfit,
+      sweptAmount: 0,
+      goldAdded: 0,
+      equityAdded: 0,
+      goldPctUsed: activeSplit.goldPct,
+      equityPctUsed: activeSplit.equityPct,
+      timestamp: 'Just now',
+      type: 'profit-exit',
+    };
+    setRecentSweeps((prev) => [exitTx, ...prev]);
+    persistTx(exitTx);
+
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `profit-done-${Date.now()}`,
+        role: 'assistant',
+        text: `Done! ₹${withdrawnProfit.toLocaleString(
+          'en-IN'
+        )} profit is on its way to your UPI bank account, while your ₹${Math.round(
+          principal
+        ).toLocaleString('en-IN')} principal stays invested and growing!`,
+        language,
+        timestamp: formatTimeNow(),
+      },
+    ]);
+
+    void evaluateAI({
+      nextTelemetry,
+      nextGoldVal: nextGold,
+      nextEquityVal: nextEquity,
+      logTrigger: 'Smart Profit-Only Exit',
+      logSummary: `User withdrew ₹${withdrawnProfit} profit and kept ₹${Math.round(
+        principal
+      )} principal growing! Trust streak preserved.`,
+    });
+  };
+
+  const handleConfirmFullWithdraw = () => {
+    const prevBal = Math.round(totalBalance);
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      calmDepositsCount: 0,
+      panicWithdrawalsCount: telemetry.panicWithdrawalsCount + 1,
+      trustDays: 10,
+      lastActionLabel: 'Full withdrawal executed',
+    };
+    setGoldValue(0);
+    setEquityValue(0);
+    setPrincipal(0);
+    setLevel(1);
+    setTelemetry(nextTelemetry);
+
+    const fullTx: SweepTransaction = {
+      id: `full-exit-${Date.now()}`,
+      merchant: 'Full Vault Withdrawal',
+      category: 'Full Exit',
+      billAmount: prevBal,
+      sweptAmount: 0,
+      goldAdded: 0,
+      equityAdded: 0,
+      goldPctUsed: activeSplit.goldPct,
+      equityPctUsed: activeSplit.equityPct,
+      timestamp: 'Just now',
+      type: 'profit-exit',
+    };
+    setRecentSweeps((prev) => [fullTx, ...prev]);
+    persistTx(fullTx);
+
+    void evaluateAI({
+      nextTelemetry,
+      nextLevel: 1,
+      nextGoldVal: 0,
+      nextEquityVal: 0,
+      nextPrincipal: 0,
+      logTrigger: 'Full Panic Withdrawal',
+      logSummary: 'User confirmed full withdrawal. Trust meter reset; ready to restart gently.',
+    });
+  };
+
+  const handlePlaceStockOrder = ({
+    symbol,
+    side,
+    qty,
+    orderType,
+    limitPrice,
+  }: {
+    symbol: string;
+    side: 'BUY' | 'SELL';
+    qty: number;
+    orderType: 'MARKET' | 'LIMIT';
+    limitPrice?: number;
+  }): string | null => {
+    const stock = INITIAL_TRADER_WATCHLIST.find((s) => s.symbol === symbol);
+    if (!stock) return 'Symbol not found';
+
+    const livePrice = getLiveStockPrice(stock, marketRegime);
+    const execPrice = orderType === 'LIMIT' && limitPrice ? limitPrice : livePrice;
+    const total = Number((execPrice * qty).toFixed(2));
+
+    let nextHoldings = holdings;
+    let nextCash = tradingCash;
+
+    if (side === 'BUY') {
+      if (total > tradingCash) return 'Insufficient trading margin';
+      nextCash = tradingCash - total;
+      const existing = holdings.find((h) => h.symbol === symbol);
+      if (!existing) {
+        nextHoldings = [...holdings, { symbol, qty, avgPrice: execPrice }];
+      } else {
+        const newQty = existing.qty + qty;
+        const newAvg = (existing.qty * existing.avgPrice + total) / newQty;
+        nextHoldings = holdings.map((h) =>
+          h.symbol === symbol ? { ...h, qty: newQty, avgPrice: newAvg } : h
+        );
+      }
+      setTradingCash(nextCash);
+      setHoldings(nextHoldings);
+    } else {
+      const existing = holdings.find((h) => h.symbol === symbol);
+      if (!existing || existing.qty < qty) return `Insufficient ${symbol} shares to sell`;
+      nextCash = tradingCash + total;
+      nextHoldings = holdings
+        .map((h) => (h.symbol === symbol ? { ...h, qty: h.qty - qty } : h))
+        .filter((h) => h.qty > 0);
+      setTradingCash(nextCash);
+      setHoldings(nextHoldings);
+    }
+
+    const ord: StockOrderRecord = {
+      id: makeId('ord'),
+      symbol,
+      side,
+      qty,
+      price: execPrice,
+      total,
+      orderType,
+      timestamp: formatTimeNow(),
+    };
+    setStockOrders((prev) => [ord, ...prev]);
+
+    const tradeTx: SweepTransaction = {
+      id: makeId('trade'),
+      merchant: `${side} ${qty} ${symbol}`,
+      category: `Trader ${orderType}`,
+      billAmount: total,
+      sweptAmount: 0,
+      goldAdded: 0,
+      equityAdded: 0,
+      goldPctUsed: activeSplit.goldPct,
+      equityPctUsed: activeSplit.equityPct,
+      timestamp: 'Just now',
+      type: 'stock-trade',
+    };
+    setRecentSweeps((prev) => [tradeTx, ...prev]);
+    persistTx(tradeTx);
+
+    if (dbHydrated) {
+      void fetch('/api/db/trade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: activeUserId,
+          order: ord,
+          holdings: nextHoldings,
+          tradingCash: nextCash,
+        }),
+      }).catch(() => {});
+    }
+
+    appendLog(
+      `Trader ${side} ${symbol}`,
+      `${side} ${qty} shares @ ₹${execPrice.toFixed(2)} (₹${Math.round(total).toLocaleString(
+        'en-IN'
+      )}).`,
+      latestDecision
+    );
+    return null;
+  };
+
+  const handleTopUpMargin = (amount: number) => {
+    setTradingCash((c) => c + amount);
+    appendLog(
+      `Trader Margin +₹${amount.toLocaleString('en-IN')}`,
+      `Added ₹${amount.toLocaleString('en-IN')} trading margin to NSE wallet.`,
+      latestDecision
+    );
+  };
+
+  const handleAddBankAccount = async (input: {
+    bankName: string;
+    accountNumber: string;
+    ifsc: string;
+    holderName: string;
+    makePrimary: boolean;
+  }) => {
+    if (dbHydrated) {
+      const res = await fetch('/api/db/banks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: activeUserId, ...input }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setBankAccounts(data.bankAccounts);
+        return;
+      }
+    }
+    const last4 = input.accountNumber.replace(/\D/g, '').slice(-4).padStart(4, '0');
+    const newAcc: BankAccount = {
+      id: makeId('bank'),
+      bankName: input.bankName,
+      accountNumberMasked: `•••• ${last4}`,
+      ifsc: input.ifsc,
+      holderName: input.holderName,
+      isPrimary: input.makePrimary,
+    };
+    setBankAccounts((prev) =>
+      input.makePrimary
+        ? [newAcc, ...prev.map((b) => ({ ...b, isPrimary: false }))]
+        : [...prev, newAcc]
+    );
+  };
+
+  const handleSetPrimaryBank = async (bankId: string) => {
+    if (dbHydrated) {
+      const res = await fetch('/api/db/banks/primary', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: activeUserId, bankId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setBankAccounts(data.bankAccounts);
+        return;
+      }
+    }
+    setBankAccounts((prev) =>
+      prev.map((b) => ({ ...b, isPrimary: b.id === bankId }))
+    );
+  };
+
+  const handleRemoveBank = async (bankId: string) => {
+    if (dbHydrated) {
+      const res = await fetch(
+        `/api/db/banks?userId=${encodeURIComponent(activeUserId)}&id=${encodeURIComponent(
+          bankId
+        )}`,
+        { method: 'DELETE' }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setBankAccounts(data.bankAccounts);
+        return;
+      }
+    }
+    setBankAccounts((prev) => prev.filter((b) => b.id !== bankId || b.isPrimary));
+  };
+
+  const primaryBank = bankAccounts.find((b) => b.isPrimary) ?? bankAccounts[0];
+
+  const inspectTransaction = (tx: SweepTransaction) => {
+    const digits = activeUserPhone.replace(/\D/g, '').slice(-4) || '1223';
+    setActiveReceipt({
+      animate: false,
+      data: {
+        id: tx.id,
+        merchant: tx.merchant,
+        recipientUpi: `${tx.merchant
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+          .slice(0, 12)}@paytm`,
+        category: tx.category || 'Services',
+        billAmount: tx.billAmount,
+        sweptAmount: tx.sweptAmount,
+        totalPaid: tx.billAmount + tx.sweptAmount,
+        goldAdded: tx.goldAdded,
+        equityAdded: tx.equityAdded,
+        goldPctUsed: tx.goldPctUsed,
+        equityPctUsed: tx.equityPctUsed,
+        senderName: activeUserName,
+        senderUpiMasked: `******${digits}@paytm`,
+        senderBankLabel: primaryBank
+          ? `${primaryBank.bankName} - ${primaryBank.accountNumberMasked.slice(-4)}`
+          : 'State Bank of India - 4821',
+        paidAtLabel:
+          tx.timestamp === 'Just now'
+            ? formatReceiptDateTime()
+            : `${tx.timestamp} • ${formatReceiptDateTime().split(',')[1] || '17 Dec 2026'}`,
+        upiRefNo: makeUpiRefNo(),
+      },
+    });
+    handleSelectSideScreen('upi');
+  };
+
+  const handleCreateTicket = async (input: {
+    category: string;
+    subject: string;
+    description: string;
+    priority: 'Normal' | 'Urgent';
+  }): Promise<string> => {
+    const aiReply = generateTicketAutoReply(
+      input.category,
+      input.subject,
+      input.description
+    );
+    if (dbHydrated) {
+      try {
+        const res = await fetch('/api/db/tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, ...input, aiReply }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setTickets(data.tickets || []);
+          return data.id;
+        }
+      } catch {
+        // fallback below
+      }
+    }
+    const id = `NEEV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newTicket: SupportTicket = {
+      id,
+      ...input,
+      status: 'Open',
+      aiReply,
+      timestamp: formatTimeNow(),
+    };
+    setTickets((prev) => [newTicket, ...prev]);
+    return id;
+  };
+
+  const handleToggleTicketStatus = async (
+    ticketId: string,
+    nextStatus: 'Open' | 'Resolved'
+  ) => {
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticketId ? { ...t, status: nextStatus } : t))
+    );
+    if (dbHydrated) {
+      try {
+        const res = await fetch('/api/db/tickets/status', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId, ticketId, status: nextStatus }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setTickets(data.tickets || []);
+        }
+      } catch {
+        // local already updated
+      }
+    }
+  };
+
+  const handleAskHelpChat = async (
+    question: string,
+    history?: Array<{ role: 'user' | 'assistant'; text: string }>
+  ) => {
+    const bankLabel = primaryBank
+      ? `${primaryBank.bankName} ${primaryBank.accountNumberMasked}`
+      : 'State Bank of India •••• 4821';
+    return generateWebsiteHelpReply({
+      question,
+      language,
+      goldPct: activeSplit.goldPct,
+      equityPct: activeSplit.equityPct,
+      totalValue: totalBalance,
+      profit,
+      marketRegime,
+      primaryBankLabel: bankLabel,
+      geminiApiKey,
+      history,
+    });
+  };
+
+  const handleResetDemo = async () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    setIsSimulating7Days(false);
+    setSim7DayStep(0);
+    setMarketRegime('calm');
+    setLevel(1);
+    setPrincipal(INITIAL_PORTFOLIO.principal);
+    setGoldValue(INITIAL_PORTFOLIO.goldLiquidValue);
+    setEquityValue(INITIAL_PORTFOLIO.equityValue);
+    setCrashDelta({ gold: 0, equity: 0 });
+    setRecentSweeps(INITIAL_SWEEPS);
+    setDailySpends(INITIAL_DAILY_SPENDS);
+    setMonthlySpendTarget(18000);
+    setMonthlySaveTarget(3500);
+    setMonthlyBaseSpend(9420);
+    setMonthlySavedAmount(1850);
+    setHoldings(INITIAL_STOCK_HOLDINGS);
+    setTradingCash(25000);
+    setIsSahayakOpen(false);
+    setHasUnreadNudge(false);
+
+    const cleanTelemetry: TelemetryState = {
+      appOpensToday: 1,
+      withdrawClicks: 0,
+      calmDepositsCount: 0,
+      panicWithdrawalsCount: 0,
+      trustDays: 68,
+      lastActionLabel: 'Demo reset',
+    };
+    setTelemetry(cleanTelemetry);
+    setShowInterventionModal(false);
+    if (dbHydrated) {
+      try {
+        await fetch('/api/db/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: activeUserId }),
+        });
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+    void evaluateAI({
+      regime: 'calm',
+      nextLevel: 1,
+      nextTelemetry: cleanTelemetry,
+      nextGoldVal: INITIAL_PORTFOLIO.goldLiquidValue,
+      nextEquityVal: INITIAL_PORTFOLIO.equityValue,
+      nextPrincipal: INITIAL_PORTFOLIO.principal,
+      logTrigger: 'Demo Reset',
+      logSummary: 'Portfolio restored to ₹4,850 (80% Gold/Liquid : 20% Nifty 50).',
+    });
+  };
+
+  const handleSendChat = async (question: string) => {
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      text: question,
+      language,
+      timestamp: formatTimeNow(),
+    };
+    setChatMessages((prev) => [...prev, userMsg]);
+    setIsThinking(true);
+
+    const recentHistory = chatMessages
+      .filter((m) => m.id !== 'welcome-msg')
+      .slice(-8)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    const reply = await generateCoPilotChatReply({
+      question,
+      language,
+      goldPct: activeSplit.goldPct,
+      equityPct: activeSplit.equityPct,
+      totalValue: totalBalance,
+      profit,
+      marketRegime,
+      geminiApiKey,
+      history: recentHistory,
+    });
+
+    const botMsg: ChatMessage = {
+      id: `bot-${Date.now()}`,
+      role: 'assistant',
+      text: reply.text,
+      language,
+      timestamp: formatTimeNow(),
+      chips: reply.chips,
+    };
+    setChatMessages((prev) => [...prev, botMsg]);
+    setIsThinking(false);
+
+    appendLog(
+      `Sahayak Chat (${language.toUpperCase()})`,
+      `Answered "${question.slice(0, 42)}${question.length > 42 ? '…' : ''}" via ${
+        reply.source === 'gemini-live' ? 'Gemini 3.5 Flash' : 'Vernacular Engine'
+      }.`,
+      latestDecision
+    );
+  };
+
+  const handleActionChipClick = (chipId: ChatActionChipId) => {
+    if (chipId === 'keep-growing') {
+      setIsSahayakOpen(false);
+      switchPhoneTab('dashboard');
+      appendLog(
+        'Sahayak Action: Keep Growing',
+        'User chose [Keep Growing] inside Neev Sahayak chat.',
+        latestDecision
+      );
+    } else if (chipId === 'withdraw-profit') {
+      handleWithdrawProfitOnly();
+    } else if (chipId === 'view-vault') {
+      setIsSahayakOpen(false);
+      switchPhoneTab('dashboard');
+    }
+  };
+
+  const handleActivateLevel = (nextLvl: PortfolioLevel) => {
+    setLevel(nextLvl);
+    void evaluateAI({
+      nextLevel: nextLvl,
+      logTrigger: nextLvl === 2 ? 'Level 2 Unlocked & Activated' : 'Switched to Level 1',
+      logSummary:
+        nextLvl === 2
+          ? 'Portfolio graduated to Level 2: Balanced Builder (65% Gold/Liquid : 35% Equity).'
+          : 'Reverted to Level 1: Gentle Shield (80% Gold/Liquid : 20% Equity).',
+    });
+  };
+
+  const navTabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    { id: 'upi', label: 'UPI Pay', icon: <QrCode className="h-4 w-4" /> },
+    { id: 'dashboard', label: 'Calm Vault', icon: <TrendingUp className="h-4 w-4" /> },
+    { id: 'copilot', label: 'Panic Shield', icon: <ShieldAlert className="h-4 w-4" /> },
+    { id: 'graduate', label: 'Graduate', icon: <Award className="h-4 w-4" /> },
+  ];
+
+  const isPhoneStage =
+    activeScreen === 'upi' ||
+    activeScreen === 'dashboard' ||
+    activeScreen === 'copilot' ||
+    activeScreen === 'graduate';
+
+  const currentHeader = SCREEN_HEADERS[activeScreen];
+
+  if (!authSession) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <LoginPage onLoginSuccess={handleLoginSuccess} pendingInviteCode={pendingInviteCode} />
+      </MotionConfig>
+    );
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen px-4 py-4 md:px-6 md:py-5 text-slate-900">
+        <div className="mx-auto max-w-[1440px] flex flex-col lg:flex-row gap-5 items-start">
+          {/* Left Side Navigation Rail (Named Side Buttons) */}
+          <SideNav
+            activeScreen={activeScreen}
+            onSelectScreen={handleSelectSideScreen}
+            totalBalance={totalBalance}
+            goldPct={activeSplit.goldPct}
+            equityPct={activeSplit.equityPct}
+            historyCount={recentSweeps.length}
+            anxietyScore={latestDecision.anxiety_score}
+            activeUserName={activeUserName}
+            activeUserPhone={activeUserPhone}
+            activeUserUpi={activeUserUpi}
+            primaryBankLabel={
+              primaryBank
+                ? `${primaryBank.bankName} ${primaryBank.accountNumberMasked}`
+                : 'State Bank of India •••• 4821'
+            }
+            onOpenProfileQr={() => setIsProfileQrOpen(true)}
+            onLogout={handleLogout}
+            isOwner={activeUserRole === 'owner'}
+            dbUsersCount={dbUsersCount}
+            openTicketsCount={tickets.filter((t) => t.status === 'Open').length}
+            pendingSplitsCount={
+              splitState.incomingRequests.filter((r) => r.status === 'Pending').length
+            }
+            hasAutoSplitGroup={splitState.groups.some((g) => g.autoSplit)}
+            leaderboardRank={
+              leaderboard.entries.findIndex((e) => e.isSelf) >= 0
+                ? leaderboard.entries.findIndex((e) => e.isSelf) + 1
+                : 1
+            }
+          />
+
+          {/* Right Main Clean Stage */}
+          <div className="flex-1 min-w-0 w-full space-y-5">
+            {/* Slim Top Action Bar */}
+            {pendingInviteCode && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 shadow-xs">
+                <span className="font-bold">
+                  🏆 You opened leaderboard invite <code className="font-mono">{pendingInviteCode}</code>. Join your friend&apos;s savings race?
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch('/api/db/leaderboard/accept', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code: pendingInviteCode, userId: activeUserId }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setLeaderboard({ entries: d.entries || [], invites: d.invites || [] });
+                        setInviteJoinNotice(
+                          `Added to ${d.inviterName}'s Savings Leaderboard!`
+                        );
+                        setPendingInviteCode(null);
+                        handleSelectSideScreen('leaderboard');
+                        try {
+                          window.history.replaceState({}, '', window.location.pathname);
+                        } catch {
+                          // ignore
+                        }
+                      }
+                    }}
+                    className="rounded-xl bg-[#002970] text-white px-3 py-1 font-extrabold cursor-pointer"
+                  >
+                    Accept &amp; Join Leaderboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingInviteCode(null)}
+                    className="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+            {inviteJoinNotice && (
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-emerald-800">
+                <span>{inviteJoinNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setInviteJoinNotice(null)}
+                  className="text-emerald-700 hover:underline cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+            <header className="rounded-[22px] bg-white/90 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(0,41,112,0.1)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base md:text-lg font-extrabold text-[#002970] leading-tight">
+                  {currentHeader.title}
+                </h2>
+                <p className="text-[11px] text-slate-500">{currentHeader.subtitle}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={() => setIsProfileQrOpen(true)}
+                  className="rounded-xl bg-white hover:bg-cyan-50 border border-slate-200 px-3 py-2 text-xs font-extrabold text-[#002970] flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                >
+                  <QrCodeIcon className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  QR &amp; Bank
+                </motion.button>
+
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={() => setIsHowToUseOpen(true)}
+                  className="rounded-xl bg-[#002970] hover:bg-[#001d52] px-3 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  How to Use
+                </motion.button>
+
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={() => {
+                    handleSelectSideScreen('upi');
+                    handleSimulate7Days();
+                  }}
+                  disabled={isSimulating7Days}
+                  className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] disabled:opacity-60 px-3 py-2 text-xs font-extrabold text-[#001a47] flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  {isSimulating7Days
+                    ? `Simulating (${sim7DayStep}/7)...`
+                    : 'Simulate 7 Days of UPI Spends'}
+                </motion.button>
+
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={handleToggleMarketCrash}
+                  className={`rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                    marketRegime === 'crash'
+                      ? 'bg-[#10B981] hover:bg-emerald-600 text-white'
+                      : 'bg-[#F59E0B] hover:bg-amber-400 text-[#001a47]'
+                  }`}
+                >
+                  {marketRegime === 'crash' ? (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Cool Down Market
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Simulate -4% Market Dip
+                    </>
+                  )}
+                </motion.button>
+
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={handleResetDemo}
+                  className="rounded-xl bg-[#F4F7FE] hover:bg-slate-200/70 border border-slate-200 px-3 py-2 text-xs font-bold text-[#002970] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  Reset
+                </motion.button>
+              </div>
+            </header>
+
+            {/* Focused Content View (One Clean Screen at a Time) */}
+            <AnimatePresence mode="wait">
+              {isPhoneStage ? (
+                <motion.main
+                  key="stage-phone"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                  className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start"
+                >
+                  {/* Realistic iPhone 15 Pro Frame */}
+                  <div className="xl:col-span-6 flex justify-center">
+                    <motion.div
+                      key={`phone-shake-${dipShakeTick}`}
+                      animate={
+                        dipShakeTick > 0 && !prefersReduced
+                          ? { x: [0, -4, 4, -3, 3, 0] }
+                          : { x: 0 }
+                      }
+                      transition={{ duration: 0.36 }}
+                      className="w-[390px] max-w-full rounded-[48px] bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 p-[10px] shadow-[0_30px_80px_-15px_rgba(0,186,242,0.3)] border border-slate-600/80 relative"
+                    >
+                      <div className="rounded-[38px] bg-black p-[3px]">
+                        <div className="rounded-[35px] bg-[#F4F7FE] text-slate-900 overflow-hidden flex flex-col h-[760px] relative">
+                          {/* iPhone 15 Pro Dynamic Island + Status Bar */}
+                          <div className="bg-[#002970] text-white px-6 pt-2.5 pb-2 flex items-center justify-between text-[11px] font-semibold relative">
+                            <span className="tabular-nums">9:41</span>
+                            <div className="h-[22px] w-[94px] rounded-full bg-black flex items-center justify-end pr-2 shadow-inner">
+                              <span className="h-2 w-2 rounded-full bg-[#00BAF2]/40 border border-cyan-400/40" />
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Wifi className="h-3 w-3" />
+                              <BatteryCharging className="h-3.5 w-3.5 text-emerald-300" />
+                            </div>
+                          </div>
+
+                          {/* Paytm Neev Top App Bar */}
+                          <div className="bg-[#002970] text-white px-4 pb-3 pt-1 flex items-center justify-between border-b border-white/10">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setIsProfileQrOpen(true)}
+                                title="My QR & Bank Accounts"
+                                className="h-6 w-6 rounded-full bg-[#00BAF2] text-[#001d52] text-[10px] font-black flex items-center justify-center cursor-pointer"
+                              >
+                                {activeUserName.slice(0, 1).toUpperCase()}
+                              </button>
+                              <span className="text-sm font-black tracking-tight">
+                                paytm <span className="text-[#00BAF2]">Neev</span>
+                              </span>
+                              <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-cyan-200 tabular-nums">
+                                {activeSplit.goldPct}:{activeSplit.equityPct}
+                              </span>
+                            </div>
+                            <motion.span
+                              key={`vault-pill-${vaultPulseTick}`}
+                              animate={
+                                vaultPulseTick > 0 && !prefersReduced
+                                  ? { scale: [1, 1.12, 1] }
+                                  : { scale: 1 }
+                              }
+                              transition={{ duration: 0.35 }}
+                              className="flex items-center gap-1 text-[11px] font-extrabold text-emerald-300 tabular-nums"
+                            >
+                              <Sparkles className="h-3 w-3 text-[#00BAF2]" />
+                              <AnimatedRupee value={totalBalance} durationMs={650} />
+                            </motion.span>
+                          </div>
+
+                          {/* Scrollable Screen Content */}
+                          <div className="flex-1 overflow-y-auto no-scrollbar p-3.5 overflow-x-hidden">
+                            <AnimatePresence mode="wait" custom={tabDirection}>
+                              {activeTab === 'upi' && (
+                                <motion.div
+                                  key="tab-upi"
+                                  custom={tabDirection}
+                                  variants={screenSlideVariants}
+                                  initial="initial"
+                                  animate="animate"
+                                  exit="exit"
+                                >
+                                  <Screen1UpiSimulator
+                                    goldPct={activeSplit.goldPct}
+                                    equityPct={activeSplit.equityPct}
+                                    marketRegime={marketRegime}
+                                    roundUpRange={roundUpRange}
+                                    onChangeRoundUpRange={setRoundUpRange}
+                                    primaryBank={primaryBank}
+                                    recentSweeps={recentSweeps}
+                                    isSimulating7Days={isSimulating7Days}
+                                    sim7DayStep={sim7DayStep}
+                                    onExecutePayment={handleExecutePayment}
+                                    onSimulate7Days={handleSimulate7Days}
+                                    onGoToDashboard={() => switchPhoneTab('dashboard')}
+                                    onOpenHistory={() => handleSelectSideScreen('history')}
+                                    onOpenProfileQr={() => setIsProfileQrOpen(true)}
+                                    onInspectTransaction={inspectTransaction}
+                                    activeAutoSplitGroup={
+                                      splitState.groups.find((g) => g.autoSplit) || null
+                                    }
+                                    onOpenSplitGroups={() => handleSelectSideScreen('split')}
+                                    splitOnPayEnabled={splitOnPayEnabled}
+                                    onToggleSplitOnPay={() => setSplitOnPayEnabled((v) => !v)}
+                                  />
+                                </motion.div>
+                              )}
+
+                              {activeTab === 'dashboard' && (
+                                <motion.div
+                                  key="tab-dashboard"
+                                  custom={tabDirection}
+                                  variants={screenSlideVariants}
+                                  initial="initial"
+                                  animate="animate"
+                                  exit="exit"
+                                >
+                                  <Screen2CalmDashboard
+                                    totalBalance={totalBalance}
+                                    principal={principal}
+                                    profit={profit}
+                                    monthlyGain={monthlyGain}
+                                    goldValue={goldValue}
+                                    equityValue={equityValue}
+                                    goldPct={activeSplit.goldPct}
+                                    equityPct={activeSplit.equityPct}
+                                    marketRegime={marketRegime}
+                                    todayNetChange={todayNetChange}
+                                    todayNiftyImpactRs={todayNiftyImpactRs}
+                                    todayGoldImpactRs={todayGoldImpactRs}
+                                    level={level}
+                                    onToggleMarketCrash={handleToggleMarketCrash}
+                                    onOpenPanicShield={() => switchPhoneTab('copilot')}
+                                  />
+                                </motion.div>
+                              )}
+
+                              {activeTab === 'copilot' && (
+                                <motion.div
+                                  key="tab-copilot"
+                                  custom={tabDirection}
+                                  variants={screenSlideVariants}
+                                  initial="initial"
+                                  animate="animate"
+                                  exit="exit"
+                                >
+                                  <Screen3PanicShield
+                                    language={language}
+                                    onChangeLanguage={setLanguage}
+                                    totalBalance={totalBalance}
+                                    principal={principal}
+                                    profit={profit}
+                                    goldPct={activeSplit.goldPct}
+                                    equityPct={activeSplit.equityPct}
+                                    marketRegime={marketRegime}
+                                    telemetry={telemetry}
+                                    latestDecision={latestDecision}
+                                    chatMessages={chatMessages}
+                                    isThinking={isThinking}
+                                    onSimulateAppCheck={handleSimulateAppCheck}
+                                    onTriggerWithdrawAll={handleTriggerWithdrawAll}
+                                    onWithdrawProfitOnly={handleWithdrawProfitOnly}
+                                    onConfirmFullWithdraw={handleConfirmFullWithdraw}
+                                    onRestoreDemo={handleResetDemo}
+                                    onSendChat={handleSendChat}
+                                    showInterventionModal={showInterventionModal}
+                                    onCloseModal={() => setShowInterventionModal(false)}
+                                  />
+                                </motion.div>
+                              )}
+
+                              {activeTab === 'graduate' && (
+                                <motion.div
+                                  key="tab-graduate"
+                                  custom={tabDirection}
+                                  variants={screenSlideVariants}
+                                  initial="initial"
+                                  animate="animate"
+                                  exit="exit"
+                                >
+                                  <Screen4GraduatePortfolio
+                                    trustDays={telemetry.trustDays}
+                                    calmDepositsCount={telemetry.calmDepositsCount}
+                                    level={level}
+                                    level2Unlocked={level2Unlocked}
+                                    onQuickCalmDeposit={() => {
+                                      handleExecutePayment({
+                                        merchant: 'Daily UPI Round-Up',
+                                        billAmount: 175,
+                                        roundUpAmount: 25,
+                                        enableRoundUp: true,
+                                        showReceipt: false,
+                                      });
+                                    }}
+                                    onActivateLevel={handleActivateLevel}
+                                  />
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+
+                          {/* Persistent Floating Neev Sahayak AI Helper Chatbot */}
+                          <FloatingNeevSahayak
+                            isOpen={isSahayakOpen}
+                            onToggleOpen={(open) => {
+                              setIsSahayakOpen(open);
+                              if (open) setHasUnreadNudge(false);
+                            }}
+                            language={language}
+                            onChangeLanguage={setLanguage}
+                            messages={chatMessages}
+                            isThinking={isThinking}
+                            hasUnreadNudge={hasUnreadNudge}
+                            onSendQuestion={handleSendChat}
+                            onActionChipClick={handleActionChipClick}
+                          />
+
+                          {/* Paytm-Style Payment Animation + Paid Successfully Transaction Details Page */}
+                          {activeReceipt && (
+                            <TransactionDetailsView
+                              receipt={activeReceipt.data}
+                              animateOnOpen={activeReceipt.animate}
+                              onBack={() => setActiveReceipt(null)}
+                              onPayAgain={() => setActiveReceipt(null)}
+                              onViewHistory={() => {
+                                setActiveReceipt(null);
+                                handleSelectSideScreen('history');
+                              }}
+                              onOpenHelp={() => {
+                                setActiveReceipt(null);
+                                handleSelectSideScreen('help');
+                              }}
+                              splitGroups={splitState.groups}
+                              splitFriends={splitState.friends}
+                              onSplitPayment={async (input) => {
+                                const res = await fetch('/api/db/splits/dispatch', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    userId: activeUserId,
+                                    ...input,
+                                  }),
+                                });
+                                if (res.ok) {
+                                  const d = await res.json();
+                                  setSplitState({
+                                    friends: d.friends,
+                                    groups: d.groups,
+                                    sentSplits: d.sentSplits,
+                                    incomingRequests: d.incomingRequests,
+                                  });
+                                }
+                              }}
+                              onOpenSplitGroups={() => {
+                                setActiveReceipt(null);
+                                handleSelectSideScreen('split');
+                              }}
+                            />
+                          )}
+
+                          {/* Bottom Navigation Bar */}
+                          <nav className="bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 relative z-20">
+                            {navTabs.map((tab) => {
+                              const active = activeTab === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  onClick={() => switchPhoneTab(tab.id)}
+                                  className={`relative rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                                    active
+                                      ? 'text-[#002970] font-extrabold'
+                                      : 'text-slate-400 hover:text-slate-700 font-medium'
+                                  }`}
+                                >
+                                  {active && (
+                                    <motion.span
+                                      layoutId="phoneNavPill"
+                                      transition={MOTION_SPRING}
+                                      className="absolute inset-0 rounded-xl bg-cyan-50"
+                                    />
+                                  )}
+                                  <span
+                                    className={`relative z-10 ${active ? 'text-[#00BAF2]' : ''}`}
+                                  >
+                                    {tab.icon}
+                                  </span>
+                                  <span className="relative z-10 text-[10px] leading-none">
+                                    {tab.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </nav>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Clean Companion Summary Card beside the Phone */}
+                  <div className="xl:col-span-6 space-y-4">
+                    {/* Smart Vault Summary Card */}
+                    <div className="rounded-[24px] bg-gradient-to-br from-[#001d52] via-[#002970] to-[#0068b8] p-5 text-white shadow-[0_20px_50px_-15px_rgba(0,41,112,0.35)] space-y-4">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+                            Paytm Neev Smart Vault
+                          </span>
+                          <h3 className="text-3xl font-extrabold mt-2 tabular-nums">
+                            <AnimatedRupee value={totalBalance} />
+                          </h3>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2.5 py-1 text-xs font-extrabold text-emerald-200 tabular-nums">
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                          {marketRegime === 'crash' ? (
+                            <>
+                              <AnimatedRupee value={todayNetChange} prefix="+₹" /> today
+                            </>
+                          ) : (
+                            <>
+                              <AnimatedRupee value={monthlyGain} prefix="+₹" /> gain
+                            </>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between text-xs font-semibold text-cyan-100 tabular-nums">
+                          <span>
+                            🪙 Gold/Liquid: <AnimatedRupee value={goldValue} /> (
+                            {activeSplit.goldPct}%)
+                          </span>
+                          <span>
+                            📈 Nifty 50: <AnimatedRupee value={equityValue} /> (
+                            {activeSplit.equityPct}%)
+                          </span>
+                        </div>
+                        <AnimatedSplitBar
+                          goldPct={activeSplit.goldPct}
+                          trackClass="bg-white/15"
+                          heightClass="h-2.5"
+                        />
+                      </div>
+
+                      <div className="rounded-2xl bg-white/10 border border-white/15 p-3 text-xs text-cyan-100 leading-relaxed">
+                        <strong className="text-white">AI Co-Pilot Note:</strong>{' '}
+                        {latestDecision.nudge_message}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <motion.button
+                          {...buttonMotionProps}
+                          type="button"
+                          onClick={() => {
+                            setIsSahayakOpen(true);
+                            setHasUnreadNudge(false);
+                          }}
+                          className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3.5 py-2 text-xs font-extrabold text-[#001d52] flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <MessageCircleHeart className="h-4 w-4" />
+                          Ask Neev Sahayak
+                        </motion.button>
+                        <motion.button
+                          {...buttonMotionProps}
+                          type="button"
+                          onClick={() => handleSelectSideScreen('spends')}
+                          className="rounded-xl bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                        >
+                          Open Daily Spends →
+                        </motion.button>
+                        <motion.button
+                          {...buttonMotionProps}
+                          type="button"
+                          onClick={() => handleSelectSideScreen('telemetry')}
+                          className="rounded-xl bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                        >
+                          View AI JSON →
+                        </motion.button>
+                      </div>
+                    </div>
+
+                    {/* Quick 1-Tap UPI Merchants */}
+                    <div className="rounded-[24px] bg-white border border-slate-200/85 p-5 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-extrabold text-[#002970]">
+                          Quick Send &amp; Auto-Sweep (Range ₹{roundUpRange})
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSideScreen('history')}
+                          className="text-[11px] font-bold text-[#00BAF2] hover:text-[#002970] cursor-pointer"
+                        >
+                          Full History ({recentSweeps.length}) →
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-2">
+                        {UPI_PRESETS.map((preset) => {
+                          const dynamicRoundUp = computeRoundUpForRange(
+                            preset.billAmount,
+                            roundUpRange
+                          );
+                          return (
+                            <motion.button
+                              {...buttonMotionProps}
+                              key={preset.id}
+                              type="button"
+                              onClick={() =>
+                                handleExecutePayment({
+                                  merchant: preset.merchant,
+                                  billAmount: preset.billAmount,
+                                  roundUpAmount: dynamicRoundUp,
+                                  enableRoundUp: true,
+                                })
+                              }
+                              className="flex flex-col items-center p-2.5 rounded-2xl bg-[#F4F7FE] hover:bg-cyan-50 border border-transparent hover:border-[#00BAF2]/40 cursor-pointer"
+                            >
+                              <span className="text-lg">{preset.emoji}</span>
+                              <span className="text-[10px] font-bold text-slate-800 mt-1 truncate w-full text-center">
+                                {preset.merchant.split(',')[0].split(' ')[0]}
+                              </span>
+                              <span className="text-[10px] font-extrabold text-[#10B981] tabular-nums">
+                                +₹{dynamicRoundUp}
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </motion.main>
+              ) : activeScreen === 'spends' ? (
+                <motion.main
+                  key="stage-spends"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <DailySpendTargetPanel
+                    dailySpends={dailySpends}
+                    monthlySpendTarget={monthlySpendTarget}
+                    monthlySaveTarget={monthlySaveTarget}
+                    monthlyBaseSpend={monthlyBaseSpend}
+                    monthlySavedAmount={monthlySavedAmount}
+                    onChangeSpendTarget={setMonthlySpendTarget}
+                    onChangeSaveTarget={setMonthlySaveTarget}
+                    onAddDailySpend={(item) => {
+                      const newItem: DailySpendItem = {
+                        ...item,
+                        id: `sp-${Date.now()}`,
+                        dateLabel: 'Today',
+                      };
+                      setDailySpends((prev) => [newItem, ...prev]);
+                      persistSpend(newItem);
+                    }}
+                    onRemoveDailySpend={(id) => {
+                      setDailySpends((prev) => prev.filter((item) => item.id !== id));
+                      if (dbHydrated) {
+                        void fetch(
+                          `/api/db/spend?userId=${encodeURIComponent(
+                            activeUserId
+                          )}&id=${encodeURIComponent(id)}`,
+                          { method: 'DELETE' }
+                        ).catch(() => {});
+                      }
+                    }}
+                  />
+                </motion.main>
+              ) : activeScreen === 'split' ? (
+                <motion.main
+                  key="stage-split"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <SplitGroupPanel
+                    activeUserName={activeUserName}
+                    splitState={splitState}
+                    onAddFriend={async (input) => {
+                      const res = await fetch('/api/db/splits/friend', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, ...input }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setSplitState({
+                          friends: d.friends,
+                          groups: d.groups,
+                          sentSplits: d.sentSplits,
+                          incomingRequests: d.incomingRequests,
+                        });
+                      }
+                    }}
+                    onCreateGroup={async (input) => {
+                      const res = await fetch('/api/db/splits/group', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, ...input }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setSplitState({
+                          friends: d.friends,
+                          groups: d.groups,
+                          sentSplits: d.sentSplits,
+                          incomingRequests: d.incomingRequests,
+                        });
+                        if (input.autoSplit) setSplitOnPayEnabled(true);
+                      }
+                    }}
+                    onToggleGroupAutoSplit={async (groupId, autoSplit) => {
+                      const res = await fetch('/api/db/splits/group-auto', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, groupId, autoSplit }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setSplitState({
+                          friends: d.friends,
+                          groups: d.groups,
+                          sentSplits: d.sentSplits,
+                          incomingRequests: d.incomingRequests,
+                        });
+                        if (autoSplit) setSplitOnPayEnabled(true);
+                      }
+                    }}
+                    onDispatchSplit={async (input) => {
+                      const res = await fetch('/api/db/splits/dispatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, ...input }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setSplitState({
+                          friends: d.friends,
+                          groups: d.groups,
+                          sentSplits: d.sentSplits,
+                          incomingRequests: d.incomingRequests,
+                        });
+                      }
+                    }}
+                    onSettleIncoming={async (requestId) => {
+                      const res = await fetch('/api/db/splits/settle', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, requestId }),
+                      });
+                      if (res.ok) {
+                        const d = await res.json();
+                        setSplitState({
+                          friends: d.friends,
+                          groups: d.groups,
+                          sentSplits: d.sentSplits,
+                          incomingRequests: d.incomingRequests,
+                        });
+                        void loadUserFromDb(activeUserId);
+                      }
+                    }}
+                    onGoToUpiCheckout={() => handleSelectSideScreen('upi')}
+                  />
+                </motion.main>
+              ) : activeScreen === 'leaderboard' ? (
+                <motion.main
+                  key="stage-leaderboard"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <LeaderboardPanel
+                    activeUserName={activeUserName}
+                    period={leaderboardPeriod}
+                    onChangePeriod={async (nextPeriod) => {
+                      setLeaderboardPeriod(nextPeriod);
+                      try {
+                        const res = await fetch(
+                          `/api/db/leaderboard?userId=${encodeURIComponent(
+                            activeUserId
+                          )}&period=${nextPeriod}`
+                        );
+                        if (res.ok) {
+                          const d = (await res.json()) as LeaderboardPayload;
+                          setLeaderboard(d);
+                        }
+                      } catch {
+                        // keep existing
+                      }
+                    }}
+                    leaderboard={leaderboard}
+                    onCreateInvite={async (targetName) => {
+                      const res = await fetch('/api/db/leaderboard/invite', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, targetName }),
+                      });
+                      if (!res.ok) return null;
+                      const d = await res.json();
+                      setLeaderboard({ entries: d.entries || [], invites: d.invites || [] });
+                      return String(d.code || '');
+                    }}
+                    onAcceptInviteCode={async (code) => {
+                      const res = await fetch('/api/db/leaderboard/accept', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code, userId: activeUserId }),
+                      });
+                      const d = await res.json();
+                      if (res.ok && d.ok) {
+                        setLeaderboard({ entries: d.entries || [], invites: d.invites || [] });
+                        return { ok: true, inviterName: d.inviterName };
+                      }
+                      return { ok: false, error: d.error || 'Invalid invite code' };
+                    }}
+                    onAddExistingFriend={async (friendUserId) => {
+                      const res = await fetch('/api/db/leaderboard/add-friend', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId: activeUserId, friendUserId }),
+                      });
+                      if (res.ok) {
+                        const d = (await res.json()) as LeaderboardPayload;
+                        setLeaderboard(d);
+                      }
+                    }}
+                    onPreviewInviteFlow={(code) => {
+                      setPendingInviteCode(code);
+                      handleLogout();
+                    }}
+                  />
+                </motion.main>
+              ) : activeScreen === 'trader' ? (
+                <motion.main
+                  key="stage-trader"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <TraderTerminal
+                    watchlist={INITIAL_TRADER_WATCHLIST}
+                    holdings={holdings}
+                    orders={stockOrders}
+                    tradingCash={tradingCash}
+                    marketRegime={marketRegime}
+                    onPlaceOrder={handlePlaceStockOrder}
+                    onTopUpMargin={handleTopUpMargin}
+                    onSwitchToInvestor={() => handleSelectSideScreen('dashboard')}
+                  />
+                </motion.main>
+              ) : activeScreen === 'history' ? (
+                <motion.main
+                  key="stage-history"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <PaymentHistoryModal
+                    inline
+                    transactions={recentSweeps}
+                    onSelectTransaction={inspectTransaction}
+                  />
+                </motion.main>
+              ) : activeScreen === 'database' && activeUserRole === 'owner' ? (
+                <motion.main
+                  key="stage-database"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <DatabaseUsersPanel
+                    activeUserId={activeUserId}
+                    onSelectUser={loadUserFromDb}
+                    onStatsUpdated={(s: DbStats) => setDbUsersCount(s.users)}
+                  />
+                </motion.main>
+              ) : activeScreen === 'database' ? (
+                <motion.main
+                  key="stage-database-locked"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                  className="rounded-[24px] bg-white border border-rose-200 p-8 text-center space-y-2 shadow-sm"
+                >
+                  <p className="text-sm font-extrabold text-[#002970]">
+                    Owner Access Only
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Users &amp; Database management is restricted to the website owner account.
+                  </p>
+                </motion.main>
+              ) : activeScreen === 'help' ? (
+                <motion.main
+                  key="stage-help"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <HelpSupportPanel
+                    language={language}
+                    tickets={tickets}
+                    geminiApiKey={geminiApiKey}
+                    onChangeGeminiKey={setGeminiApiKey}
+                    onAskHelpChat={handleAskHelpChat}
+                    onCreateTicket={handleCreateTicket}
+                    onToggleTicketStatus={handleToggleTicketStatus}
+                    onJumpToScreen={handleSelectSideScreen}
+                    onOpenQrBankModal={() => setIsProfileQrOpen(true)}
+                  />
+                </motion.main>
+              ) : (
+                <motion.main
+                  key="stage-telemetry"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <AiBrainInspector
+                    decision={latestDecision}
+                    telemetry={telemetry}
+                    marketRegime={marketRegime}
+                    goldPct={activeSplit.goldPct}
+                    equityPct={activeSplit.equityPct}
+                    level={level}
+                    language={language}
+                    logs={logs}
+                    geminiApiKey={geminiApiKey}
+                    onChangeGeminiKey={setGeminiApiKey}
+                    onRefreshAiNow={async () => {
+                      await evaluateAI({
+                        logTrigger: 'Manual AI Re-evaluation',
+                        logSummary:
+                          'Re-evaluated behavioral score and asset split via Paytm AI Engine Telemetry.',
+                      });
+                    }}
+                    isCollapsed={false}
+                    onToggleCollapse={() => handleSelectSideScreen('dashboard')}
+                    isEvaluating={isAiEvaluating}
+                  />
+                </motion.main>
+              )}
+            </AnimatePresence>
+
+            <footer className="pt-2 text-center text-[11px] text-slate-500">
+              Illustrative simulation, not investment advice.
+            </footer>
+          </div>
+        </div>
+
+        <HowToUseModal
+          isOpen={isHowToUseOpen}
+          onClose={() => setIsHowToUseOpen(false)}
+          onJumpToScreen={handleSelectSideScreen}
+        />
+
+        <QrProfileBankModal
+          isOpen={isProfileQrOpen}
+          onClose={() => setIsProfileQrOpen(false)}
+          userName={activeUserName}
+          userPhone={activeUserPhone}
+          upiHandle={activeUserUpi}
+          bankAccounts={bankAccounts}
+          onAddBankAccount={handleAddBankAccount}
+          onSetPrimaryBank={handleSetPrimaryBank}
+          onRemoveBank={handleRemoveBank}
+        />
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;
