@@ -61,7 +61,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         particleCount: 55,
         spread: 65,
         origin: { y: 0.65 },
-        colors: ['#002970', '#00BAF2', '#10B981', '#F59E0B'],
+        colors: ['#0F172A', '#10B981', '#10B981', '#F59E0B'],
       });
     }
     prevUnlockedRef.current = level2Unlocked;
@@ -88,17 +88,17 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
       {/* 90-Day Trust Meter Header */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-2xl bg-gradient-to-br from-[#002970] via-[#003b99] to-[#0055cc] p-4 text-white shadow-md"
+        className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#003b99] to-[#0055cc] p-4 text-white shadow-md"
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
               AI Behavioral Graduation
             </p>
             <h3 className="text-base font-extrabold mt-0.5">90-Day Trust Meter</h3>
           </div>
           <div className="rounded-2xl bg-white/15 px-3 py-1.5 text-right border border-white/15 tabular-nums">
-            <span className="text-lg font-extrabold text-[#00BAF2]">{trustDays}</span>
+            <span className="text-lg font-extrabold text-[#10B981]">{trustDays}</span>
             <span className="text-xs text-blue-100"> / 90 days</span>
           </div>
         </div>
@@ -111,10 +111,10 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
               animate={{ scaleX: trustRatio }}
               transition={{ duration: 0.65, ease: MOTION_EASINGS.entrance }}
               style={{ transformOrigin: 'left' }}
-              className="h-full w-full rounded-full bg-gradient-to-r from-[#00BAF2] to-emerald-400"
+              className="h-full w-full rounded-full bg-gradient-to-r from-[#10B981] to-emerald-400"
             />
           </div>
-          <div className="flex justify-between text-[10px] text-cyan-100 mt-1.5">
+          <div className="flex justify-between text-[10px] text-emerald-100 mt-1.5">
             <span>Level 1: Gentle Shield (80:20)</span>
             <span className="font-bold text-emerald-300">
               {level2Unlocked
@@ -131,8 +131,8 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-200/80 space-y-2.5"
       >
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-            <Award className="h-4 w-4 text-[#00BAF2]" />
+          <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+            <Award className="h-4 w-4 text-[#10B981]" />
             Calm Investor Streak ({clampedDeposits}/3 Deposits)
           </h4>
           {!level2Unlocked && (
@@ -140,7 +140,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
               {...buttonMotionProps}
               type="button"
               onClick={onQuickCalmDeposit}
-              className="rounded-lg bg-[#00BAF2] hover:bg-[#00a6da] px-2.5 py-1 text-[10px] font-extrabold text-[#001d52] flex items-center gap-1 cursor-pointer"
+              className="rounded-lg bg-[#10B981] hover:bg-[#059669] px-2.5 py-1 text-[10px] font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer"
             >
               <Zap className="h-3 w-3" /> Quick Deposit ₹25
             </motion.button>
@@ -191,7 +191,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-extrabold text-[#002970] flex items-center gap-1">
+              <p className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1">
                 <motion.span
                   animate={
                     level2Unlocked && !prefersReduced
@@ -201,7 +201,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
                   transition={{ duration: 0.65, ease: MOTION_EASINGS.entrance }}
                   className="inline-flex"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
                 </motion.span>
                 Level 2: Balanced Builder (65:35)
               </p>
@@ -219,7 +219,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
                 className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold cursor-pointer ${
                   level === 2
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-[#002970] text-white hover:bg-[#001d52]'
+                    : 'bg-[#0F172A] text-white hover:bg-[#06231B]'
                 }`}
               >
                 {level === 2 ? 'Active ✓' : 'Activate 65:35'}
@@ -239,7 +239,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-200/80 space-y-3"
       >
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
+          <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
             <TrendingUp className="h-4 w-4 text-emerald-600" />
             5-Year Wealth vs Bank FD (6.5%)
           </h4>
@@ -251,7 +251,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         <div>
           <div className="flex justify-between text-[11px] mb-1">
             <span className="text-slate-500 font-medium">Your daily UPI round-up pace</span>
-            <span className="font-extrabold text-[#002970] tabular-nums">
+            <span className="font-extrabold text-[#0F172A] tabular-nums">
               ₹{dailySpareChange}/day
             </span>
           </div>
@@ -262,7 +262,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
             step={5}
             value={dailySpareChange}
             onChange={(e) => setDailySpareChange(Number(e.target.value))}
-            className="w-full accent-[#00BAF2] cursor-pointer"
+            className="w-full accent-[#10B981] cursor-pointer"
           />
         </div>
 
@@ -282,7 +282,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
             {
               label: 'Neev Level 1 (80:20 Shield)',
               value: level1Corpus,
-              barClass: 'bg-[#00BAF2]',
+              barClass: 'bg-[#10B981]',
             },
             {
               label: 'Neev Level 2 (65:35 Builder)',
@@ -298,7 +298,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
                   <span
                     className={
                       row.highlight
-                        ? 'font-extrabold text-[#002970]'
+                        ? 'font-extrabold text-[#0F172A]'
                         : 'font-medium text-slate-600'
                     }
                   >
@@ -328,9 +328,9 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
           })}
         </div>
 
-        <div className="rounded-xl bg-[#002970]/5 border border-[#002970]/15 p-2.5 flex items-start gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#002970] shrink-0 mt-0.5" />
-          <p className="text-[11px] text-[#002970] leading-snug tabular-nums">
+        <div className="rounded-xl bg-[#0F172A]/5 border border-[#0F172A]/15 p-2.5 flex items-start gap-2">
+          <ShieldCheck className="h-4 w-4 text-[#0F172A] shrink-0 mt-0.5" />
+          <p className="text-[11px] text-[#0F172A] leading-snug tabular-nums">
             Graduating to <span className="font-bold">Level 2 (65:35)</span> earns{' '}
             <span className="font-extrabold text-emerald-700">
               ₹{extraOverFd.toLocaleString('en-IN')} more than a 6.5% Bank FD

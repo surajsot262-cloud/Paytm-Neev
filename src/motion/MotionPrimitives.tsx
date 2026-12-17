@@ -101,7 +101,7 @@ export const AnimatedSplitBar: React.FC<AnimatedSplitBarProps> = ({
   goldPct,
   trackClass = 'bg-slate-200',
   goldClass = 'bg-[#F59E0B]',
-  equityClass = 'bg-[#00BAF2]',
+  equityClass = 'bg-[#10B981]',
   heightClass = 'h-2.5',
 }) => {
   const safeGold = Math.max(0, Math.min(100, goldPct)) / 100;

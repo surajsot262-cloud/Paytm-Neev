@@ -75,19 +75,19 @@ export const TrendBentoShowcase: React.FC<Props> = ({
       animate="visible"
       className="mx-auto max-w-[1440px] mb-5 grid grid-cols-1 md:grid-cols-12 gap-4"
     >
-      {/* 1. Virtual Paytm Neev Smart Card */}
+      {/* 1. Virtual KoshWealth Smart Card */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="md:col-span-5 rounded-[24px] bg-gradient-to-br from-[#001d52] via-[#002970] to-[#0077c8] p-5 text-white shadow-[0_20px_50px_-15px_rgba(0,41,112,0.45)] relative overflow-hidden flex flex-col justify-between min-h-[218px]"
+        className="md:col-span-5 rounded-[24px] bg-gradient-to-br from-[#06231B] via-[#0F172A] to-[#0077c8] p-5 text-white shadow-[0_20px_50px_-15px_rgba(0,41,112,0.45)] relative overflow-hidden flex flex-col justify-between min-h-[218px]"
       >
-        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#00BAF2]/30 blur-2xl pointer-events-none" />
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#10B981]/30 blur-2xl pointer-events-none" />
         <div className="absolute -left-10 -bottom-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none" />
 
         <div className="flex items-start justify-between relative z-10">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-white/15 backdrop-blur-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-cyan-200 border border-white/15">
-                Paytm Neev Smart Vault
+              <span className="rounded-lg bg-white/15 backdrop-blur-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase text-emerald-200 border border-white/15">
+                KoshWealth Smart Vault
               </span>
               <span className="rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                 Level {level}
@@ -112,15 +112,15 @@ export const TrendBentoShowcase: React.FC<Props> = ({
           </div>
 
           <div className="flex flex-col items-end gap-1">
-            <Wifi className="h-5 w-5 text-cyan-200 rotate-90" />
-            <span className="text-[10px] font-mono text-cyan-100/70">UPI AUTO</span>
+            <Wifi className="h-5 w-5 text-emerald-200 rotate-90" />
+            <span className="text-[10px] font-mono text-emerald-100/70">UPI AUTO</span>
           </div>
         </div>
 
         {/* GPU ScaleX Split Bar & Card Footer */}
         <div className="relative z-10 space-y-2.5 mt-4">
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-semibold text-cyan-100 tabular-nums">
+            <div className="flex justify-between text-[11px] font-semibold text-emerald-100 tabular-nums">
               <span>
                 🪙 Gold/Liquid: <AnimatedRupee value={goldValue} /> ({goldPct}%)
               </span>
@@ -132,7 +132,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center justify-between pt-1 border-t border-white/15 text-[11px]">
-            <span className="font-mono text-cyan-100/85">neev.suraj@paytm</span>
+            <span className="font-mono text-emerald-100/85">neev.suraj@paytm</span>
             <span className="text-emerald-300 font-bold tabular-nums">
               Principal <AnimatedRupee value={principal} /> • Profit{' '}
               <AnimatedRupee value={profit} />
@@ -151,7 +151,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               One-Tap UPI Round-Up
             </p>
-            <h3 className="text-sm font-extrabold text-[#002970]">
+            <h3 className="text-sm font-extrabold text-[#0F172A]">
               Quick Send &amp; Auto-Sweep
             </h3>
           </div>
@@ -159,7 +159,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
             {...buttonMotionProps}
             type="button"
             onClick={onOpenHistory}
-            className="rounded-full bg-[#F4F7FE] hover:bg-cyan-50 px-2.5 py-1 text-[10px] font-bold text-[#002970] border border-slate-200 cursor-pointer"
+            className="rounded-full bg-[#F6F5F0] hover:bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] border border-slate-200 cursor-pointer"
           >
             History ({recentSweeps.length}) →
           </motion.button>
@@ -184,8 +184,8 @@ export const TrendBentoShowcase: React.FC<Props> = ({
                 }}
                 className={`relative group flex flex-col items-center text-center p-2 rounded-2xl border cursor-pointer transition-colors ${
                   isSelected
-                    ? 'bg-cyan-50 border-[#00BAF2]'
-                    : 'bg-[#F4F7FE] hover:bg-cyan-50 border-transparent hover:border-[#00BAF2]/50'
+                    ? 'bg-emerald-50 border-[#10B981]'
+                    : 'bg-[#F6F5F0] hover:bg-emerald-50 border-transparent hover:border-[#10B981]/50'
                 }`}
               >
                 {isSelected && !prefersReduced && (
@@ -193,7 +193,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
                     initial={{ opacity: 0.85, scale: 0.95 }}
                     animate={{ opacity: 0, scale: 1.22 }}
                     transition={{ duration: 0.48, ease: MOTION_EASINGS.entrance }}
-                    className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#00BAF2]"
+                    className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#10B981]"
                   />
                 )}
                 <span className="h-10 w-10 rounded-full bg-white shadow-xs border border-slate-200/70 flex items-center justify-center text-lg">
@@ -211,9 +211,9 @@ export const TrendBentoShowcase: React.FC<Props> = ({
         </div>
 
         {/* Latest Sweep Mini Strip */}
-        <div className="rounded-2xl bg-[#F4F7FE] px-3 py-2 flex items-center justify-between text-[11px] border border-slate-200/60">
+        <div className="rounded-2xl bg-[#F6F5F0] px-3 py-2 flex items-center justify-between text-[11px] border border-slate-200/60">
           <span className="flex items-center gap-1.5 text-slate-600 truncate">
-            <Zap className="h-3.5 w-3.5 text-[#00BAF2] shrink-0" />
+            <Zap className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
             <span className="truncate">
               Latest: <strong className="text-slate-900">{recentSweeps[0]?.merchant}</strong>
             </span>
@@ -234,7 +234,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               AI Behavioral Shield
             </p>
-            <h3 className="text-sm font-extrabold text-[#002970]">
+            <h3 className="text-sm font-extrabold text-[#0F172A]">
               {isCrash ? 'Shock Absorbed' : 'Calm & Protected'}
             </h3>
           </div>
@@ -287,7 +287,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
             {...buttonMotionProps}
             type="button"
             onClick={onOpenSahayak}
-            className="flex-1 rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] py-2 px-2.5 text-[11px] font-extrabold text-[#001d52] flex items-center justify-center gap-1 cursor-pointer"
+            className="flex-1 rounded-xl bg-[#10B981] hover:bg-[#059669] py-2 px-2.5 text-[11px] font-extrabold text-[#06231B] flex items-center justify-center gap-1 cursor-pointer"
           >
             <MessageCircleHeart className="h-3.5 w-3.5" />
             Ask Sahayak
@@ -296,9 +296,9 @@ export const TrendBentoShowcase: React.FC<Props> = ({
             {...buttonMotionProps}
             type="button"
             onClick={() => onJumpToScreen('graduate')}
-            className="rounded-xl bg-[#F4F7FE] hover:bg-slate-200/70 py-2 px-2.5 text-[11px] font-bold text-[#002970] flex items-center gap-1 cursor-pointer"
+            className="rounded-xl bg-[#F6F5F0] hover:bg-slate-200/70 py-2 px-2.5 text-[11px] font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
           >
-            <Sparkles className="h-3 w-3 text-[#00BAF2]" />
+            <Sparkles className="h-3 w-3 text-[#10B981]" />
             L{level}
           </motion.button>
         </div>

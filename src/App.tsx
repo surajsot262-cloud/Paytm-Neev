@@ -7,8 +7,6 @@ import {
   Award,
   RotateCcw,
   Sparkles,
-  Wifi,
-  BatteryCharging,
   AlertTriangle,
   RefreshCw,
   Zap,
@@ -16,6 +14,7 @@ import {
   MessageCircleHeart,
   HelpCircle,
   QrCode as QrCodeIcon,
+  Smartphone,
 } from 'lucide-react';
 import {
   computeLocalNeevDecision,
@@ -51,6 +50,7 @@ import {
   UPI_PRESETS,
 } from './data/presets';
 import { AnimatedRupee, AnimatedSplitBar } from './motion/MotionPrimitives';
+import { playPaymentProcessingSound, unlockSpeechAndSound } from './utils/voiceSpeech';
 import {
   MOTION_EASINGS,
   MOTION_SPRING,
@@ -146,7 +146,7 @@ const SCREEN_HEADERS: Record<SidebarScreenId, { title: string; subtitle: string 
     subtitle: 'Searchable ledger of UPI round-ups, stock trades & profit exits',
   },
   telemetry: {
-    title: 'Paytm AI Engine Telemetry',
+    title: 'KoshWealth AI Engine Telemetry',
     subtitle: 'Live behavioral inputs, anxiety score, raw request & JSON output',
   },
   database: {
@@ -244,6 +244,7 @@ export function App() {
     },
   ]);
   const [isProfileQrOpen, setIsProfileQrOpen] = useState<boolean>(false);
+  const [showIosMobile, setShowIosMobile] = useState<boolean>(false);
   const [splitState, setSplitState] = useState<SplitStatePayload>({
     friends: [],
     groups: [],
@@ -837,6 +838,8 @@ export function App() {
 
     const openReceiptForTx = (tx: SweepTransaction) => {
       if (!showReceipt) return;
+      unlockSpeechAndSound();
+      playPaymentProcessingSound();
       const bank = bankAccounts.find((b) => b.isPrimary) ?? bankAccounts[0];
       const digits = activeUserPhone.replace(/\D/g, '').slice(-4) || '1223';
       setActiveReceipt({
@@ -1719,8 +1722,8 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen px-4 py-4 md:px-6 md:py-5 text-slate-900">
-        <div className="mx-auto max-w-[1440px] flex flex-col lg:flex-row gap-5 items-start">
+      <div className="min-h-[100dvh] px-2.5 py-2.5 sm:px-4 md:px-6 md:py-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-[1440px] flex flex-col lg:flex-row gap-3 sm:gap-5 items-start">
           {/* Left Side Navigation Rail (Named Side Buttons) */}
           <SideNav
             activeScreen={activeScreen}
@@ -1786,7 +1789,7 @@ export function App() {
                         }
                       }
                     }}
-                    className="rounded-xl bg-[#002970] text-white px-3 py-1 font-extrabold cursor-pointer"
+                    className="rounded-xl bg-[#0F172A] text-white px-3 py-1 font-extrabold cursor-pointer"
                   >
                     Accept &amp; Join Leaderboard
                   </button>
@@ -1812,22 +1815,45 @@ export function App() {
                 </button>
               </div>
             )}
-            <header className="rounded-[22px] bg-white/90 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(0,41,112,0.1)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <header className="rounded-[20px] sm:rounded-[24px] bg-white/95 backdrop-blur-xl border border-stone-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.08)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3">
               <div>
-                <h2 className="text-base md:text-lg font-extrabold text-[#002970] leading-tight">
+                <h2 className="text-sm sm:text-base md:text-lg font-extrabold text-[#0F172A] leading-tight">
                   {currentHeader.title}
                 </h2>
-                <p className="text-[11px] text-slate-500">{currentHeader.subtitle}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-500">{currentHeader.subtitle}</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar sm:flex-wrap w-full sm:w-auto pb-0.5 sm:pb-0">
+                <motion.button
+                  {...buttonMotionProps}
+                  type="button"
+                  onClick={() => {
+                    setShowIosMobile((prev) => {
+                      const next = !prev;
+                      if (next && !isPhoneStage) {
+                        handleSelectSideScreen('upi');
+                      }
+                      return next;
+                    });
+                  }}
+                  aria-pressed={showIosMobile}
+                  className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs border transition-colors ${
+                    showIosMobile
+                      ? 'bg-[#0F172A] text-[#34D399] border-emerald-500/40'
+                      : 'bg-white hover:bg-emerald-50 border-stone-200 text-[#0F172A]'
+                  }`}
+                >
+                  <Smartphone className={`h-3.5 w-3.5 ${showIosMobile ? 'text-[#10B981]' : 'text-[#059669]'}`} />
+                  {showIosMobile ? 'iOS Mobile: ON' : 'Show Mobile iOS'}
+                </motion.button>
+
                 <motion.button
                   {...buttonMotionProps}
                   type="button"
                   onClick={() => setIsProfileQrOpen(true)}
-                  className="rounded-xl bg-white hover:bg-cyan-50 border border-slate-200 px-3 py-2 text-xs font-extrabold text-[#002970] flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="shrink-0 whitespace-nowrap rounded-xl bg-white hover:bg-emerald-50 border border-stone-200 px-3 py-2 text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
-                  <QrCodeIcon className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  <QrCodeIcon className="h-3.5 w-3.5 text-[#059669]" />
                   QR &amp; Bank
                 </motion.button>
 
@@ -1835,9 +1861,9 @@ export function App() {
                   {...buttonMotionProps}
                   type="button"
                   onClick={() => setIsHowToUseOpen(true)}
-                  className="rounded-xl bg-[#002970] hover:bg-[#001d52] px-3 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#0F172A] hover:bg-[#1E293B] px-3 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
-                  <HelpCircle className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  <HelpCircle className="h-3.5 w-3.5 text-[#34D399]" />
                   How to Use
                 </motion.button>
 
@@ -1849,7 +1875,7 @@ export function App() {
                     handleSimulate7Days();
                   }}
                   disabled={isSimulating7Days}
-                  className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] disabled:opacity-60 px-3 py-2 text-xs font-extrabold text-[#001a47] flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 px-3 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <Zap className="h-3.5 w-3.5" />
                   {isSimulating7Days
@@ -1861,10 +1887,10 @@ export function App() {
                   {...buttonMotionProps}
                   type="button"
                   onClick={handleToggleMarketCrash}
-                  className={`rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                  className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm ${
                     marketRegime === 'crash'
                       ? 'bg-[#10B981] hover:bg-emerald-600 text-white'
-                      : 'bg-[#F59E0B] hover:bg-amber-400 text-[#001a47]'
+                      : 'bg-[#F59E0B] hover:bg-amber-400 text-[#0F172A]'
                   }`}
                 >
                   {marketRegime === 'crash' ? (
@@ -1884,9 +1910,9 @@ export function App() {
                   {...buttonMotionProps}
                   type="button"
                   onClick={handleResetDemo}
-                  className="rounded-xl bg-[#F4F7FE] hover:bg-slate-200/70 border border-slate-200 px-3 py-2 text-xs font-bold text-[#002970] flex items-center gap-1.5 cursor-pointer"
+                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#F6F5F0] hover:bg-stone-200/70 border border-stone-200 px-3 py-2 text-xs font-bold text-[#0F172A] flex items-center gap-1.5 cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#00BAF2]" />
+                  <RotateCcw className="h-3.5 w-3.5 text-[#059669]" />
                   Reset
                 </motion.button>
               </div>
@@ -1903,8 +1929,8 @@ export function App() {
                   transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
                   className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start"
                 >
-                  {/* Realistic iPhone 15 Pro Frame */}
-                  <div className="xl:col-span-6 flex justify-center">
+                  {/* Neo-Wallet Obsidian Terminal Frame or Mobile iOS Preview Frame */}
+                  <div className="xl:col-span-6 flex justify-center w-full">
                     <motion.div
                       key={`phone-shake-${dipShakeTick}`}
                       animate={
@@ -1913,39 +1939,62 @@ export function App() {
                           : { x: 0 }
                       }
                       transition={{ duration: 0.36 }}
-                      className="w-[390px] max-w-full rounded-[48px] bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 p-[10px] shadow-[0_30px_80px_-15px_rgba(0,186,242,0.3)] border border-slate-600/80 relative"
+                      className={
+                        showIosMobile
+                          ? 'w-full sm:w-[390px] max-w-full rounded-[46px] bg-gradient-to-b from-stone-700 via-slate-800 to-slate-950 p-[10px] shadow-[0_28px_75px_-16px_rgba(15,23,42,0.45)] border border-stone-500/60 relative'
+                          : 'w-full md:w-[404px] max-w-full rounded-[28px] md:rounded-[34px] bg-white p-1 md:p-2 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.18)] border border-stone-200/90 relative'
+                      }
                     >
-                      <div className="rounded-[38px] bg-black p-[3px]">
-                        <div className="rounded-[35px] bg-[#F4F7FE] text-slate-900 overflow-hidden flex flex-col h-[760px] relative">
-                          {/* iPhone 15 Pro Dynamic Island + Status Bar */}
-                          <div className="bg-[#002970] text-white px-6 pt-2.5 pb-2 flex items-center justify-between text-[11px] font-semibold relative">
-                            <span className="tabular-nums">9:41</span>
-                            <div className="h-[22px] w-[94px] rounded-full bg-black flex items-center justify-end pr-2 shadow-inner">
-                              <span className="h-2 w-2 rounded-full bg-[#00BAF2]/40 border border-cyan-400/40" />
+                      <div
+                        className={
+                          showIosMobile
+                            ? 'rounded-[36px] bg-[#0B1412] p-[3px]'
+                            : ''
+                        }
+                      >
+                        <div
+                          className={`${
+                            showIosMobile
+                              ? 'rounded-[33px] h-[750px]'
+                              : 'rounded-[24px] md:rounded-[28px] h-[calc(100dvh-225px)] min-h-[540px] max-h-[760px] md:h-[744px]'
+                          } bg-[#F6F5F0] text-slate-900 overflow-hidden flex flex-col relative border border-stone-200/70`}
+                        >
+                          {/* Optional iOS Dynamic Island & Status Bar when Show Mobile iOS is toggled ON */}
+                          {showIosMobile && (
+                            <div className="bg-[#0F172A] text-white px-6 pt-2.5 pb-2 flex items-center justify-between text-[11px] font-semibold relative">
+                              <span className="tabular-nums font-bold">9:41</span>
+                              <div className="h-[22px] w-[96px] rounded-full bg-black flex items-center justify-between px-2.5 shadow-inner border border-white/10">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/70" />
+                                <span className="h-2 w-2 rounded-full bg-[#10B981]/50 border border-emerald-300/40" />
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-emerald-300">
+                                <span>5G</span>
+                                <span className="inline-block h-2.5 w-4 rounded-[3px] border border-emerald-300/80 p-[1px]">
+                                  <span className="block h-full w-3/4 rounded-[1px] bg-emerald-400" />
+                                </span>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              <Wifi className="h-3 w-3" />
-                              <BatteryCharging className="h-3.5 w-3.5 text-emerald-300" />
-                            </div>
-                          </div>
+                          )}
 
-                          {/* Paytm Neev Top App Bar */}
-                          <div className="bg-[#002970] text-white px-4 pb-3 pt-1 flex items-center justify-between border-b border-white/10">
+                          {/* KoshWealth Header Bar */}
+                          <div className="bg-white/95 backdrop-blur-md text-[#0F172A] px-4 py-3 flex items-center justify-between border-b border-stone-200/80">
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => setIsProfileQrOpen(true)}
                                 title="My QR & Bank Accounts"
-                                className="h-6 w-6 rounded-full bg-[#00BAF2] text-[#001d52] text-[10px] font-black flex items-center justify-center cursor-pointer"
+                                className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#064E3B] text-[#34D399] text-[11px] font-black flex items-center justify-center cursor-pointer shadow-xs"
                               >
                                 {activeUserName.slice(0, 1).toUpperCase()}
                               </button>
-                              <span className="text-sm font-black tracking-tight">
-                                paytm <span className="text-[#00BAF2]">Neev</span>
-                              </span>
-                              <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-cyan-200 tabular-nums">
-                                {activeSplit.goldPct}:{activeSplit.equityPct}
-                              </span>
+                              <div className="leading-none">
+                                <span className="text-sm font-black tracking-tight text-[#0F172A]">
+                                  Kosh<span className="text-[#059669]">Wealth</span>
+                                </span>
+                                <span className="ml-1.5 rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-extrabold text-[#059669] tabular-nums">
+                                  {activeSplit.goldPct}:{activeSplit.equityPct}
+                                </span>
+                              </div>
                             </div>
                             <motion.span
                               key={`vault-pill-${vaultPulseTick}`}
@@ -1955,9 +2004,9 @@ export function App() {
                                   : { scale: 1 }
                               }
                               transition={{ duration: 0.35 }}
-                              className="flex items-center gap-1 text-[11px] font-extrabold text-emerald-300 tabular-nums"
+                              className="flex items-center gap-1 rounded-full bg-[#0F172A] px-2.5 py-1 text-[11px] font-extrabold text-[#34D399] tabular-nums shadow-xs"
                             >
-                              <Sparkles className="h-3 w-3 text-[#00BAF2]" />
+                              <Sparkles className="h-3 w-3 text-[#10B981]" />
                               <AnimatedRupee value={totalBalance} durationMs={650} />
                             </motion.span>
                           </div>
@@ -2152,53 +2201,60 @@ export function App() {
                             />
                           )}
 
-                          {/* Bottom Navigation Bar */}
-                          <nav className="bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 relative z-20">
-                            {navTabs.map((tab) => {
-                              const active = activeTab === tab.id;
-                              return (
-                                <button
-                                  key={tab.id}
-                                  type="button"
-                                  onClick={() => switchPhoneTab(tab.id)}
-                                  className={`relative rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
-                                    active
-                                      ? 'text-[#002970] font-extrabold'
-                                      : 'text-slate-400 hover:text-slate-700 font-medium'
-                                  }`}
-                                >
-                                  {active && (
-                                    <motion.span
-                                      layoutId="phoneNavPill"
-                                      transition={MOTION_SPRING}
-                                      className="absolute inset-0 rounded-xl bg-cyan-50"
-                                    />
-                                  )}
-                                  <span
-                                    className={`relative z-10 ${active ? 'text-[#00BAF2]' : ''}`}
+                          {/* Floating Obsidian Capsule Dock (distinct from Paytm tab grid) */}
+                          <div className="px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:pb-3 pt-1.5 bg-gradient-to-t from-[#F6F5F0] via-[#F6F5F0]/90 to-transparent relative z-20">
+                            <nav className="bg-[#0F172A] border border-emerald-500/20 rounded-2xl p-1.5 grid grid-cols-4 gap-1 shadow-lg">
+                              {navTabs.map((tab) => {
+                                const active = activeTab === tab.id;
+                                return (
+                                  <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => switchPhoneTab(tab.id)}
+                                    className={`relative rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                                      active
+                                        ? 'text-[#06231B] font-extrabold'
+                                        : 'text-slate-400 hover:text-emerald-200 font-medium'
+                                    }`}
                                   >
-                                    {tab.icon}
-                                  </span>
-                                  <span className="relative z-10 text-[10px] leading-none">
-                                    {tab.label}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </nav>
+                                    {active && (
+                                      <motion.span
+                                        layoutId="phoneNavPill"
+                                        transition={MOTION_SPRING}
+                                        className="absolute inset-0 rounded-xl bg-[#10B981]"
+                                      />
+                                    )}
+                                    <span
+                                      className={`relative z-10 ${active ? 'text-[#06231B]' : ''}`}
+                                    >
+                                      {tab.icon}
+                                    </span>
+                                    <span className="relative z-10 text-[10px] leading-none">
+                                      {tab.label}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </nav>
+                            {showIosMobile && (
+                              <div className="pt-2 pb-0.5 flex justify-center">
+                                <span className="h-1 w-28 rounded-full bg-[#0F172A]/25" />
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </motion.div>
                   </div>
 
-                  {/* Clean Companion Summary Card beside the Phone */}
+                  {/* Clean Companion Summary Card beside the Wallet Terminal */}
                   <div className="xl:col-span-6 space-y-4">
                     {/* Smart Vault Summary Card */}
-                    <div className="rounded-[24px] bg-gradient-to-br from-[#001d52] via-[#002970] to-[#0068b8] p-5 text-white shadow-[0_20px_50px_-15px_rgba(0,41,112,0.35)] space-y-4">
+                    <div className="rounded-[24px] bg-gradient-to-br from-[#0F172A] via-[#132A23] to-[#064E3B] p-5 text-white shadow-[0_20px_50px_-15px_rgba(6,78,59,0.4)] space-y-4">
                       <div className="flex items-start justify-between">
                         <div>
-                          <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                            Paytm Neev Smart Vault
+                          <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                            KoshWealth Smart Vault
                           </span>
                           <h3 className="text-3xl font-extrabold mt-2 tabular-nums">
                             <AnimatedRupee value={totalBalance} />
@@ -2219,7 +2275,7 @@ export function App() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs font-semibold text-cyan-100 tabular-nums">
+                        <div className="flex justify-between text-xs font-semibold text-emerald-100 tabular-nums">
                           <span>
                             🪙 Gold/Liquid: <AnimatedRupee value={goldValue} /> (
                             {activeSplit.goldPct}%)
@@ -2236,7 +2292,7 @@ export function App() {
                         />
                       </div>
 
-                      <div className="rounded-2xl bg-white/10 border border-white/15 p-3 text-xs text-cyan-100 leading-relaxed">
+                      <div className="rounded-2xl bg-white/10 border border-white/15 p-3 text-xs text-emerald-100 leading-relaxed">
                         <strong className="text-white">AI Co-Pilot Note:</strong>{' '}
                         {latestDecision.nudge_message}
                       </div>
@@ -2249,7 +2305,7 @@ export function App() {
                             setIsSahayakOpen(true);
                             setHasUnreadNudge(false);
                           }}
-                          className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3.5 py-2 text-xs font-extrabold text-[#001d52] flex items-center gap-1.5 cursor-pointer"
+                          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3.5 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer"
                         >
                           <MessageCircleHeart className="h-4 w-4" />
                           Ask Neev Sahayak
@@ -2273,16 +2329,16 @@ export function App() {
                       </div>
                     </div>
 
-                    {/* Quick 1-Tap UPI Merchants */}
-                    <div className="rounded-[24px] bg-white border border-slate-200/85 p-5 shadow-sm space-y-3">
+                    {/* Quick 1-Tap Merchants */}
+                    <div className="rounded-[24px] bg-white border border-stone-200/85 p-5 shadow-sm space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-extrabold text-[#002970]">
+                        <h4 className="text-xs font-extrabold text-[#0F172A]">
                           Quick Send &amp; Auto-Sweep (Range ₹{roundUpRange})
                         </h4>
                         <button
                           type="button"
                           onClick={() => handleSelectSideScreen('history')}
-                          className="text-[11px] font-bold text-[#00BAF2] hover:text-[#002970] cursor-pointer"
+                          className="text-[11px] font-bold text-[#059669] hover:text-[#0F172A] cursor-pointer"
                         >
                           Full History ({recentSweeps.length}) →
                         </button>
@@ -2307,13 +2363,13 @@ export function App() {
                                   enableRoundUp: true,
                                 })
                               }
-                              className="flex flex-col items-center p-2.5 rounded-2xl bg-[#F4F7FE] hover:bg-cyan-50 border border-transparent hover:border-[#00BAF2]/40 cursor-pointer"
+                              className="flex flex-col items-center p-2.5 rounded-2xl bg-[#F6F5F0] hover:bg-emerald-50 border border-stone-200/60 hover:border-[#10B981]/50 cursor-pointer"
                             >
                               <span className="text-lg">{preset.emoji}</span>
                               <span className="text-[10px] font-bold text-slate-800 mt-1 truncate w-full text-center">
                                 {preset.merchant.split(',')[0].split(' ')[0]}
                               </span>
-                              <span className="text-[10px] font-extrabold text-[#10B981] tabular-nums">
+                              <span className="text-[10px] font-extrabold text-[#059669] tabular-nums">
                                 +₹{dynamicRoundUp}
                               </span>
                             </motion.button>
@@ -2583,7 +2639,7 @@ export function App() {
                   transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
                   className="rounded-[24px] bg-white border border-rose-200 p-8 text-center space-y-2 shadow-sm"
                 >
-                  <p className="text-sm font-extrabold text-[#002970]">
+                  <p className="text-sm font-extrabold text-[#0F172A]">
                     Owner Access Only
                   </p>
                   <p className="text-xs text-slate-500">
@@ -2633,7 +2689,7 @@ export function App() {
                       await evaluateAI({
                         logTrigger: 'Manual AI Re-evaluation',
                         logSummary:
-                          'Re-evaluated behavioral score and asset split via Paytm AI Engine Telemetry.',
+                          'Re-evaluated behavioral score and asset split via Neev AI Engine Telemetry.',
                       });
                     }}
                     isCollapsed={false}

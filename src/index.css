@@ -5,14 +5,30 @@
     font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
   body {
     margin: 0;
     background:
-      radial-gradient(circle at 12% 8%, rgba(0, 186, 242, 0.14) 0%, transparent 40%),
-      radial-gradient(circle at 88% 12%, rgba(0, 41, 112, 0.10) 0%, transparent 42%),
-      linear-gradient(180deg, #f6f9ff 0%, #eef3fb 100%);
-    color: #0b1938;
-    min-height: 100vh;
+      radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.10) 0%, transparent 40%),
+      linear-gradient(180deg, #F8F7F3 0%, #EFEDE6 100%);
+    color: #0F172A;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom when tapping form controls on phones */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
@@ -35,7 +51,7 @@
   background: rgba(15, 23, 42, 0.08);
 }
 .inspector-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 186, 242, 0.45);
+  background: rgba(16, 185, 129, 0.45);
   border-radius: 9999px;
 }
 

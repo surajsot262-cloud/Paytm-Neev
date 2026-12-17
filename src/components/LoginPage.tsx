@@ -250,27 +250,27 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: MOTION_EASINGS.entrance }}
-          className="lg:col-span-5 rounded-[28px] bg-gradient-to-br from-[#002970] via-[#00348c] to-[#0057c8] p-6 md:p-7 text-white shadow-[0_24px_60px_-18px_rgba(0,41,112,0.45)] flex flex-col justify-between gap-6 relative overflow-hidden"
+          className="lg:col-span-5 rounded-[28px] bg-gradient-to-br from-[#0F172A] via-[#132A23] to-[#064E3B] p-6 md:p-7 text-white shadow-[0_24px_60px_-18px_rgba(6,78,59,0.45)] flex flex-col justify-between gap-6 relative overflow-hidden"
         >
-          <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#00BAF2]/20 blur-2xl pointer-events-none" />
+          <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#10B981]/25 blur-2xl pointer-events-none" />
           <div className="absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-amber-400/15 blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BAF2] to-cyan-300 text-[#002970] font-black text-xl shadow-md">
-                  ₹
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#10B981] to-[#A7F3D0] text-[#06231B] font-black text-xl shadow-md">
+                  K
                 </div>
                 <div>
                   <h1 className="text-xl font-extrabold tracking-tight leading-none">
-                    Paytm <span className="text-[#00BAF2]">Neev</span>
+                    Kosh<span className="text-[#34D399]">Wealth</span>
                   </h1>
-                  <p className="text-[11px] font-semibold text-cyan-200/90 mt-0.5">
-                    AI Behavioral Wealth Bridge
+                  <p className="text-[11px] font-semibold text-emerald-200/90 mt-0.5">
+                    AI Behavioral Wealth OS
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-bold text-cyan-100">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-bold text-emerald-100">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 One-Time Login
               </span>
@@ -278,9 +278,9 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
 
             <div className="space-y-2 pt-2">
               <h2 className="text-2xl font-extrabold leading-tight">
-                From daily UPI spare change to a calm portfolio.
+                Turn daily UPI spare change into calm wealth.
               </h2>
-              <p className="text-xs text-cyan-100/85 leading-relaxed">
+              <p className="text-xs text-emerald-100/85 leading-relaxed">
                 Verify once with your mobile number &amp; password or 4-digit OTP. Your session
                 stays active automatically across visits.
               </p>
@@ -291,16 +291,16 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                 <Sparkles className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-extrabold">Suraksha Vault + Vikas Engine</p>
-                  <p className="text-[11px] text-cyan-100/80">
+                  <p className="text-[11px] text-emerald-100/80">
                     Auto-sweeps round-ups into 80% Gold/Liquid &amp; 20% Nifty 50 with crash cushion.
                   </p>
                 </div>
               </div>
               <div className="rounded-2xl bg-white/10 border border-white/15 p-3 flex items-start gap-2.5">
-                <Landmark className="h-4 w-4 text-[#00BAF2] shrink-0 mt-0.5" />
+                <Landmark className="h-4 w-4 text-[#34D399] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-extrabold">Bank-Grade UPI &amp; Trader Terminal</p>
-                  <p className="text-[11px] text-cyan-100/80">
+                  <p className="text-xs font-extrabold">Instant UPI Rail &amp; Trader Terminal</p>
+                  <p className="text-[11px] text-emerald-100/80">
                     Scan QR, send to mobile/bank, track daily spend targets &amp; live stocks.
                   </p>
                 </div>
@@ -309,8 +309,8 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
           </div>
 
           {/* Quick Demo Account Helper */}
-          <div className="relative z-10 rounded-2xl bg-black/20 border border-white/15 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+          <div className="relative z-10 rounded-2xl bg-black/25 border border-white/15 p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-200">
               <span>Quick Demo Accounts</span>
               <span className="font-mono text-amber-300">Pass: neev1234</span>
             </div>
@@ -326,7 +326,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                   }}
                   className={`rounded-xl px-2.5 py-1 text-[10px] font-bold border transition-colors cursor-pointer ${
                     mobileDigits === acc.phone
-                      ? 'bg-[#00BAF2] text-[#002970] border-cyan-200'
+                      ? 'bg-[#10B981] text-[#06231B] border-emerald-200'
                       : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                   }`}
                 >
@@ -342,7 +342,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.42, delay: 0.06, ease: MOTION_EASINGS.entrance }}
-          className="lg:col-span-7 rounded-[28px] bg-white/95 backdrop-blur-xl border border-slate-200/85 shadow-[0_24px_60px_-20px_rgba(0,41,112,0.16)] p-6 md:p-8 flex flex-col justify-between"
+          className="lg:col-span-7 rounded-[28px] bg-white/95 backdrop-blur-xl border border-stone-200/85 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)] p-6 md:p-8 flex flex-col justify-between"
         >
           {verifiedSession ? (
             <motion.div
@@ -353,12 +353,12 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-9 w-9" />
               </div>
-              <h3 className="text-xl font-extrabold text-[#002970]">
+              <h3 className="text-xl font-extrabold text-[#0F172A]">
                 Welcome, {verifiedSession.name}!
               </h3>
               <p className="text-xs text-slate-500">
                 One-time login verified via{' '}
-                <span className="font-bold uppercase text-[#002970]">{verifiedSession.method}</span>{' '}
+                <span className="font-bold uppercase text-[#0F172A]">{verifiedSession.method}</span>{' '}
                 • Loading your vault...
               </p>
             </motion.div>
@@ -366,8 +366,8 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
             <div className="space-y-5">
               {inviteInfo && (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-950 space-y-0.5">
-                  <p className="font-extrabold text-[#002970]">
-                    🏆 {inviteInfo.inviterName} invited you to the Paytm Neev Savings Leaderboard!
+                  <p className="font-extrabold text-[#0F172A]">
+                    🏆 {inviteInfo.inviterName} invited you to the KoshWealth Savings Leaderboard!
                   </p>
                   <p className="text-[11px] text-amber-800">
                     Sign in or verify a new mobile via OTP to automatically join their weekly &amp;
@@ -377,16 +377,16 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#00BAF2]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#059669]">
                     Secure UPI Sign In
                   </span>
-                  <h2 className="text-xl font-extrabold text-[#002970]">
-                    Login to Paytm Neev
+                  <h2 className="text-xl font-extrabold text-[#0F172A]">
+                    Login to KoshWealth
                   </h2>
                 </div>
 
                 {/* Auth Mode Switcher: Password | OTP */}
-                <div className="inline-flex rounded-2xl bg-[#F4F7FE] p-1 border border-slate-200/80">
+                <div className="inline-flex rounded-2xl bg-[#F6F5F0] p-1 border border-stone-200/80">
                   <button
                     type="button"
                     onClick={() => {
@@ -395,8 +395,8 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                     }}
                     className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
                       authMode === 'password'
-                        ? 'bg-[#002970] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-[#002970]'
+                        ? 'bg-[#0F172A] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-[#0F172A]'
                     }`}
                   >
                     <Lock className="h-3.5 w-3.5" />
@@ -410,8 +410,8 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                     }}
                     className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
                       authMode === 'otp'
-                        ? 'bg-[#002970] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-[#002970]'
+                        ? 'bg-[#0F172A] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-[#0F172A]'
                     }`}
                   >
                     <MessageSquareCode className="h-3.5 w-3.5" />
@@ -425,9 +425,9 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                 <label className="block text-xs font-extrabold text-slate-700">
                   Mobile Number
                 </label>
-                <div className="flex items-center rounded-2xl border border-slate-200 bg-[#F4F7FE] focus-within:border-[#00BAF2] focus-within:bg-white transition-colors overflow-hidden">
-                  <div className="flex items-center gap-1.5 px-3.5 py-3 bg-slate-100/80 border-r border-slate-200 text-xs font-extrabold text-[#002970] shrink-0">
-                    <Smartphone className="h-3.5 w-3.5 text-[#00BAF2]" />
+                <div className="flex items-center rounded-2xl border border-stone-200 bg-[#F6F5F0] focus-within:border-[#10B981] focus-within:bg-white transition-colors overflow-hidden">
+                  <div className="flex items-center gap-1.5 px-3.5 py-3 bg-stone-100/80 border-r border-stone-200 text-xs font-extrabold text-[#0F172A] shrink-0">
+                    <Smartphone className="h-3.5 w-3.5 text-[#059669]" />
                     +91
                   </div>
                   <input
@@ -457,7 +457,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                     className={`rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 border ${
                       lookupMatch.found
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : 'bg-cyan-50 border-cyan-200 text-[#002970]'
+                        : 'bg-teal-50 border-teal-200 text-[#0F172A]'
                     }`}
                   >
                     {lookupMatch.found ? (
@@ -472,7 +472,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                     ) : (
                       <span className="font-semibold">
                         New mobile number — use <b>OTP</b> mode to auto-create &amp; verify your
-                        Paytm Neev account.
+                        KoshWealth account.
                       </span>
                     )}
                   </div>
@@ -499,12 +499,12 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                         <button
                           type="button"
                           onClick={() => setPassword('neev1234')}
-                          className="text-[11px] font-bold text-[#00BAF2] hover:underline cursor-pointer"
+                          className="text-[11px] font-bold text-[#059669] hover:underline cursor-pointer"
                         >
                           Fill demo password (neev1234)
                         </button>
                       </div>
-                      <div className="relative flex items-center rounded-2xl border border-slate-200 bg-[#F4F7FE] focus-within:border-[#00BAF2] focus-within:bg-white transition-colors">
+                      <div className="relative flex items-center rounded-2xl border border-stone-200 bg-[#F6F5F0] focus-within:border-[#10B981] focus-within:bg-white transition-colors">
                         <KeyRound className="h-4 w-4 text-slate-400 ml-3.5 shrink-0" />
                         <input
                           type={showPassword ? 'text' : 'password'}
@@ -520,7 +520,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="px-3.5 text-slate-400 hover:text-[#002970] cursor-pointer"
+                          className="px-3.5 text-slate-400 hover:text-[#0F172A] cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -547,10 +547,10 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       transition={MOTION_SPRING}
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full rounded-2xl bg-gradient-to-r from-[#002970] to-[#0052cc] hover:from-[#001f54] hover:to-[#0044b3] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(0,41,112,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(6,78,59,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <span>{isSubmitting ? 'Checking credentials...' : 'Verify & Login'}</span>
-                      <ArrowRight className="h-4 w-4 text-[#00BAF2]" />
+                      <ArrowRight className="h-4 w-4 text-[#34D399]" />
                     </motion.button>
                   </motion.form>
                 ) : (
@@ -572,7 +572,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                         type="button"
                         onClick={handleSendOtp}
                         disabled={isSubmitting || resendCooldown > 0}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#00BAF2] hover:bg-[#0ea5e9] disabled:bg-slate-200 disabled:text-slate-500 text-[#002970] font-extrabold text-xs px-3.5 py-2 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:bg-slate-200 disabled:text-slate-500 text-white font-extrabold text-xs px-3.5 py-2 transition-colors cursor-pointer"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         {otpSentInfo
@@ -587,15 +587,15 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       <motion.div
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="rounded-2xl bg-gradient-to-r from-[#002970] to-[#0047b3] text-white p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm"
+                        className="rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] text-white p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm"
                       >
                         <div className="space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                            Simulated Paytm SMS • {otpSentInfo.message}
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                            Verified KoshWealth SMS • {otpSentInfo.message}
                           </p>
                           <p className="text-xs font-bold">
                             Your One-Time OTP is{' '}
-                            <span className="font-mono text-base font-black text-[#00BAF2] bg-white/10 px-2 py-0.5 rounded-lg">
+                            <span className="font-mono text-base font-black text-[#34D399] bg-white/10 px-2 py-0.5 rounded-lg">
                               {otpSentInfo.demoOtp}
                             </span>
                           </p>
@@ -606,7 +606,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                             setOtpInput(otpSentInfo.demoOtp);
                             setErrorMsg(null);
                           }}
-                          className="rounded-xl bg-[#00BAF2] text-[#002970] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                          className="rounded-xl bg-[#10B981] text-[#06231B] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
                         >
                           Fill OTP
                         </button>
@@ -624,7 +624,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                           placeholder="e.g., Rohan Verma"
                           value={fullNameInput}
                           onChange={(e) => setFullNameInput(e.target.value)}
-                          className="w-full rounded-2xl border border-slate-200 bg-[#F4F7FE] px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                          className="w-full rounded-2xl border border-stone-200 bg-[#F6F5F0] px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
                         />
                       </div>
                     )}
@@ -639,7 +639,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                         setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4));
                         setErrorMsg(null);
                       }}
-                      className="w-full rounded-2xl border border-slate-200 bg-[#F4F7FE] px-4 py-3 text-center text-xl font-black font-mono tracking-[0.55em] text-[#002970] placeholder:text-xs placeholder:font-sans placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-400 focus:border-[#00BAF2] focus:bg-white focus:outline-none tabular-nums"
+                      className="w-full rounded-2xl border border-stone-200 bg-[#F6F5F0] px-4 py-3 text-center text-xl font-black font-mono tracking-[0.55em] text-[#0F172A] placeholder:text-xs placeholder:font-sans placeholder:tracking-normal placeholder:font-medium placeholder:text-slate-400 focus:border-[#10B981] focus:bg-white focus:outline-none tabular-nums"
                     />
 
                     {errorMsg && (
@@ -658,10 +658,10 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       transition={MOTION_SPRING}
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full rounded-2xl bg-gradient-to-r from-[#002970] to-[#0052cc] hover:from-[#001f54] hover:to-[#0044b3] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(0,41,112,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(6,78,59,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <span>{isSubmitting ? 'Verifying OTP...' : 'Verify OTP & Enter'}</span>
-                      <ArrowRight className="h-4 w-4 text-[#00BAF2]" />
+                      <ArrowRight className="h-4 w-4 text-[#34D399]" />
                     </motion.button>
                   </motion.form>
                 )}
@@ -670,7 +670,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
           )}
 
           <p className="text-[11px] text-slate-400 pt-5 mt-5 border-t border-slate-100 text-center">
-            Protected by Paytm Neev One-Time Login • SQLite WAL verified credentials &amp; OTP
+            Protected by KoshWealth One-Time Login • SQLite WAL verified credentials &amp; OTP
           </p>
         </motion.div>
       </div>

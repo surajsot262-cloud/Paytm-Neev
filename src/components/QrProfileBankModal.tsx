@@ -168,9 +168,9 @@ export const QrProfileBankModal: React.FC<Props> = ({
             className="w-full max-w-lg rounded-[26px] bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#002970] via-[#003b99] to-[#0057c2] px-5 py-4 text-white flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0F172A] via-[#003b99] to-[#059669] px-5 py-4 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-[#00BAF2] text-[#001d52] flex items-center justify-center font-extrabold text-sm shadow-sm">
+                <div className="h-10 w-10 rounded-full bg-[#10B981] text-[#06231B] flex items-center justify-center font-extrabold text-sm shadow-sm">
                   <UserCircle2 className="h-6 w-6" />
                 </div>
                 <div>
@@ -180,7 +180,7 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       <ShieldCheck className="h-3 w-3" /> UPI Verified
                     </span>
                   </div>
-                  <p className="text-[11px] text-cyan-100/85 font-mono">{userPhone}</p>
+                  <p className="text-[11px] text-emerald-100/85 font-mono">{userPhone}</p>
                 </div>
               </div>
 
@@ -195,10 +195,10 @@ export const QrProfileBankModal: React.FC<Props> = ({
             </div>
 
             {/* Body */}
-            <div className="p-4 overflow-y-auto space-y-4 bg-[#F4F7FE]/70">
+            <div className="p-4 overflow-y-auto space-y-4 bg-[#F6F5F0]/70">
               {/* Personal Receive QR Section */}
               <div className="rounded-2xl bg-white border border-slate-200/85 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-2xs">
-                <div className="rounded-2xl bg-white p-2.5 border-2 border-[#002970]/15 shadow-xs shrink-0">
+                <div className="rounded-2xl bg-white p-2.5 border-2 border-[#0F172A]/15 shadow-xs shrink-0">
                   <svg
                     viewBox="0 0 150 150"
                     className="h-28 w-28"
@@ -219,21 +219,21 @@ export const QrProfileBankModal: React.FC<Props> = ({
                               (r < 5 && c < 5) ||
                               (r < 5 && c >= 10) ||
                               (r >= 10 && c < 5)
-                                ? '#002970'
+                                ? '#0F172A'
                                 : '#0f172a'
                             }
                           />
                         ) : null
                       )
                     )}
-                    <rect x="61" y="61" width="28" height="28" rx="6" fill="#00BAF2" />
+                    <rect x="61" y="61" width="28" height="28" rx="6" fill="#10B981" />
                     <text
                       x="75"
                       y="80"
                       textAnchor="middle"
                       fontSize="14"
                       fontWeight="900"
-                      fill="#001d52"
+                      fill="#06231B"
                     >
                       ₹
                     </text>
@@ -241,23 +241,23 @@ export const QrProfileBankModal: React.FC<Props> = ({
                 </div>
 
                 <div className="space-y-2 text-center sm:text-left flex-1">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#00BAF2]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#10B981]">
                     <QrCode className="h-3.5 w-3.5" />
-                    Receive Money via Paytm UPI
+                    Receive Money via KoshWealth UPI
                   </span>
                   <p className="text-xs text-slate-600">
-                    Scan with Paytm, GPay, PhonePe, or any BHIM UPI app to pay{' '}
-                    <strong className="text-[#002970]">{userName}</strong>.
+                    Scan with any BHIM UPI app (GPay, PhonePe, etc.) to pay{' '}
+                    <strong className="text-[#0F172A]">{userName}</strong>.
                   </p>
                   <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <span className="rounded-xl bg-[#F4F7FE] border border-slate-200 px-3 py-1.5 text-xs font-mono font-bold text-[#002970]">
+                    <span className="rounded-xl bg-[#F6F5F0] border border-slate-200 px-3 py-1.5 text-xs font-mono font-bold text-[#0F172A]">
                       {upiHandle}
                     </span>
                     <motion.button
                       {...buttonMotionProps}
                       type="button"
                       onClick={handleCopy}
-                      className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-2.5 py-1.5 text-[11px] font-extrabold text-[#001d52] flex items-center gap-1 cursor-pointer"
+                      className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-2.5 py-1.5 text-[11px] font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer"
                     >
                       {copied ? (
                         <>
@@ -276,8 +276,8 @@ export const QrProfileBankModal: React.FC<Props> = ({
               {/* Linked Bank Accounts + Add Bank Account */}
               <div className="rounded-2xl bg-white border border-slate-200/85 p-4 space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-                    <Landmark className="h-4 w-4 text-[#00BAF2]" />
+                  <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                    <Landmark className="h-4 w-4 text-[#10B981]" />
                     Linked Bank Accounts ({bankAccounts.length})
                   </h4>
                   <motion.button
@@ -287,9 +287,9 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       setShowAddForm((v) => !v);
                       setFormError(null);
                     }}
-                    className="rounded-xl bg-[#002970] hover:bg-[#001d52] px-2.5 py-1.5 text-[11px] font-extrabold text-white flex items-center gap-1 cursor-pointer"
+                    className="rounded-xl bg-[#0F172A] hover:bg-[#06231B] px-2.5 py-1.5 text-[11px] font-extrabold text-white flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5 text-[#00BAF2]" />
+                    <Plus className="h-3.5 w-3.5 text-[#10B981]" />
                     {showAddForm ? 'Cancel' : 'Add Bank Account'}
                   </motion.button>
                 </div>
@@ -302,7 +302,7 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       onSubmit={handleAddSubmit}
-                      className="rounded-2xl bg-[#F4F7FE] border border-cyan-200 p-3 space-y-2.5"
+                      className="rounded-2xl bg-[#F6F5F0] border border-emerald-200 p-3 space-y-2.5"
                     >
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -362,12 +362,12 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       </div>
 
                       <div className="flex items-center justify-between pt-1">
-                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#002970] cursor-pointer">
+                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#0F172A] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={makePrimary}
                             onChange={(e) => setMakePrimary(e.target.checked)}
-                            className="accent-[#00BAF2]"
+                            className="accent-[#10B981]"
                           />
                           Set as Primary UPI Bank
                         </label>
@@ -375,7 +375,7 @@ export const QrProfileBankModal: React.FC<Props> = ({
                           {...buttonMotionProps}
                           type="submit"
                           disabled={saving}
-                          className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3.5 py-1.5 text-xs font-extrabold text-[#001d52] cursor-pointer"
+                          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3.5 py-1.5 text-xs font-extrabold text-[#06231B] cursor-pointer"
                         >
                           {saving ? 'Linking...' : 'Link Bank Account'}
                         </motion.button>
@@ -395,22 +395,22 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       key={bank.id}
                       className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
                         bank.isPrimary
-                          ? 'bg-cyan-50 border-[#00BAF2]'
-                          : 'bg-[#F4F7FE] border-slate-200/70'
+                          ? 'bg-emerald-50 border-[#10B981]'
+                          : 'bg-[#F6F5F0] border-slate-200/70'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="h-9 w-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#002970] shrink-0">
+                        <div className="h-9 w-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0F172A] shrink-0">
                           <Landmark className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-extrabold text-[#002970] truncate">
+                            <p className="text-xs font-extrabold text-[#0F172A] truncate">
                               {bank.bankName}
                             </p>
                             {bank.isPrimary && (
-                              <span className="rounded-full bg-[#002970] px-2 py-0.5 text-[9px] font-bold text-white flex items-center gap-0.5 shrink-0">
-                                <Star className="h-2.5 w-2.5 text-[#00BAF2]" /> Primary
+                              <span className="rounded-full bg-[#0F172A] px-2 py-0.5 text-[9px] font-bold text-white flex items-center gap-0.5 shrink-0">
+                                <Star className="h-2.5 w-2.5 text-[#10B981]" /> Primary
                               </span>
                             )}
                           </div>
@@ -426,7 +426,7 @@ export const QrProfileBankModal: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => void onSetPrimaryBank(bank.id)}
-                              className="rounded-xl bg-white hover:bg-cyan-100 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#002970] cursor-pointer"
+                              className="rounded-xl bg-white hover:bg-cyan-100 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] cursor-pointer"
                             >
                               Set Primary
                             </button>

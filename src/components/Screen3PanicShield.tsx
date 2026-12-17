@@ -126,11 +126,11 @@ export const Screen3PanicShield: React.FC<Props> = ({
       {/* Vernacular Language Toggle */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-2xl bg-gradient-to-r from-[#002970] to-[#0044a8] p-3.5 text-white shadow-md"
+        className="rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] p-3.5 text-white shadow-md"
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
               AI Panic-Shield Co-Pilot
             </p>
             <h3 className="text-sm font-extrabold">Calm Vernacular Support</h3>
@@ -143,7 +143,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
                 onClick={() => onChangeLanguage(opt.id)}
                 className={`relative rounded-lg px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
                   language === opt.id
-                    ? 'text-[#001d52]'
+                    ? 'text-[#06231B]'
                     : 'text-white/85 hover:text-white'
                 }`}
               >
@@ -151,7 +151,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
                   <motion.span
                     layoutId="screen3LangPill"
                     transition={MOTION_SPRING}
-                    className="absolute inset-0 rounded-lg bg-[#00BAF2] shadow-sm"
+                    className="absolute inset-0 rounded-lg bg-[#10B981] shadow-sm"
                   />
                 )}
                 <span className="relative z-10">{opt.label}</span>
@@ -170,8 +170,8 @@ export const Screen3PanicShield: React.FC<Props> = ({
                 Anxiety: {anxiety}/100 ({anxietyLevel})
               </span>
             </div>
-            <p className="text-[10px] text-cyan-100 mt-1 flex items-center gap-1">
-              <Eye className="h-3 w-3 text-[#00BAF2]" />
+            <p className="text-[10px] text-emerald-100 mt-1 flex items-center gap-1">
+              <Eye className="h-3 w-3 text-[#10B981]" />
               Checked app {telemetry.appOpensToday}x in 10 mins •{' '}
               {marketRegime === 'crash' ? 'Nifty Dip Active' : 'Calm Market'}
             </p>
@@ -195,7 +195,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[11px] font-semibold text-slate-500">Available Vault Value</p>
-            <p className="text-lg font-extrabold text-[#002970] tabular-nums">
+            <p className="text-lg font-extrabold text-[#0F172A] tabular-nums">
               <AnimatedRupee value={totalBalance} />{' '}
               <span className="text-xs font-semibold text-emerald-600">
                 (Profit: <AnimatedRupee value={profit} />)
@@ -207,7 +207,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
               {...buttonMotionProps}
               type="button"
               onClick={onRestoreDemo}
-              className="rounded-lg bg-[#002970] px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+              className="rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" /> Restore Demo
             </motion.button>
@@ -249,8 +249,8 @@ export const Screen3PanicShield: React.FC<Props> = ({
         className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-200/80 space-y-2.5"
       >
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-            <HeartHandshake className="h-4 w-4 text-[#00BAF2]" />
+          <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+            <HeartHandshake className="h-4 w-4 text-[#10B981]" />
             Ask Neev AI Anything
           </h4>
           <span className="text-[10px] font-semibold text-emerald-600">Zero Jargon</span>
@@ -272,7 +272,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
               type="button"
               disabled={isThinking}
               onClick={() => onSendChat(prompt)}
-              className="rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 px-2.5 py-1 text-[10px] font-semibold text-[#002970] text-left transition cursor-pointer"
+              className="rounded-full bg-emerald-50 hover:bg-cyan-100 border border-emerald-200 px-2.5 py-1 text-[10px] font-semibold text-[#0F172A] text-left transition cursor-pointer"
             >
               {prompt}
             </motion.button>
@@ -293,12 +293,12 @@ export const Screen3PanicShield: React.FC<Props> = ({
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-2 text-[11px] leading-relaxed shadow-xs ${
                     msg.role === 'user'
-                      ? 'bg-[#002970] text-white rounded-br-xs'
+                      ? 'bg-[#0F172A] text-white rounded-br-xs'
                       : 'bg-white text-slate-800 border border-slate-200 rounded-bl-xs'
                   }`}
                 >
                   {msg.role === 'assistant' && (
-                    <span className="block text-[9px] font-extrabold text-[#00BAF2] uppercase mb-0.5">
+                    <span className="block text-[9px] font-extrabold text-[#10B981] uppercase mb-0.5">
                       Neev AI Co-Pilot
                     </span>
                   )}
@@ -324,7 +324,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
                         repeat: Infinity,
                         delay: dot * 0.14,
                       }}
-                      className="h-1.5 w-1.5 rounded-full bg-[#00BAF2]"
+                      className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
                     />
                   ))}
                   <span className="text-[10px] text-slate-400 ml-1">Thinking...</span>
@@ -349,13 +349,13 @@ export const Screen3PanicShield: React.FC<Props> = ({
                 ? 'ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ...'
                 : 'Ask a beginner fear (e.g. FD vs Neev)...'
             }
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-[#00BAF2] focus:outline-none"
+            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-[#10B981] focus:outline-none"
           />
           <motion.button
             {...buttonMotionProps}
             type="submit"
             disabled={isThinking || !inputText.trim()}
-            className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] disabled:opacity-50 px-3 py-2 text-[#001d52] font-bold cursor-pointer"
+            className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 px-3 py-2 text-[#06231B] font-bold cursor-pointer"
           >
             <Send className="h-4 w-4" />
           </motion.button>
@@ -377,15 +377,15 @@ export const Screen3PanicShield: React.FC<Props> = ({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="w-full max-w-sm rounded-3xl bg-white shadow-2xl border border-cyan-200 overflow-hidden"
+              className="w-full max-w-sm rounded-3xl bg-white shadow-2xl border border-emerald-200 overflow-hidden"
             >
-              <div className="bg-gradient-to-r from-[#002970] to-[#0044a8] p-4 text-white flex items-start justify-between">
+              <div className="bg-gradient-to-r from-[#0F172A] to-[#064E3B] p-4 text-white flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-[#00BAF2] text-[#001d52] flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-xl bg-[#10B981] text-[#06231B] flex items-center justify-center">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">
                       Neev AI Panic-Shield
                     </p>
                     <h3 className="text-sm font-extrabold">Wait — Let’s Protect Your Gains</h3>
@@ -422,8 +422,8 @@ export const Screen3PanicShield: React.FC<Props> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-cyan-50 border border-cyan-200 p-2.5 text-center">
-                    <p className="text-xs font-bold text-[#002970] tabular-nums">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center">
+                    <p className="text-xs font-bold text-[#0F172A] tabular-nums">
                       Your ₹{Math.round(principal).toLocaleString('en-IN')} principal is protected in{' '}
                       {latestDecision.recommended_gold_pct}:
                       {latestDecision.recommended_equity_pct} shield mode.
@@ -436,7 +436,7 @@ export const Screen3PanicShield: React.FC<Props> = ({
                     {...buttonMotionProps}
                     type="button"
                     onClick={onCloseModal}
-                    className="w-full rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] py-2.5 px-3 text-xs font-extrabold text-[#001d52] shadow-sm cursor-pointer"
+                    className="w-full rounded-xl bg-[#10B981] hover:bg-[#059669] py-2.5 px-3 text-xs font-extrabold text-[#06231B] shadow-sm cursor-pointer"
                   >
                     Keep Growing ({latestDecision.recommended_gold_pct}:
                     {latestDecision.recommended_equity_pct} Shield)

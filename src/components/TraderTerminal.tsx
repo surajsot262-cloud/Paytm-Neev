@@ -184,26 +184,26 @@ export const TraderTerminal: React.FC<Props> = ({
       {/* Trader Mode Header Banner */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-[24px] bg-gradient-to-r from-[#0b1736] via-[#002970] to-[#0044a8] p-5 text-white shadow-lg flex flex-wrap items-center justify-between gap-4"
+        className="rounded-[24px] bg-gradient-to-r from-[#0b1736] via-[#0F172A] to-[#064E3B] p-5 text-white shadow-lg flex flex-wrap items-center justify-between gap-4"
       >
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#00BAF2]/20 border border-[#00BAF2]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#00BAF2] uppercase tracking-wider">
+            <span className="rounded-full bg-[#10B981]/20 border border-[#10B981]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#10B981] uppercase tracking-wider">
               Trader Workspace • NSE / ETFs
             </span>
-            <span className="text-[11px] text-cyan-200/80">
+            <span className="text-[11px] text-emerald-200/80">
               Separate active trading desk from your Calm Investor Vault
             </span>
           </div>
           <div className="flex flex-wrap items-baseline gap-5 mt-2 tabular-nums">
             <div>
-              <p className="text-[10px] text-cyan-200/75 uppercase">Trading Holdings</p>
+              <p className="text-[10px] text-emerald-200/75 uppercase">Trading Holdings</p>
               <p className="text-2xl font-extrabold">
                 <AnimatedRupee value={totalHoldingsValue} />
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-cyan-200/75 uppercase">Unrealized P&amp;L</p>
+              <p className="text-[10px] text-emerald-200/75 uppercase">Unrealized P&amp;L</p>
               <p
                 className={`text-lg font-extrabold ${
                   unrealizedPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'
@@ -217,15 +217,15 @@ export const TraderTerminal: React.FC<Props> = ({
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-cyan-200/75 uppercase">Available Margin</p>
+              <p className="text-[10px] text-emerald-200/75 uppercase">Available Margin</p>
               <div className="flex items-center gap-2">
-                <p className="text-lg font-extrabold text-[#00BAF2]">
+                <p className="text-lg font-extrabold text-[#10B981]">
                   <AnimatedRupee value={tradingCash} />
                 </p>
                 <button
                   type="button"
                   onClick={() => onTopUpMargin(10000)}
-                  className="rounded-lg bg-white/15 hover:bg-white/25 px-2 py-0.5 text-[10px] font-bold text-cyan-100 flex items-center gap-1 cursor-pointer"
+                  className="rounded-lg bg-white/15 hover:bg-white/25 px-2 py-0.5 text-[10px] font-bold text-emerald-100 flex items-center gap-1 cursor-pointer"
                 >
                   <PlusCircle className="h-3 w-3" />
                   +₹10k
@@ -241,7 +241,7 @@ export const TraderTerminal: React.FC<Props> = ({
           onClick={onSwitchToInvestor}
           className="rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-xs font-extrabold text-white flex items-center gap-2 cursor-pointer"
         >
-          <ArrowRightLeft className="h-4 w-4 text-[#00BAF2]" />
+          <ArrowRightLeft className="h-4 w-4 text-[#10B981]" />
           Switch to Calm Investor Mode
         </motion.button>
       </motion.div>
@@ -254,8 +254,8 @@ export const TraderTerminal: React.FC<Props> = ({
           className="lg:col-span-4 rounded-[24px] bg-white border border-slate-200/90 p-4 shadow-sm space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <CandlestickChart className="h-4 w-4 text-[#00BAF2]" />
+            <h3 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <CandlestickChart className="h-4 w-4 text-[#10B981]" />
               Live NSE Watchlist
             </h3>
             <span className="text-[10px] font-bold text-slate-400">
@@ -284,8 +284,8 @@ export const TraderTerminal: React.FC<Props> = ({
                   }}
                   className={`relative w-full rounded-2xl p-2.5 flex items-center justify-between text-left border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-cyan-50 border-[#00BAF2] shadow-2xs'
-                      : 'bg-[#F4F7FE] border-transparent hover:border-slate-200'
+                      ? 'bg-emerald-50 border-[#10B981] shadow-2xs'
+                      : 'bg-[#F6F5F0] border-transparent hover:border-slate-200'
                   }`}
                 >
                   {pulsing && (
@@ -293,11 +293,11 @@ export const TraderTerminal: React.FC<Props> = ({
                       initial={{ opacity: 0.8, scale: 0.96 }}
                       animate={{ opacity: 0, scale: 1.08 }}
                       transition={{ duration: 0.45, ease: MOTION_EASINGS.entrance }}
-                      className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#00BAF2]"
+                      className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#10B981]"
                     />
                   )}
                   <div>
-                    <p className="text-xs font-extrabold text-[#002970]">{stock.symbol}</p>
+                    <p className="text-xs font-extrabold text-[#0F172A]">{stock.symbol}</p>
                     <p className="text-[10px] text-slate-500">{stock.sector}</p>
                   </div>
                   <div className="text-right tabular-nums">
@@ -329,7 +329,7 @@ export const TraderTerminal: React.FC<Props> = ({
           <div className="rounded-[24px] bg-white border border-slate-200/90 p-4 shadow-sm space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-[#002970]">{activeStock.symbol}</h3>
+                <h3 className="text-base font-extrabold text-[#0F172A]">{activeStock.symbol}</h3>
                 <p className="text-[11px] text-slate-500">{activeStock.name}</p>
               </div>
               <div className="text-right tabular-nums">
@@ -347,7 +347,7 @@ export const TraderTerminal: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#F4F7FE] p-3 border border-slate-200/70">
+            <div className="rounded-2xl bg-[#F6F5F0] p-3 border border-slate-200/70">
               <svg viewBox="0 0 340 100" className="w-full h-28 overflow-visible">
                 <motion.path
                   key={`${activeStock.symbol}-${marketRegime}`}
@@ -376,8 +376,8 @@ export const TraderTerminal: React.FC<Props> = ({
           </div>
 
           <div className="rounded-[24px] bg-white border border-slate-200/90 p-4 shadow-sm space-y-2.5">
-            <h3 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <Briefcase className="h-4 w-4 text-[#00BAF2]" />
+            <h3 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <Briefcase className="h-4 w-4 text-[#10B981]" />
               Active Trader Positions ({holdings.length})
             </h3>
             <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -395,7 +395,7 @@ export const TraderTerminal: React.FC<Props> = ({
                       key={h.symbol}
                       type="button"
                       onClick={() => setSelectedSymbol(h.symbol)}
-                      className="w-full flex items-center justify-between rounded-xl bg-[#F4F7FE] hover:bg-cyan-50 px-3 py-2 text-xs tabular-nums text-left cursor-pointer transition"
+                      className="w-full flex items-center justify-between rounded-xl bg-[#F6F5F0] hover:bg-emerald-50 px-3 py-2 text-xs tabular-nums text-left cursor-pointer transition"
                     >
                       <div>
                         <p className="font-extrabold text-slate-900">
@@ -405,7 +405,7 @@ export const TraderTerminal: React.FC<Props> = ({
                         <p className="text-[10px] text-slate-500">Avg ₹{h.avgPrice.toFixed(2)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-extrabold text-[#002970]">
+                        <p className="font-extrabold text-[#0F172A]">
                           ₹{Math.round(live * h.qty).toLocaleString('en-IN')}
                         </p>
                         <p
@@ -430,7 +430,7 @@ export const TraderTerminal: React.FC<Props> = ({
           className="lg:col-span-3 rounded-[24px] bg-white border border-slate-200/90 p-4 shadow-sm flex flex-col justify-between space-y-3"
         >
           <form onSubmit={handleSubmitOrder} className="space-y-3">
-            <div className="grid grid-cols-2 rounded-xl bg-[#F4F7FE] p-1">
+            <div className="grid grid-cols-2 rounded-xl bg-[#F6F5F0] p-1">
               {(['BUY', 'SELL'] as const).map((s) => (
                 <button
                   key={s}
@@ -460,9 +460,9 @@ export const TraderTerminal: React.FC<Props> = ({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase text-slate-400">Selected</p>
-                <p className="text-sm font-extrabold text-[#002970]">{activeStock.symbol}</p>
+                <p className="text-sm font-extrabold text-[#0F172A]">{activeStock.symbol}</p>
               </div>
-              <span className="rounded-lg bg-[#F4F7FE] px-2 py-1 text-[10px] font-bold text-slate-600 tabular-nums">
+              <span className="rounded-lg bg-[#F6F5F0] px-2 py-1 text-[10px] font-bold text-slate-600 tabular-nums">
                 Owned: {ownedQty}
               </span>
             </div>
@@ -475,7 +475,7 @@ export const TraderTerminal: React.FC<Props> = ({
                 <select
                   value={orderType}
                   onChange={(e) => setOrderType(e.target.value as 'MARKET' | 'LIMIT')}
-                  className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-bold text-slate-800"
                 >
                   <option value="MARKET">MARKET</option>
                   <option value="LIMIT">LIMIT</option>
@@ -488,7 +488,7 @@ export const TraderTerminal: React.FC<Props> = ({
                   min={1}
                   value={qtyInput}
                   onChange={(e) => setQtyInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs font-extrabold text-slate-900 tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-extrabold text-slate-900 tabular-nums"
                 />
               </div>
             </div>
@@ -500,7 +500,7 @@ export const TraderTerminal: React.FC<Props> = ({
                   key={q}
                   type="button"
                   onClick={() => setQtyInput(String(q))}
-                  className="rounded-lg bg-[#F4F7FE] hover:bg-cyan-50 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#002970] cursor-pointer"
+                  className="rounded-lg bg-[#F6F5F0] hover:bg-emerald-50 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] cursor-pointer"
                 >
                   {q}x
                 </button>
@@ -509,7 +509,7 @@ export const TraderTerminal: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setQtyInput(String(maxAffordableQty))}
-                  className="rounded-lg bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 px-2 py-0.5 text-[10px] font-bold text-[#002970] cursor-pointer tabular-nums"
+                  className="rounded-lg bg-emerald-50 hover:bg-cyan-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] cursor-pointer tabular-nums"
                 >
                   Max ({maxAffordableQty})
                 </button>
@@ -537,14 +537,14 @@ export const TraderTerminal: React.FC<Props> = ({
                   placeholder={effectivePrice.toFixed(2)}
                   value={limitPrice}
                   onChange={(e) => setLimitPrice(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums"
                 />
               </div>
             )}
 
-            <div className="rounded-xl bg-[#F4F7FE] p-2.5 flex items-center justify-between text-xs tabular-nums">
+            <div className="rounded-xl bg-[#F6F5F0] p-2.5 flex items-center justify-between text-xs tabular-nums">
               <span className="text-slate-500 font-semibold">Est. Order Value</span>
-              <span className="font-extrabold text-[#002970]">
+              <span className="font-extrabold text-[#0F172A]">
                 <AnimatedRupee value={orderValue} decimals={2} durationMs={320} />
               </span>
             </div>

@@ -114,11 +114,11 @@ export const AiBrainInspector: React.FC<Props> = ({
         className="rounded-[24px] bg-white/90 backdrop-blur-xl border border-slate-200/80 text-slate-900 shadow-[0_12px_36px_-12px_rgba(11,25,56,0.08)] p-4 flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-[#002970]/10 border border-[#002970]/15 flex items-center justify-center text-[#002970]">
+          <div className="h-9 w-9 rounded-xl bg-[#0F172A]/10 border border-[#0F172A]/15 flex items-center justify-center text-[#0F172A]">
             <BrainCircuit className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-extrabold text-[#002970]">Paytm AI Engine Telemetry</p>
+            <p className="text-xs font-extrabold text-[#0F172A]">Neev AI Engine Telemetry</p>
             <p className="text-[11px] text-slate-500 tabular-nums">
               Anxiety: {decision.anxiety_score}/100 • Split: {goldPct}:{equityPct}
             </p>
@@ -128,7 +128,7 @@ export const AiBrainInspector: React.FC<Props> = ({
           {...buttonMotionProps}
           type="button"
           onClick={onToggleCollapse}
-          className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3 py-1.5 text-xs font-extrabold text-[#001d52] flex items-center gap-1.5 cursor-pointer"
+          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer"
         >
           <PanelRightOpen className="h-4 w-4" />
           Expand
@@ -142,25 +142,25 @@ export const AiBrainInspector: React.FC<Props> = ({
       variants={fadeUpCardVariants}
       initial="hidden"
       animate="visible"
-      className="rounded-[24px] bg-white/95 backdrop-blur-xl border border-slate-200/90 text-slate-900 shadow-[0_20px_50px_-15px_rgba(11,25,56,0.1)] overflow-hidden flex flex-col max-h-[820px]"
+      className="rounded-[24px] bg-white/95 backdrop-blur-xl border border-slate-200/90 text-slate-900 shadow-[0_20px_50px_-15px_rgba(11,25,56,0.1)] overflow-hidden flex flex-col lg:max-h-[820px]"
     >
       {/* Inspector Header */}
-      <div className="bg-gradient-to-r from-[#002970] via-[#00368f] to-[#0050b3] px-5 py-4 flex items-center justify-between gap-3 text-white">
+      <div className="bg-gradient-to-r from-[#0F172A] via-[#132A23] to-[#0050b3] px-5 py-4 flex items-center justify-between gap-3 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-[#00BAF2]/20 border border-[#00BAF2]/40 flex items-center justify-center text-[#00BAF2]">
+          <div className="h-9 w-9 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center text-[#10B981]">
             <BrainCircuit className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-extrabold tracking-tight text-white">
-                Paytm AI Engine Telemetry
+                Neev AI Engine Telemetry
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 LIVE
               </span>
             </div>
-            <p className="text-[11px] text-cyan-100/80">
+            <p className="text-[11px] text-emerald-100/80">
               Live inputs, anxiety score, recommended split &amp; raw request/response JSON
             </p>
           </div>
@@ -171,9 +171,9 @@ export const AiBrainInspector: React.FC<Props> = ({
             {...buttonMotionProps}
             type="button"
             onClick={() => setShowApiConfig((v) => !v)}
-            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-[11px] font-bold text-cyan-100 flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-[11px] font-bold text-emerald-100 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <KeyRound className="h-3.5 w-3.5 text-[#00BAF2]" />
+            <KeyRound className="h-3.5 w-3.5 text-[#10B981]" />
             {geminiApiKey.trim() ? 'Gemini Live ON' : 'Gemini Hook'}
           </motion.button>
 
@@ -181,7 +181,7 @@ export const AiBrainInspector: React.FC<Props> = ({
             type="button"
             onClick={onToggleCollapse}
             title="Collapse Telemetry Panel"
-            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 p-1.5 text-cyan-100 cursor-pointer transition"
+            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 p-1.5 text-emerald-100 cursor-pointer transition"
           >
             <PanelRightClose className="h-4 w-4" />
           </button>
@@ -196,11 +196,11 @@ export const AiBrainInspector: React.FC<Props> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="bg-[#F4F7FE] px-5 py-3 border-b border-slate-200 space-y-2"
+            className="bg-[#F6F5F0] px-5 py-3 border-b border-slate-200 space-y-2"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#002970] flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#00BAF2]" />
+              <span className="text-[11px] font-bold text-[#0F172A] flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
                 Backend /api/neev-ai Hook (Gemini 2.5 Flash)
                 {hasEnvKey && (
                   <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[9px] font-extrabold">
@@ -211,7 +211,7 @@ export const AiBrainInspector: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowPrompt((v) => !v)}
-                className="text-[10px] font-semibold text-slate-500 hover:text-[#002970] flex items-center gap-0.5 cursor-pointer"
+                className="text-[10px] font-semibold text-slate-500 hover:text-[#0F172A] flex items-center gap-0.5 cursor-pointer"
               >
                 {showPrompt ? 'Hide' : 'View'} System Prompt
                 {showPrompt ? (
@@ -232,13 +232,13 @@ export const AiBrainInspector: React.FC<Props> = ({
                     ? 'Using GEMINI_API_KEY from .env (or override here)'
                     : 'Paste key here or set GEMINI_API_KEY in .env'
                 }
-                className="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#00BAF2] focus:outline-none"
+                className="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#10B981] focus:outline-none"
               />
               <motion.button
                 {...buttonMotionProps}
                 type="button"
                 onClick={onRefreshAiNow}
-                className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3 py-1.5 text-xs font-extrabold text-[#001d52] cursor-pointer"
+                className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] cursor-pointer"
               >
                 Run AI
               </motion.button>
@@ -256,8 +256,8 @@ export const AiBrainInspector: React.FC<Props> = ({
       {/* Main Inspector Body */}
       <div className="p-5 space-y-4 overflow-y-auto inspector-scroll flex-1">
         {/* Top Metrics Grid */}
-        <div className="grid grid-cols-3 gap-3 tabular-nums">
-          <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 tabular-nums">
+          <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Anxiety Score
             </p>
@@ -278,11 +278,11 @@ export const AiBrainInspector: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3">
+          <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Recommended Split
             </p>
-            <p className="text-xl font-extrabold text-[#002970] mt-1">
+            <p className="text-xl font-extrabold text-[#0F172A] mt-1">
               {decision.recommended_gold_pct}:{decision.recommended_equity_pct}
             </p>
             <p className="text-[10px] text-slate-500 mt-1">
@@ -294,7 +294,7 @@ export const AiBrainInspector: React.FC<Props> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3">
+          <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Live Telemetry
             </p>
@@ -311,7 +311,7 @@ export const AiBrainInspector: React.FC<Props> = ({
         <div className="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
           <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Terminal className="h-3.5 w-3.5 text-[#00BAF2]" />
+              <Terminal className="h-3.5 w-3.5 text-[#10B981]" />
               <div className="flex rounded-lg bg-slate-800 p-0.5">
                 {(['response', 'request'] as const).map((tab) => (
                   <button
@@ -319,14 +319,14 @@ export const AiBrainInspector: React.FC<Props> = ({
                     type="button"
                     onClick={() => setPayloadTab(tab)}
                     className={`relative rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer transition ${
-                      payloadTab === tab ? 'text-[#001d52]' : 'text-slate-300 hover:text-white'
+                      payloadTab === tab ? 'text-[#06231B]' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     {payloadTab === tab && (
                       <motion.span
                         layoutId="telemetryPayloadPill"
                         transition={MOTION_SPRING}
-                        className="absolute inset-0 rounded-md bg-[#00BAF2]"
+                        className="absolute inset-0 rounded-md bg-[#10B981]"
                       />
                     )}
                     <span className="relative z-10">
@@ -350,7 +350,7 @@ export const AiBrainInspector: React.FC<Props> = ({
               <SkeletonShimmer className="h-3 w-2/3 rounded-md bg-slate-800" />
             </div>
           ) : (
-            <pre className="p-3.5 text-[11px] leading-relaxed text-cyan-100 overflow-x-auto font-mono max-h-48 overflow-y-auto inspector-scroll">
+            <pre className="p-3.5 text-[11px] leading-relaxed text-emerald-100 overflow-x-auto font-mono max-h-48 overflow-y-auto inspector-scroll">
               {payloadTab === 'response' ? jsonResponsePreview : jsonRequestPreview}
             </pre>
           )}
@@ -359,8 +359,8 @@ export const AiBrainInspector: React.FC<Props> = ({
         {/* Real-time AI Event Log */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-[#00BAF2]" />
+            <h3 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <Activity className="h-3.5 w-3.5 text-[#10B981]" />
               AI Decision Audit Stream
             </h3>
             <span className="text-[10px] font-bold text-slate-400 tabular-nums">
@@ -377,10 +377,10 @@ export const AiBrainInspector: React.FC<Props> = ({
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
-                  className="rounded-xl bg-[#F4F7FE] border border-slate-200/80 px-3 py-2.5 text-[11px]"
+                  className="rounded-xl bg-[#F6F5F0] border border-slate-200/80 px-3 py-2.5 text-[11px]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-[#002970]">{log.trigger}</span>
+                    <span className="font-extrabold text-[#0F172A]">{log.trigger}</span>
                     <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
                       {log.time} • Anxiety {log.anxietyScore} • Split {log.splitLabel}
                     </span>
@@ -393,9 +393,9 @@ export const AiBrainInspector: React.FC<Props> = ({
         </div>
 
         {/* Disclaimer Footer */}
-        <div className="rounded-xl bg-[#F4F7FE] border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#002970]">
+        <div className="rounded-xl bg-[#F6F5F0] border border-slate-200 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#0F172A]">
           <span className="flex items-center gap-1.5 font-semibold">
-            <ShieldCheck className="h-4 w-4 text-[#00BAF2] shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-[#10B981] shrink-0" />
             <span>getNeevAI() live via /api/neev-ai</span>
           </span>
           <span className="text-[10px] text-slate-400 italic">

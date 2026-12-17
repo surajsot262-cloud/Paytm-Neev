@@ -78,14 +78,14 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
       {/* Top Calm Wealth Balance Card */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-[20px] bg-gradient-to-br from-[#002970] via-[#00348d] to-[#004eb8] p-4 text-white shadow-md relative overflow-hidden"
+        className="rounded-[20px] bg-gradient-to-br from-[#0F172A] via-[#00348d] to-[#004eb8] p-4 text-white shadow-md relative overflow-hidden"
       >
-        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#00BAF2]/20 blur-xl" />
+        <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#10B981]/20 blur-xl" />
 
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-cyan-200 flex items-center gap-1">
-              <Shield className="h-3.5 w-3.5 text-[#00BAF2]" />
+            <p className="text-[11px] font-semibold text-emerald-200 flex items-center gap-1">
+              <Shield className="h-3.5 w-3.5 text-[#10B981]" />
               Calm Wealth Vault • Level {level}
             </p>
             <h2 className="text-3xl font-extrabold tracking-tight mt-0.5 tabular-nums">
@@ -106,7 +106,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
                 </>
               )}
             </span>
-            <p className="text-[10px] text-cyan-100/80 mt-1">
+            <p className="text-[10px] text-emerald-100/80 mt-1">
               All-time profit:{' '}
               <span className="font-bold text-emerald-300">
                 <AnimatedRupee value={profit} prefix="+₹" />
@@ -117,7 +117,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
 
         {/* GPU ScaleX Split Bar */}
         <div className="mt-3 space-y-1">
-          <div className="flex justify-between text-[10px] text-cyan-100 font-semibold tabular-nums">
+          <div className="flex justify-between text-[10px] text-emerald-100 font-semibold tabular-nums">
             <span>🪙 Suraksha Vault ({actualGoldShare}%)</span>
             <span>📈 Vikas Engine ({actualEquityShare}%)</span>
           </div>
@@ -126,7 +126,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
 
         {/* Peace-of-Mind Growth Curve (Draws itself with pathLength / stroke-dashoffset) */}
         <div className="mt-3 rounded-2xl bg-white/10 backdrop-blur-sm p-2.5 border border-white/15">
-          <div className="flex items-center justify-between text-[10px] text-cyan-100 mb-1">
+          <div className="flex items-center justify-between text-[10px] text-emerald-100 mb-1">
             <span className="font-bold">Peace-of-Mind Growth Curve</span>
             <span className="text-emerald-300 font-extrabold">
               {isCrash ? 'Cushioned Green' : 'Outperforming FD'}
@@ -137,7 +137,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
             <defs>
               <linearGradient id="calmAreaGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#10B981" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#00BAF2" stopOpacity="0.02" />
+                <stop offset="100%" stopColor="#10B981" stopOpacity="0.02" />
               </linearGradient>
             </defs>
             <motion.path
@@ -197,7 +197,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
 
           <div className="flex items-center justify-between text-[9px] text-blue-100/85 mt-1">
             <span className="flex items-center gap-1">
-              <span className="h-1.5 w-3 rounded-full bg-[#10B981]" /> Paytm Neev
+              <span className="h-1.5 w-3 rounded-full bg-[#10B981]" /> KoshWealth
             </span>
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-3 rounded-full bg-[#F59E0B]" /> 6.5% Bank FD
@@ -303,7 +303,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               {...buttonMotionProps}
               type="button"
               onClick={onOpenPanicShield}
-              className="w-full rounded-xl bg-[#002970] py-2 text-[11px] font-bold text-white hover:bg-[#001d52] cursor-pointer"
+              className="w-full rounded-xl bg-[#0F172A] py-2 text-[11px] font-bold text-white hover:bg-[#06231B] cursor-pointer"
             >
               Open Panic-Shield Co-Pilot →
             </motion.button>
@@ -314,10 +314,10 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="rounded-2xl bg-white border border-cyan-200/80 p-2.5 flex items-center gap-2 shadow-2xs"
+            className="rounded-2xl bg-white border border-emerald-200/80 p-2.5 flex items-center gap-2 shadow-2xs"
           >
-            <CheckCircle2 className="h-4 w-4 text-[#00BAF2] shrink-0" />
-            <p className="text-[11px] text-[#002970] tabular-nums">
+            <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
+            <p className="text-[11px] text-[#0F172A] tabular-nums">
               <span className="font-bold">
                 Principal <AnimatedRupee value={principal} />
               </span>{' '}
@@ -348,7 +348,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               </div>
             </div>
             <div className="text-right tabular-nums">
-              <p className="text-sm font-extrabold text-[#002970]">
+              <p className="text-sm font-extrabold text-[#0F172A]">
                 <AnimatedRupee value={goldValue} />
               </p>
               <p className="text-[10px] font-bold text-[#10B981]">
@@ -361,7 +361,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
         <div className="rounded-[20px] bg-white p-3.5 shadow-[0_4px_18px_-4px_rgba(0,41,112,0.08)] border border-slate-200/70">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-cyan-100 flex items-center justify-center text-[#002970]">
+              <div className="h-9 w-9 rounded-xl bg-cyan-100 flex items-center justify-center text-[#0F172A]">
                 <TrendingUp className="h-5 w-5" />
               </div>
               <div>
@@ -374,7 +374,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               </div>
             </div>
             <div className="text-right tabular-nums">
-              <p className="text-sm font-extrabold text-[#002970]">
+              <p className="text-sm font-extrabold text-[#0F172A]">
                 <AnimatedRupee value={equityValue} />
               </p>
               <p

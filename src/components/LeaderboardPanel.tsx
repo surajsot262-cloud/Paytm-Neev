@@ -135,7 +135,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
         variants={fadeUpCardVariants}
         initial="hidden"
         animate="visible"
-        className="rounded-[24px] bg-gradient-to-r from-[#002970] via-[#003a9b] to-[#0055c4] p-5 text-white shadow-[0_16px_38px_-14px_rgba(0,41,112,0.5)] flex flex-wrap items-center justify-between gap-4"
+        className="rounded-[24px] bg-gradient-to-r from-[#0F172A] via-[#003a9b] to-[#0055c4] p-5 text-white shadow-[0_16px_38px_-14px_rgba(0,41,112,0.5)] flex flex-wrap items-center justify-between gap-4"
       >
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
@@ -145,7 +145,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
           <h3 className="text-lg md:text-xl font-extrabold">
             Who Saved More {period === 'week' ? 'This Week' : 'This Month'}?
           </h3>
-          <p className="text-xs text-cyan-100/85">
+          <p className="text-xs text-emerald-100/85">
             {activeUserName} is currently <strong>Rank #{selfRank}</strong> of {sortedEntries.length}{' '}
             savers • Invite friends via link to compete calmly!
           </p>
@@ -158,8 +158,8 @@ export const LeaderboardPanel: React.FC<Props> = ({
             onClick={() => onChangePeriod('week')}
             className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
               period === 'week'
-                ? 'bg-[#00BAF2] text-[#002970] shadow-sm'
-                : 'text-cyan-100 hover:text-white'
+                ? 'bg-[#10B981] text-[#0F172A] shadow-sm'
+                : 'text-emerald-100 hover:text-white'
             }`}
           >
             <Calendar className="h-3.5 w-3.5" />
@@ -170,8 +170,8 @@ export const LeaderboardPanel: React.FC<Props> = ({
             onClick={() => onChangePeriod('month')}
             className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
               period === 'month'
-                ? 'bg-[#00BAF2] text-[#002970] shadow-sm'
-                : 'text-cyan-100 hover:text-white'
+                ? 'bg-[#10B981] text-[#0F172A] shadow-sm'
+                : 'text-emerald-100 hover:text-white'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -200,16 +200,16 @@ export const LeaderboardPanel: React.FC<Props> = ({
                     className={`rounded-[20px] bg-gradient-to-b ${medalColors} border p-3.5 shadow-sm space-y-1.5`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#002970] text-white px-2 py-0.5 text-[10px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] text-white px-2 py-0.5 text-[10px] font-extrabold">
                         {idx === 0 && <Crown className="h-3 w-3 text-amber-300" />}#{idx + 1}
                       </span>
                       {entry.isSelf && (
-                        <span className="rounded-full bg-[#00BAF2] text-[#002970] px-2 py-0.5 text-[9px] font-extrabold">
+                        <span className="rounded-full bg-[#10B981] text-[#0F172A] px-2 py-0.5 text-[9px] font-extrabold">
                           YOU
                         </span>
                       )}
                     </div>
-                    <p className="text-sm font-extrabold text-[#002970] truncate">{entry.name}</p>
+                    <p className="text-sm font-extrabold text-[#0F172A] truncate">{entry.name}</p>
                     <p className="text-xl font-black text-emerald-600 tabular-nums">
                       <AnimatedRupee value={amount} durationMs={450} />
                     </p>
@@ -226,7 +226,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
           {/* Full Standings Table */}
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-extrabold text-[#002970]">
+              <h4 className="text-sm font-extrabold text-[#0F172A]">
                 {period === 'week' ? 'Weekly' : 'Monthly'} Savings Standings (
                 {sortedEntries.length})
               </h4>
@@ -244,8 +244,8 @@ export const LeaderboardPanel: React.FC<Props> = ({
                     key={entry.userId}
                     className={`rounded-2xl p-3 border transition-colors ${
                       entry.isSelf
-                        ? 'bg-cyan-50/75 border-[#00BAF2]'
-                        : 'bg-[#F4F7FE] border-slate-200/75'
+                        ? 'bg-emerald-50/75 border-[#10B981]'
+                        : 'bg-[#F6F5F0] border-slate-200/75'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -253,7 +253,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
                         <span
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                             idx === 0
-                              ? 'bg-amber-400 text-[#002970]'
+                              ? 'bg-amber-400 text-[#0F172A]'
                               : idx === 1
                               ? 'bg-slate-300 text-slate-800'
                               : idx === 2
@@ -265,11 +265,11 @@ export const LeaderboardPanel: React.FC<Props> = ({
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-extrabold text-[#002970] truncate">
+                            <p className="text-xs font-extrabold text-[#0F172A] truncate">
                               {entry.name}
                             </p>
                             {entry.isSelf && (
-                              <span className="rounded-full bg-[#002970] text-white px-1.5 py-0.5 text-[9px] font-extrabold">
+                              <span className="rounded-full bg-[#0F172A] text-white px-1.5 py-0.5 text-[9px] font-extrabold">
                                 You
                               </span>
                             )}
@@ -300,7 +300,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
                         style={{ width: `${barPct}%` }}
                         className={`h-full rounded-full transition-all duration-500 ${
                           entry.isSelf
-                            ? 'bg-gradient-to-r from-[#002970] to-[#00BAF2]'
+                            ? 'bg-gradient-to-r from-[#0F172A] to-[#10B981]'
                             : 'bg-emerald-500'
                         }`}
                       />
@@ -317,11 +317,11 @@ export const LeaderboardPanel: React.FC<Props> = ({
           {/* Generate & Send Invite Link */}
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-50 text-[#00BAF2]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-[#10B981]">
                 <Link2 className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-sm font-extrabold text-[#002970]">
+                <h4 className="text-sm font-extrabold text-[#0F172A]">
                   Invite Friend via Link
                 </h4>
                 <p className="text-[11px] text-slate-500">
@@ -336,21 +336,21 @@ export const LeaderboardPanel: React.FC<Props> = ({
                 placeholder="Friend name (optional, e.g. Karthik)"
                 value={inviteFriendName}
                 onChange={(e) => setInviteFriendName(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
               <motion.button
                 {...buttonMotionProps}
                 type="submit"
                 disabled={isCreatingInvite}
-                className="rounded-xl bg-[#00BAF2] hover:bg-[#0ea5e9] text-[#002970] px-3.5 py-2 text-xs font-extrabold cursor-pointer shrink-0 disabled:opacity-50"
+                className="rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] px-3.5 py-2 text-xs font-extrabold cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {isCreatingInvite ? 'Creating...' : 'Create Link'}
               </motion.button>
             </form>
 
             {latestInviteCode && (
-              <div className="rounded-2xl bg-[#F4F7FE] border border-cyan-200 p-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-bold text-[#002970]">
+              <div className="rounded-2xl bg-[#F6F5F0] border border-emerald-200 p-3 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-bold text-[#0F172A]">
                   <span>Shareable Invite Link ({latestInviteCode})</span>
                 </div>
                 <p className="rounded-xl bg-white border border-slate-200 px-2.5 py-1.5 text-[11px] font-mono text-slate-700 break-all">
@@ -360,7 +360,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => handleCopyInvite(latestInviteCode)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#002970] text-white px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] text-white px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
                   >
                     {copiedCode === latestInviteCode ? (
                       <>
@@ -369,14 +369,14 @@ export const LeaderboardPanel: React.FC<Props> = ({
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5 text-[#00BAF2]" />
+                        <Copy className="h-3.5 w-3.5 text-[#10B981]" />
                         Copy Invite Link
                       </>
                     )}
                   </button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `Join my Paytm Neev Savings Leaderboard! See who saves more every week: ${buildInviteUrl(
+                      `Join my KoshWealth Savings Leaderboard! See who saves more every week: ${buildInviteUrl(
                         latestInviteCode
                       )}`
                     )}`}
@@ -390,9 +390,9 @@ export const LeaderboardPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => onPreviewInviteFlow(latestInviteCode)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 hover:border-[#00BAF2] text-[#002970] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 hover:border-[#10B981] text-[#0F172A] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
                   >
-                    <ExternalLink className="h-3 w-3 text-[#00BAF2]" />
+                    <ExternalLink className="h-3 w-3 text-[#10B981]" />
                     Open Invite
                   </button>
                 </div>
@@ -409,10 +409,10 @@ export const LeaderboardPanel: React.FC<Props> = ({
                   {leaderboard.invites.map((inv) => (
                     <div
                       key={inv.code}
-                      className="rounded-xl bg-[#F4F7FE] border border-slate-200/70 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+                      className="rounded-xl bg-[#F6F5F0] border border-slate-200/70 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold text-[#002970] truncate">
+                        <p className="font-bold text-[#0F172A] truncate">
                           {inv.targetName}{' '}
                           <span className="font-mono text-[10px] text-slate-400">
                             ({inv.code})
@@ -437,7 +437,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => handleCopyInvite(inv.code)}
-                          className="text-[10px] font-bold text-[#00BAF2] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-[#10B981] hover:underline cursor-pointer"
                         >
                           {copiedCode === inv.code ? 'Copied' : 'Copy'}
                         </button>
@@ -452,8 +452,8 @@ export const LeaderboardPanel: React.FC<Props> = ({
           {/* Join Using Friend's Invite Link/Code OR Search Existing DB User */}
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[#00BAF2]" />
-              <h4 className="text-sm font-extrabold text-[#002970]">
+              <UserPlus className="h-4 w-4 text-[#10B981]" />
+              <h4 className="text-sm font-extrabold text-[#0F172A]">
                 Join Friend&apos;s Leaderboard or Add User
               </h4>
             </div>
@@ -467,11 +467,11 @@ export const LeaderboardPanel: React.FC<Props> = ({
                   setJoinCodeInput(e.target.value);
                   setJoinFeedback(null);
                 }}
-                className="flex-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-[#002970] text-white px-3 py-2 text-xs font-extrabold cursor-pointer"
+                className="rounded-xl bg-[#0F172A] text-white px-3 py-2 text-xs font-extrabold cursor-pointer"
               >
                 Join
               </button>
@@ -491,24 +491,24 @@ export const LeaderboardPanel: React.FC<Props> = ({
 
             <div className="pt-2 border-t border-slate-100 space-y-2">
               <p className="text-[11px] font-bold text-slate-500">
-                Or add an existing Paytm Neev saver by mobile/name:
+                Or add an existing KoshWealth saver by mobile/name:
               </p>
               <input
                 type="text"
                 placeholder="Search mobile or name (e.g. Aarav, 99001)..."
                 value={searchQuery}
                 onChange={(e) => void handleSearchFriends(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
               {searchHits.length > 0 && (
                 <div className="space-y-1 max-h-36 overflow-y-auto">
                   {searchHits.map((u) => (
                     <div
                       key={u.id}
-                      className="flex items-center justify-between rounded-xl bg-[#F4F7FE] px-2.5 py-1.5 text-[11px]"
+                      className="flex items-center justify-between rounded-xl bg-[#F6F5F0] px-2.5 py-1.5 text-[11px]"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold text-[#002970] truncate">{u.name}</p>
+                        <p className="font-bold text-[#0F172A] truncate">{u.name}</p>
                         <p className="text-[10px] font-mono text-slate-400 truncate">
                           {u.phone} • {u.upiHandle}
                         </p>
@@ -520,7 +520,7 @@ export const LeaderboardPanel: React.FC<Props> = ({
                           setSearchQuery('');
                           setSearchHits([]);
                         }}
-                        className="rounded-lg bg-[#00BAF2] text-[#002970] px-2 py-1 text-[10px] font-extrabold cursor-pointer shrink-0"
+                        className="rounded-lg bg-[#10B981] text-[#0F172A] px-2 py-1 text-[10px] font-extrabold cursor-pointer shrink-0"
                       >
                         + Add
                       </button>

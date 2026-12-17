@@ -1,7 +1,7 @@
 import type { Transition, Variants } from 'framer-motion';
 
 /**
- * Shared Motion System Tokens for Paytm Neev
+ * Shared Motion System Tokens for KoshWealth
  * GPU-friendly (transform + opacity only)
  */
 

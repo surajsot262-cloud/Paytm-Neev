@@ -456,37 +456,64 @@ function matchWebsiteOrPaymentQuestion(
     language: Language;
   }
 ): string | null {
+  if (q.includes('round-off') || q.includes('round off') || q.includes('off') || q.includes('pause') || q.includes('low balance')) {
+    return (
+      'You can turn Saving Round-Off ON or OFF anytime inside UPI Checkout (and inside the QR Scan-to-Pay screen):\n' +
+      '• Tap "Round-Off: ON/OFF" next to Change & Range, or use the "ON | OFF" buttons on the Saving card.\n' +
+      '• When OFF (e.g., low balance or changed mind), you pay ONLY your exact merchant bill (₹0 extra deducted).\n' +
+      '• When ON, spare change up to your chosen Range (₹50/₹100/₹200/₹500) auto-invests into your Calm Vault.'
+    );
+  }
+  if (q.includes('login') || q.includes('otp') || q.includes('password') || q.includes('sign in')) {
+    return (
+      'Paytm Neev uses One-Time Login:\n' +
+      '1. Enter your 10-digit mobile number (auto-detects existing accounts).\n' +
+      '2. Choose Password (demo: neev1234) OR 4-digit OTP (OTP creates an account automatically for brand-new mobile numbers).\n' +
+      '3. Once verified, your session stays signed in automatically across refreshes until you tap Sign Out.'
+    );
+  }
   if (q.includes('split') || q.includes('group') || q.includes('friend')) {
     return (
       'Here is how Paytm Neev Split & Friend Groups works step-by-step:\n' +
-      '1. Open "Split & Groups" in the left sidebar.\n' +
-      '2. Add friends by their 10-digit mobile number (Paytm Neev links registered users automatically).\n' +
-      '3. Create a group (e.g. Flatmates) and toggle "Auto-Split ON" so every future UPI payment splits equally and pushes straight to your friends’ Paytm Neev app inbox.\n' +
+      '1. Open "Split & Groups" in the left sidebar (or mobile quick tabs).\n' +
+      '2. Add friends by their 10-digit mobile number (registered Paytm Neev users link automatically).\n' +
+      '3. Create a group (e.g., Bengaluru Flatmates) and toggle "Auto-Split ON" so every future UPI payment splits equally and goes directly to your friends’ Paytm Neev app inbox.\n' +
       '4. Or tap "Split this Payment" right on any Paid Successfully receipt!'
     );
   }
   if (q.includes('leaderboard') || q.includes('invite') || q.includes('rank') || q.includes('week')) {
     return (
-      'Paytm Neev Leaderboard lets you track who saves the most every week or month:\n' +
-      '1. Open "Leaderboard" in the left sidebar and switch between "This Week" and "This Month".\n' +
+      'Paytm Neev Leaderboard lets you compare who saves the most every week or month:\n' +
+      '1. Open "Leaderboard" and switch between "This Week" and "This Month".\n' +
       '2. Click "Create Link" under Invite Friend via Link to generate a shareable invite URL (?invite=NEEV-...).\n' +
-      '3. When your friend opens that link and signs in (or clicks Accept), both of you automatically appear on each other’s live rankings!'
+      '3. When your friend opens that link and signs in (or clicks Accept), both of you appear on each other’s live savings rankings!'
     );
   }
-  if (q.includes('voice') || q.includes('speak') || q.includes('mic') || q.includes('audio')) {
+  if (q.includes('voice') || q.includes('speak') || q.includes('mic') || q.includes('talk') || q.includes('audio')) {
     return (
-      'Both AI chatboxes support Voice + Text together:\n' +
-      '• Tap "Voice ON" in the header so replies are spoken aloud in English/Kannada while streaming as text.\n' +
-      '• Tap "Listen" / "Voice" on any reply bubble to replay or stop speech anytime.\n' +
-      '• Tap the Microphone icon next to Send to speak your question directly.'
+      'Both AI chatboxes support Indian Voice + Live Talk:\n' +
+      '• Tap "Talk Live" to have a real hands-free conversation — speak naturally like talking to a person, Gemini replies aloud with an Indian voice & animated avatar, and keeps listening.\n' +
+      '• Tap "Voice / Sound" in the header to toggle voice replies, or click Listen/Voice on any answer.\n' +
+      '• Tap the Microphone icon next to Send for a single voice question.'
     );
   }
-  if (q.includes('sip') || q.includes('compound') || q.includes('mutual') || q.includes('nifty')) {
+  if (
+    q.includes('sip') ||
+    q.includes('compound') ||
+    q.includes('mutual') ||
+    q.includes('nifty') ||
+    q.includes('gold') ||
+    q.includes('liquid') ||
+    q.includes('tax') ||
+    q.includes('inflation') ||
+    q.includes('emergency') ||
+    q.includes('invest')
+  ) {
     return (
-      `How Neev invests & grows your money in detail:\n` +
-      `• Safety Anchor (${ctx.goldPct}% Digital Gold & Liquid Funds): Protects your principal like gold and FD—typically rising slightly when stock markets dip.\n` +
-      `• Growth Engine (${ctx.equityPct}% Nifty 50 Index): Invests across India’s top 50 companies (never a single risky stock) for long-term wealth creation.\n` +
-      `• Example: Saving ₹1,500/month via daily UPI round-ups can grow noticeably faster than a 3% Savings Account or 6.5% Bank FD over 5 years through compounding, with zero lock-in.`
+      `Here is a complete guide to how Paytm Neev & Indian investments grow your money:\n` +
+      `• Safety Anchor (${ctx.goldPct}% Digital Gold & Liquid Funds): Gives FD-like stability with instant liquidity and zero lock-in penalty; gold typically acts as a shield during stock dips.\n` +
+      `• Growth Engine (${ctx.equityPct}% Nifty 50 Index): Spreads your money across India’s top 50 blue-chip companies (never one risky stock), beating 3% Savings Accounts and ~6.5% Bank FDs over 3–5+ years via compounding.\n` +
+      `• Rupee Cost Averaging & Emergency First: Small daily UPI round-ups mean dips actually buy more units cheaply, while keeping your principal protected.`
     );
   }
   if (q.includes('scan') || q.includes('qr')) {

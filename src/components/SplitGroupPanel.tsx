@@ -130,7 +130,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
     setFriendUpi('');
     setMatchedAppUser(null);
     setIsSavingFriend(false);
-    setFeedbackBanner('Friend added & synced with Paytm Split directory!');
+    setFeedbackBanner('Friend added & synced with KoshWealth Split directory!');
     window.setTimeout(() => setFeedbackBanner(null), 2600);
   };
 
@@ -162,7 +162,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
       merchant: quickMerchant.trim() || 'Shared Expense',
       totalAmount: amt,
     });
-    setFeedbackBanner(`Split ₹${amt} pushed directly to every member’s Paytm Neev app!`);
+    setFeedbackBanner(`Split ₹${amt} pushed directly to every member’s KoshWealth app!`);
     window.setTimeout(() => setFeedbackBanner(null), 3200);
   };
 
@@ -185,11 +185,11 @@ export const SplitGroupPanel: React.FC<Props> = ({
         variants={fadeUpCardVariants}
         initial="hidden"
         animate="visible"
-        className="rounded-[22px] bg-gradient-to-r from-[#002970] via-[#003a9b] to-[#0055c4] p-5 text-white shadow-[0_14px_34px_-14px_rgba(0,41,112,0.5)] flex flex-wrap items-center justify-between gap-4"
+        className="rounded-[22px] bg-gradient-to-r from-[#0F172A] via-[#003a9b] to-[#0055c4] p-5 text-white shadow-[0_14px_34px_-14px_rgba(0,41,112,0.5)] flex flex-wrap items-center justify-between gap-4"
       >
         <div className="space-y-1 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">
-            <Split className="h-3 w-3 text-[#00BAF2]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">
+            <Split className="h-3 w-3 text-[#10B981]" />
             Friend Split &amp; Auto-Group Engine
           </div>
           <h3 className="text-lg font-extrabold">
@@ -197,9 +197,9 @@ export const SplitGroupPanel: React.FC<Props> = ({
               ? `Auto-Split Active: ${activeAutoGroup.name} (${activeAutoGroup.friendIds.length + 1} ways)`
               : 'Add Friends, Create a Group & Auto-Split Payments'}
           </h3>
-          <p className="text-xs text-cyan-100/85">
+          <p className="text-xs text-emerald-100/85">
             {activeAutoGroup
-              ? `Every UPI payment ${activeUserName} makes is automatically divided (${activeAutoGroup.friendIds.length + 1} ways) and sent directly to each friend’s Paytm Neev app inbox.`
+              ? `Every UPI payment ${activeUserName} makes is automatically divided (${activeAutoGroup.friendIds.length + 1} ways) and sent directly to each friend’s KoshWealth app inbox.`
               : 'Enable Auto-Split on any group below so every payment you make automatically goes to your friends’ app, or tap "Split this Payment" on any receipt.'}
           </p>
         </div>
@@ -208,7 +208,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
           {...buttonMotionProps}
           type="button"
           onClick={onGoToUpiCheckout}
-          className="rounded-xl bg-[#00BAF2] hover:bg-[#0ea5e9] text-[#002970] px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
+          className="rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
         >
           <Zap className="h-3.5 w-3.5" />
           Pay with Auto-Split
@@ -224,7 +224,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 <BellRing className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-sm font-extrabold text-[#002970]">
+                <h4 className="text-sm font-extrabold text-[#0F172A]">
                   Incoming Split Requests to {activeUserName}&apos;s App
                 </h4>
                 <p className="text-[11px] text-slate-500">
@@ -239,10 +239,10 @@ export const SplitGroupPanel: React.FC<Props> = ({
             {incomingRequests.map((req) => (
               <div
                 key={req.id}
-                className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3 flex items-center justify-between gap-3"
+                className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-[#002970] truncate">
+                  <p className="text-xs font-extrabold text-[#0F172A] truncate">
                     {req.senderName} split ₹{req.totalAmount} ({req.merchant})
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">
@@ -254,7 +254,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
                     {...buttonMotionProps}
                     type="button"
                     onClick={() => void onSettleIncoming(req.id)}
-                    className="shrink-0 rounded-xl bg-[#002970] hover:bg-[#0044a8] text-white px-3 py-1.5 text-[11px] font-extrabold tabular-nums cursor-pointer"
+                    className="shrink-0 rounded-xl bg-[#0F172A] hover:bg-[#064E3B] text-white px-3 py-1.5 text-[11px] font-extrabold tabular-nums cursor-pointer"
                   >
                     Pay ₹{req.shareAmount}
                   </motion.button>
@@ -277,8 +277,8 @@ export const SplitGroupPanel: React.FC<Props> = ({
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#00BAF2]" />
-                <h4 className="text-sm font-extrabold text-[#002970]">
+                <Users className="h-4 w-4 text-[#10B981]" />
+                <h4 className="text-sm font-extrabold text-[#0F172A]">
                   Your Split Groups ({groups.length})
                 </h4>
               </div>
@@ -300,16 +300,16 @@ export const SplitGroupPanel: React.FC<Props> = ({
                       key={grp.id}
                       className={`rounded-2xl p-3 border transition-colors ${
                         grp.autoSplit
-                          ? 'bg-cyan-50/70 border-[#00BAF2]'
-                          : 'bg-[#F4F7FE] border-slate-200/80'
+                          ? 'bg-emerald-50/70 border-[#10B981]'
+                          : 'bg-[#F6F5F0] border-slate-200/80'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="text-xs font-extrabold text-[#002970]">{grp.name}</p>
+                            <p className="text-xs font-extrabold text-[#0F172A]">{grp.name}</p>
                             {grp.autoSplit && (
-                              <span className="rounded-full bg-[#00BAF2] text-[#002970] px-2 py-0.5 text-[9px] font-extrabold uppercase">
+                              <span className="rounded-full bg-[#10B981] text-[#0F172A] px-2 py-0.5 text-[9px] font-extrabold uppercase">
                                 Auto-Split ON
                               </span>
                             )}
@@ -325,8 +325,8 @@ export const SplitGroupPanel: React.FC<Props> = ({
                           onClick={() => void onToggleGroupAutoSplit(grp.id, !grp.autoSplit)}
                           className={`rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold border cursor-pointer transition-colors ${
                             grp.autoSplit
-                              ? 'bg-[#002970] text-white border-[#002970]'
-                              : 'bg-white text-[#002970] border-slate-300 hover:border-[#00BAF2]'
+                              ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                              : 'bg-white text-[#0F172A] border-slate-300 hover:border-[#10B981]'
                           }`}
                         >
                           {grp.autoSplit ? 'Turn OFF' : 'Enable Auto-Split'}
@@ -342,8 +342,8 @@ export const SplitGroupPanel: React.FC<Props> = ({
           {/* Add Friend Form & Directory */}
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[#00BAF2]" />
-              <h4 className="text-sm font-extrabold text-[#002970]">
+              <UserPlus className="h-4 w-4 text-[#10B981]" />
+              <h4 className="text-sm font-extrabold text-[#0F172A]">
                 Add Friend ({friends.length})
               </h4>
             </div>
@@ -356,28 +356,28 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 placeholder="Friend 10-digit Mobile"
                 value={friendPhone}
                 onChange={(e) => setFriendPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className="rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="Friend Name (e.g. Rohan)"
                 value={friendName}
                 onChange={(e) => setFriendName(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="UPI ID (auto-filled if optional)"
                 value={friendUpi}
                 onChange={(e) => setFriendUpi(e.target.value)}
-                className="sm:col-span-2 rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-mono text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+                className="sm:col-span-2 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-mono text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
 
               {matchedAppUser && (
                 <div className="sm:col-span-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
                   <Smartphone className="h-3.5 w-3.5" />
                   <span>
-                    Found on Paytm Neev: {matchedAppUser.name} ({matchedAppUser.upiHandle}) — splits
+                    Found on KoshWealth: {matchedAppUser.name} ({matchedAppUser.upiHandle}) — splits
                     go straight to their app!
                   </span>
                 </div>
@@ -387,9 +387,9 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 {...buttonMotionProps}
                 type="submit"
                 disabled={isSavingFriend || (!friendName.trim() && !matchedAppUser)}
-                className="sm:col-span-2 rounded-xl bg-[#002970] hover:bg-[#0044a8] text-white py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="sm:col-span-2 rounded-xl bg-[#0F172A] hover:bg-[#064E3B] text-white py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5 text-[#00BAF2]" />
+                <Plus className="h-3.5 w-3.5 text-[#10B981]" />
                 {isSavingFriend ? 'Adding Friend...' : 'Add Friend'}
               </motion.button>
             </form>
@@ -399,9 +399,9 @@ export const SplitGroupPanel: React.FC<Props> = ({
               {friends.map((f) => (
                 <div
                   key={f.id}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F4F7FE] border border-slate-200 px-2.5 py-1 text-[11px]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6F5F0] border border-slate-200 px-2.5 py-1 text-[11px]"
                 >
-                  <span className="font-extrabold text-[#002970]">{f.name}</span>
+                  <span className="font-extrabold text-[#0F172A]">{f.name}</span>
                   <span className="text-slate-400 font-mono text-[10px]">{f.upiHandle}</span>
                   {f.linkedUserId && (
                     <span className="rounded-full bg-emerald-100 text-emerald-700 px-1.5 py-0.5 text-[9px] font-extrabold">
@@ -421,13 +421,13 @@ export const SplitGroupPanel: React.FC<Props> = ({
             onSubmit={handleCreateGroupSubmit}
             className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-3"
           >
-            <h4 className="text-sm font-extrabold text-[#002970]">Create Split Group</h4>
+            <h4 className="text-sm font-extrabold text-[#0F172A]">Create Split Group</h4>
             <input
               type="text"
               placeholder="Group Name (e.g. Goa Trip / Office Chai)"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#00BAF2] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
             />
 
             <div className="space-y-1.5">
@@ -446,8 +446,8 @@ export const SplitGroupPanel: React.FC<Props> = ({
                       }
                       className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold border transition-colors cursor-pointer ${
                         selected
-                          ? 'bg-[#002970] text-white border-[#002970]'
-                          : 'bg-[#F4F7FE] text-slate-600 border-slate-200'
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-[#F6F5F0] text-slate-600 border-slate-200'
                       }`}
                     >
                       {selected ? '✓ ' : '+ '}
@@ -458,14 +458,14 @@ export const SplitGroupPanel: React.FC<Props> = ({
               </div>
             </div>
 
-            <label className="flex items-center gap-2 rounded-xl bg-cyan-50/70 border border-cyan-200 px-3 py-2 cursor-pointer">
+            <label className="flex items-center gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={createAutoSplit}
                 onChange={(e) => setCreateAutoSplit(e.target.checked)}
-                className="accent-[#002970] h-4 w-4"
+                className="accent-[#0F172A] h-4 w-4"
               />
-              <span className="text-[11px] font-bold text-[#002970]">
+              <span className="text-[11px] font-bold text-[#0F172A]">
                 Auto-split every payment I make with this group &amp; push to friends&apos; app
               </span>
             </label>
@@ -474,7 +474,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
               {...buttonMotionProps}
               type="submit"
               disabled={isCreatingGroup || !groupName.trim() || selectedFriendIds.length === 0}
-              className="w-full rounded-xl bg-[#00BAF2] hover:bg-[#0ea5e9] text-[#002970] py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              className="w-full rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50"
             >
               {isCreatingGroup ? 'Creating Group...' : 'Create Group'}
             </motion.button>
@@ -486,16 +486,16 @@ export const SplitGroupPanel: React.FC<Props> = ({
             className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-2.5"
           >
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-extrabold text-[#002970]">
+              <h4 className="text-sm font-extrabold text-[#0F172A]">
                 Send Instant Split to Friend App
               </h4>
-              <Send className="h-3.5 w-3.5 text-[#00BAF2]" />
+              <Send className="h-3.5 w-3.5 text-[#10B981]" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={quickGroupId}
                 onChange={(e) => setQuickGroupId(e.target.value)}
-                className="col-span-3 sm:col-span-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-2 text-xs font-bold text-[#002970]"
+                className="col-span-3 sm:col-span-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-2 text-xs font-bold text-[#0F172A]"
               >
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -508,7 +508,7 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 placeholder="Merchant / Reason"
                 value={quickMerchant}
                 onChange={(e) => setQuickMerchant(e.target.value)}
-                className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-2 text-xs font-semibold text-slate-900"
+                className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-2 text-xs font-semibold text-slate-900"
               />
               <input
                 type="number"
@@ -516,22 +516,22 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 placeholder="₹ Amount"
                 value={quickAmount}
                 onChange={(e) => setQuickAmount(e.target.value)}
-                className="col-span-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-2 text-xs font-extrabold text-slate-900 tabular-nums"
+                className="col-span-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-2 text-xs font-extrabold text-slate-900 tabular-nums"
               />
             </div>
             <motion.button
               {...buttonMotionProps}
               type="submit"
               disabled={groups.length === 0}
-              className="w-full rounded-xl bg-[#002970] text-white py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              className="w-full rounded-xl bg-[#0F172A] text-white py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
             >
-              Split &amp; Push to Friends&apos; Paytm App
+              Split &amp; Push to Friends&apos; KoshWealth App
             </motion.button>
           </form>
 
           {/* Dispatched Split Log */}
           <div className="rounded-[22px] bg-white border border-slate-200/85 p-4 shadow-sm space-y-2.5">
-            <h4 className="text-sm font-extrabold text-[#002970]">
+            <h4 className="text-sm font-extrabold text-[#0F172A]">
               Sent to Friends&apos; Apps ({sentSplits.length})
             </h4>
             {sentSplits.length === 0 ? (
@@ -544,10 +544,10 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 {sentSplits.map((bill) => (
                   <div
                     key={bill.id}
-                    className="rounded-2xl bg-[#F4F7FE] border border-slate-200/75 p-3 space-y-1.5"
+                    className="rounded-2xl bg-[#F6F5F0] border border-slate-200/75 p-3 space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-extrabold text-[#002970]">
+                      <span className="font-extrabold text-[#0F172A]">
                         {bill.merchant} • {bill.groupName}
                       </span>
                       <span className="font-extrabold text-slate-800 tabular-nums">

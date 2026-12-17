@@ -168,10 +168,10 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
       className="space-y-4"
     >
       {/* Top SQLite Database Metrics Card */}
-      <div className="rounded-[24px] bg-gradient-to-r from-[#001d52] via-[#002970] to-[#0044a8] p-5 text-white shadow-lg space-y-4">
+      <div className="rounded-[24px] bg-gradient-to-r from-[#06231B] via-[#0F172A] to-[#064E3B] p-5 text-white shadow-lg space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-[#00BAF2]/20 border border-[#00BAF2]/40 flex items-center justify-center text-[#00BAF2]">
+            <div className="h-10 w-10 rounded-2xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center text-[#10B981]">
               <Database className="h-5 w-5" />
             </div>
             <div>
@@ -183,9 +183,9 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                   ACID • Indexed
                 </span>
               </div>
-              <p className="text-[11px] text-cyan-100/80">
+              <p className="text-[11px] text-emerald-100/80">
                 Persists all users, portfolios, UPI sweeps, spends &amp; orders to{' '}
-                <span className="font-mono text-cyan-200">data/paytm_neev.db</span>
+                <span className="font-mono text-emerald-200">data/paytm_neev.db</span>
               </p>
             </div>
           </div>
@@ -195,7 +195,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
             type="button"
             disabled={seeding}
             onClick={() => handleSeedBulk(500)}
-            className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] disabled:opacity-60 px-3.5 py-2 text-xs font-extrabold text-[#001d52] flex items-center gap-1.5 cursor-pointer shadow-md"
+            className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 px-3.5 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer shadow-md"
           >
             <Zap className="h-3.5 w-3.5" />
             {seeding ? 'Inserting 500 Users...' : 'Seed +500 Users (Scale Test)'}
@@ -205,34 +205,34 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
         {/* Live DB Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums">
           <div className="rounded-2xl bg-white/10 border border-white/15 p-3">
-            <p className="text-[10px] text-cyan-200 uppercase font-bold">Total Users</p>
+            <p className="text-[10px] text-emerald-200 uppercase font-bold">Total Users</p>
             <p className="text-xl font-extrabold mt-0.5">
               {(stats?.users ?? 0).toLocaleString('en-IN')}
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 p-3">
-            <p className="text-[10px] text-cyan-200 uppercase font-bold">Total AUM</p>
+            <p className="text-[10px] text-emerald-200 uppercase font-bold">Total AUM</p>
             <p className="text-xl font-extrabold text-emerald-300 mt-0.5">
               <AnimatedRupee value={stats?.totalAum ?? 0} durationMs={500} />
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 p-3">
-            <p className="text-[10px] text-cyan-200 uppercase font-bold">Transactions</p>
+            <p className="text-[10px] text-emerald-200 uppercase font-bold">Transactions</p>
             <p className="text-xl font-extrabold mt-0.5">
               {(stats?.transactions ?? 0).toLocaleString('en-IN')}
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 p-3">
-            <p className="text-[10px] text-cyan-200 uppercase font-bold">Daily Spends</p>
+            <p className="text-[10px] text-emerald-200 uppercase font-bold">Daily Spends</p>
             <p className="text-xl font-extrabold mt-0.5">
               {(stats?.spends ?? 0).toLocaleString('en-IN')}
             </p>
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 p-3">
-            <p className="text-[10px] text-cyan-200 uppercase font-bold flex items-center gap-1">
+            <p className="text-[10px] text-emerald-200 uppercase font-bold flex items-center gap-1">
               <HardDrive className="h-3 w-3" /> DB Size
             </p>
-            <p className="text-xl font-extrabold text-[#00BAF2] mt-0.5">
+            <p className="text-xl font-extrabold text-[#10B981] mt-0.5">
               {stats?.dbSizeKb ?? 0} KB
             </p>
           </div>
@@ -258,8 +258,8 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
           onSubmit={handleCreateUser}
           className="lg:col-span-4 rounded-[24px] bg-white border border-slate-200/90 p-5 shadow-sm space-y-3"
         >
-          <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-            <UserPlus className="h-4 w-4 text-[#00BAF2]" />
+          <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+            <UserPlus className="h-4 w-4 text-[#10B981]" />
             Add New User Account
           </h4>
 
@@ -270,7 +270,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Priya Nair"
-              className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
             />
           </div>
 
@@ -285,7 +285,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                 step={500}
                 value={newDeposit}
                 onChange={(e) => setNewDeposit(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-bold text-slate-900 tabular-nums focus:border-[#00BAF2] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-bold text-slate-900 tabular-nums focus:border-[#10B981] focus:outline-none"
               />
             </div>
             <div>
@@ -293,7 +293,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
               <select
                 value={newLang}
                 onChange={(e) => setNewLang(e.target.value as 'en' | 'hinglish' | 'kn')}
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-2 text-xs font-semibold text-slate-800"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-2 text-xs font-semibold text-slate-800"
               >
                 <option value="en">English</option>
                 <option value="hinglish">Hinglish</option>
@@ -305,7 +305,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
           <motion.button
             {...buttonMotionProps}
             type="submit"
-            className="w-full rounded-xl bg-[#002970] hover:bg-[#001d52] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+            className="w-full rounded-xl bg-[#0F172A] hover:bg-[#06231B] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
           >
             Create &amp; Switch to User
           </motion.button>
@@ -314,8 +314,8 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
         {/* Paginated Searchable User Directory */}
         <div className="lg:col-span-8 rounded-[24px] bg-white border border-slate-200/90 p-5 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-[#00BAF2]" />
+            <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-[#10B981]" />
               Paginated User Directory ({totalMatched.toLocaleString('en-IN')} matched)
             </h4>
 
@@ -329,7 +329,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                   setPage(0);
                 }}
                 placeholder="Search name, @paytm, phone..."
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:border-[#00BAF2] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:border-[#10B981] focus:outline-none"
               />
             </div>
           </div>
@@ -347,15 +347,15 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                     key={u.id}
                     className={`rounded-2xl px-3.5 py-2.5 border flex items-center justify-between gap-3 ${
                       isActive
-                        ? 'bg-cyan-50 border-[#00BAF2]'
-                        : 'bg-[#F4F7FE] border-slate-200/70'
+                        ? 'bg-emerald-50 border-[#10B981]'
+                        : 'bg-[#F6F5F0] border-slate-200/70'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-xs font-extrabold text-[#002970] truncate">{u.name}</p>
+                        <p className="text-xs font-extrabold text-[#0F172A] truncate">{u.name}</p>
                         {isActive && (
-                          <span className="rounded-full bg-[#002970] px-2 py-0.5 text-[9px] font-bold text-white">
+                          <span className="rounded-full bg-[#0F172A] px-2 py-0.5 text-[9px] font-bold text-white">
                             Active
                           </span>
                         )}
@@ -380,7 +380,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                         className={`rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold cursor-pointer ${
                           isActive
                             ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                            : 'bg-[#00BAF2] hover:bg-[#00a6da] text-[#001d52]'
+                            : 'bg-[#10B981] hover:bg-[#059669] text-[#06231B]'
                         }`}
                       >
                         {isActive ? 'Loaded' : 'Switch'}
@@ -402,7 +402,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="rounded-xl border border-slate-200 bg-[#F4F7FE] disabled:opacity-40 p-1.5 text-[#002970] cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-[#F6F5F0] disabled:opacity-40 p-1.5 text-[#0F172A] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -410,7 +410,7 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                 type="button"
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                className="rounded-xl border border-slate-200 bg-[#F4F7FE] disabled:opacity-40 p-1.5 text-[#002970] cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-[#F6F5F0] disabled:opacity-40 p-1.5 text-[#0F172A] cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

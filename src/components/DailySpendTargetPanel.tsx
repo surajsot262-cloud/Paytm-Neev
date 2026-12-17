@@ -166,19 +166,19 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
       variants={fadeUpCardVariants}
       initial="hidden"
       animate="visible"
-      className="rounded-[24px] bg-white/95 backdrop-blur-xl border border-slate-200/90 text-slate-900 shadow-[0_20px_50px_-15px_rgba(11,25,56,0.1)] overflow-hidden flex flex-col max-h-[820px]"
+      className="rounded-[24px] bg-white/95 backdrop-blur-xl border border-slate-200/90 text-slate-900 shadow-[0_20px_50px_-15px_rgba(11,25,56,0.1)] overflow-hidden flex flex-col lg:max-h-[820px]"
     >
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#002970] to-[#0044a8] px-5 py-4 text-white flex items-center justify-between">
+      <div className="bg-gradient-to-r from-[#0F172A] to-[#064E3B] px-5 py-4 text-white flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-[#00BAF2]/20 border border-[#00BAF2]/40 flex items-center justify-center text-[#00BAF2]">
+          <div className="h-9 w-9 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center text-[#10B981]">
             <Calculator className="h-5 w-5" />
           </div>
           <div>
             <h2 className="text-sm font-extrabold tracking-tight">
               Daily Spends &amp; Monthly Targets
             </h2>
-            <p className="text-[11px] text-cyan-100/80">
+            <p className="text-[11px] text-emerald-100/80">
               Auto-updating daily spend chart + monthly spend &amp; save goals
             </p>
           </div>
@@ -187,32 +187,32 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
 
       <div className="p-4 space-y-3.5 overflow-y-auto inspector-scroll flex-1">
         {/* Daily Spend Summary KPIs */}
-        <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-          <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular-nums">
+          <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-400">Today Spend</p>
-            <p className="text-lg font-extrabold text-[#002970] mt-0.5">
+            <p className="text-lg font-extrabold text-[#0F172A] mt-0.5">
               <AnimatedRupee value={todaySpendTotal} />
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3">
+          <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-400">Avg / Day</p>
             <p className="text-lg font-extrabold text-slate-800 mt-0.5">
               <AnimatedRupee value={avgDailySpend} />
             </p>
           </div>
-          <div className="rounded-2xl bg-cyan-50 border border-cyan-200/80 p-3">
-            <p className="text-[10px] font-bold uppercase text-[#002970]">Safe / Day</p>
-            <p className="text-lg font-extrabold text-[#00BAF2] mt-0.5">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200/80 p-3">
+            <p className="text-[10px] font-bold uppercase text-[#0F172A]">Safe / Day</p>
+            <p className="text-lg font-extrabold text-[#10B981] mt-0.5">
               <AnimatedRupee value={safeDailyBudget} />
             </p>
           </div>
         </div>
 
         {/* Auto-Updating Daily Spend Chart */}
-        <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3.5 space-y-2.5">
+        <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <BarChart3 className="h-4 w-4 text-[#00BAF2]" />
+            <h3 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <BarChart3 className="h-4 w-4 text-[#10B981]" />
               Daily Spend Live Chart
               {chartUpdatedFlash && (
                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-extrabold text-emerald-700">
@@ -227,14 +227,14 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                   type="button"
                   onClick={() => setChartView(tab)}
                   className={`relative rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer transition ${
-                    chartView === tab ? 'text-[#001d52]' : 'text-slate-500'
+                    chartView === tab ? 'text-[#06231B]' : 'text-slate-500'
                   }`}
                 >
                   {chartView === tab && (
                     <motion.span
                       layoutId="spendChartTabPill"
                       transition={MOTION_SPRING}
-                      className="absolute inset-0 rounded-md bg-[#00BAF2]"
+                      className="absolute inset-0 rounded-md bg-[#10B981]"
                     />
                   )}
                   <span className="relative z-10">
@@ -264,14 +264,14 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                       style={{ transformOrigin: 'bottom' }}
                       className={`w-full max-w-[22px] h-full rounded-t-lg ${
                         bar.isToday
-                          ? 'bg-gradient-to-t from-[#002970] to-[#00BAF2]'
-                          : 'bg-[#00BAF2]/70 group-hover:bg-[#00BAF2]'
+                          ? 'bg-gradient-to-t from-[#0F172A] to-[#10B981]'
+                          : 'bg-[#10B981]/70 group-hover:bg-[#10B981]'
                       }`}
                     />
                   </div>
                   <span
                     className={`text-[9px] mt-1 font-bold ${
-                      bar.isToday ? 'text-[#002970]' : 'text-slate-400'
+                      bar.isToday ? 'text-[#0F172A]' : 'text-slate-400'
                     }`}
                   >
                     {bar.label}
@@ -283,10 +283,10 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
         </div>
 
         {/* Monthly Target Section (Spend Target + Save Target) */}
-        <div className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3.5 space-y-3">
+        <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-[#002970] flex items-center gap-1.5">
-              <Target className="h-4 w-4 text-[#00BAF2]" />
+            <h3 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <Target className="h-4 w-4 text-[#10B981]" />
               This Month’s Targets
             </h3>
             <span className="text-[10px] font-semibold text-slate-500">Editable</span>
@@ -307,7 +307,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                   step={500}
                   value={monthlySpendTarget}
                   onChange={(e) => onChangeSpendTarget(Math.max(0, Number(e.target.value)))}
-                  className="w-24 rounded-lg border border-slate-200 bg-[#F4F7FE] px-2 py-1 text-right text-xs font-extrabold text-[#002970] tabular-nums focus:border-[#00BAF2] focus:outline-none"
+                  className="w-24 rounded-lg border border-slate-200 bg-[#F6F5F0] px-2 py-1 text-right text-xs font-extrabold text-[#0F172A] tabular-nums focus:border-[#10B981] focus:outline-none"
                 />
               </div>
             </div>
@@ -323,7 +323,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                     ? 'bg-rose-500'
                     : spendRatioPct >= 85
                     ? 'bg-[#F59E0B]'
-                    : 'bg-[#00BAF2]'
+                    : 'bg-[#10B981]'
                 }`}
               />
             </div>
@@ -367,7 +367,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                   step={250}
                   value={monthlySaveTarget}
                   onChange={(e) => onChangeSaveTarget(Math.max(0, Number(e.target.value)))}
-                  className="w-24 rounded-lg border border-slate-200 bg-[#F4F7FE] px-2 py-1 text-right text-xs font-extrabold text-[#10B981] tabular-nums focus:border-[#00BAF2] focus:outline-none"
+                  className="w-24 rounded-lg border border-slate-200 bg-[#F6F5F0] px-2 py-1 text-right text-xs font-extrabold text-[#10B981] tabular-nums focus:border-[#10B981] focus:outline-none"
                 />
               </div>
             </div>
@@ -386,7 +386,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
               <span className="text-slate-500 font-semibold">
                 Saved: <AnimatedRupee value={monthlySavedAmount} /> ({saveRatioPct}%)
               </span>
-              <span className="font-extrabold text-[#002970]">
+              <span className="font-extrabold text-[#0F172A]">
                 {monthlySavedAmount >= monthlySaveTarget ? (
                   'Goal Reached! 🎉'
                 ) : (
@@ -404,14 +404,14 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
           onSubmit={handleAdd}
           className="rounded-2xl bg-white border border-slate-200/80 p-3 space-y-2 shadow-2xs"
         >
-          <p className="text-[11px] font-extrabold text-[#002970]">Log &amp; Auto-Update Chart</p>
+          <p className="text-[11px] font-extrabold text-[#0F172A]">Log &amp; Auto-Update Chart</p>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Lunch / Petrol"
-              className="rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
             />
             <input
               type="number"
@@ -419,14 +419,14 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="₹ Amount"
-              className="rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums focus:border-[#00BAF2] focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums focus:border-[#10B981] focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as DailySpendItem['category'])}
-              className="flex-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#00BAF2] focus:outline-none"
+              className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#10B981] focus:outline-none"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -437,7 +437,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
             <motion.button
               {...buttonMotionProps}
               type="submit"
-              className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] px-3 py-1.5 text-xs font-extrabold text-[#001d52] flex items-center gap-1 cursor-pointer shadow-xs"
+              className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Spend
@@ -451,7 +451,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
         {/* Daily Spends List */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-extrabold text-[#002970]">Logged Spends</span>
+            <span className="font-extrabold text-[#0F172A]">Logged Spends</span>
             <span className="text-slate-400 font-semibold tabular-nums">
               {dailySpends.length} items
             </span>
@@ -466,7 +466,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: 16 }}
                   transition={{ duration: 0.22, ease: MOTION_EASINGS.entrance }}
-                  className="flex items-center justify-between rounded-xl bg-[#F4F7FE] border border-slate-200/70 px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl bg-[#F6F5F0] border border-slate-200/70 px-3 py-2 text-xs"
                 >
                   <div className="min-w-0 pr-2">
                     <p className="font-bold text-slate-800 truncate">{item.title}</p>
@@ -475,7 +475,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-extrabold text-[#002970] tabular-nums">
+                    <span className="font-extrabold text-[#0F172A] tabular-nums">
                       ₹{item.amount.toLocaleString('en-IN')}
                     </span>
                     <button

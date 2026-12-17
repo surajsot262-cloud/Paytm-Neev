@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LifeBuoy,
@@ -15,13 +15,18 @@ import {
   Square,
   Mic,
   MicOff,
+  PhoneCall,
+  PhoneOff,
 } from 'lucide-react';
 import { SkeletonShimmer, StreamingText } from '../motion/MotionPrimitives';
 import {
+  playChatTone,
   speakChatMessage,
   startVoiceRecognition,
   stopSpeaking,
+  unlockSpeechAndSound,
 } from '../utils/voiceSpeech';
+import { AiVoiceAvatar, type VoiceAvatarMode } from './AiVoiceAvatar';
 import {
   MOTION_DURATIONS,
   buttonMotionProps,
@@ -97,12 +102,20 @@ export const HelpSupportPanel: React.FC<Props> = ({
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
+  const [liveTalkMode, setLiveTalkMode] = useState<boolean>(false);
+  const [liveTranscript, setLiveTranscript] = useState<string>('');
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const stopRecRef = useRef<(() => void) | null>(null);
+  const liveTalkRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    liveTalkRef.current = liveTalkMode;
+  }, [liveTalkMode]);
   const [messages, setMessages] = useState<HelpChatMsg[]>([
     {
       id: 'help-welcome',
       role: 'assistant',
-      text: 'Hi! I am your Paytm Neev AI Help Assistant powered by Gemini. Ask me by typing or using Voice about UPI payments, QR scanning, bank accounts, stocks, daily spends, splits, or anything!',
+      text: 'Hi! I am your KoshWealth AI Help Assistant powered by Gemini. Ask me by typing or using Voice about UPI payments, QR scanning, bank accounts, stocks, daily spends, splits, or anything!',
       source: geminiApiKey.trim() ? 'gemini-live' : 'local-engine',
       timestamp: 'Now',
     },
@@ -142,52 +155,109 @@ export const HelpSupportPanel: React.FC<Props> = ({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isThinking]);
 
-  const sendQuestion = async (qText: string) => {
-    const trimmed = qText.trim();
-    if (!trimmed || isThinking) return;
+  const sendQuestion = useCallback(
+    async (qText: string) => {
+      const trimmed = qText.trim();
+      if (!trimmed || isThinking) return;
 
-    const userMsg: HelpChatMsg = {
-      id: `h-u-${Date.now()}`,
-      role: 'user',
-      text: trimmed,
-      timestamp: new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    setIsThinking(true);
+      const userMsg: HelpChatMsg = {
+        id: `h-u-${Date.now()}`,
+        role: 'user',
+        text: trimmed,
+        timestamp: new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+      setMessages((prev) => [...prev, userMsg]);
+      setIsThinking(true);
 
-    const recentHistory = messages
-      .filter((m) => m.id !== 'help-welcome')
-      .slice(-8)
-      .map((m) => ({ role: m.role, text: m.text }));
-    const res = await onAskHelpChat(trimmed, recentHistory);
-    const botId = `h-a-${Date.now()}`;
-    const botMsg: HelpChatMsg = {
-      id: botId,
-      role: 'assistant',
-      text: res.text,
-      source: res.source,
-      timestamp: new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
-    setStreamedId(botId);
-    setMessages((prev) => [...prev, botMsg]);
-    setIsThinking(false);
-    if (voiceEnabled) {
-      speakChatMessage(res.text, language, {
-        onStart: () => setSpeakingMsgId(botId),
-        onEnd: () => setSpeakingMsgId((prev) => (prev === botId ? null : prev)),
-      });
+      const recentHistory = messages
+        .filter((m) => m.id !== 'help-welcome')
+        .slice(-8)
+        .map((m) => ({ role: m.role, text: m.text }));
+      const res = await onAskHelpChat(trimmed, recentHistory);
+      const botId = `h-a-${Date.now()}`;
+      const botMsg: HelpChatMsg = {
+        id: botId,
+        role: 'assistant',
+        text: res.text,
+        source: res.source,
+        timestamp: new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+      setStreamedId(botId);
+      setMessages((prev) => [...prev, botMsg]);
+      setIsThinking(false);
+      playChatTone('ai-reply');
+      if (voiceEnabled) {
+        speakChatMessage(res.text, language, {
+          onStart: () => setSpeakingMsgId(botId),
+          onEnd: () => {
+            setSpeakingMsgId((prev) => (prev === botId ? null : prev));
+            if (liveTalkRef.current) {
+              window.setTimeout(() => {
+                if (liveTalkRef.current) beginVoiceListen();
+              }, 350);
+            }
+          },
+        });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isThinking, messages, onAskHelpChat, voiceEnabled, language]
+  );
+
+  const beginVoiceListen = useCallback(() => {
+    stopSpeaking();
+    setSpeakingMsgId(null);
+    setVoiceNotice(null);
+    setLiveTranscript('');
+    unlockSpeechAndSound();
+    playChatTone('listen-start');
+    setIsListening(true);
+
+    const stopFn = startVoiceRecognition(language, {
+      onInterim: (partial) => setLiveTranscript(partial),
+      onTranscript: (spoken) => {
+        setLiveTranscript('');
+        setChatInput('');
+        void sendQuestion(spoken);
+      },
+      onEnd: () => setIsListening(false),
+      onError: (reason) => {
+        setIsListening(false);
+        setLiveTalkMode(false);
+        setVoiceNotice(
+          reason === 'not-allowed'
+            ? 'Microphone permission denied — allow mic access or type your question.'
+            : 'Voice input unavailable on this browser — type below (AI Voice reply still works!).'
+        );
+      },
+    });
+    if (!stopFn) {
+      setIsListening(false);
+      setLiveTalkMode(false);
+      setVoiceNotice('Voice microphone unsupported here — type your question below.');
+    } else {
+      stopRecRef.current = stopFn;
     }
-  };
+  }, [language, sendQuestion]);
+
+  const avatarMode: VoiceAvatarMode = isListening
+    ? 'listening'
+    : isThinking
+    ? 'thinking'
+    : speakingMsgId
+    ? 'speaking'
+    : 'idle';
 
   const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = chatInput;
+    unlockSpeechAndSound();
     setChatInput('');
     await sendQuestion(q);
   };
@@ -230,15 +300,15 @@ export const HelpSupportPanel: React.FC<Props> = ({
       {/* Top Banner */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-[24px] bg-gradient-to-r from-[#001d52] via-[#002970] to-[#0050b3] p-5 text-white shadow-lg flex flex-wrap items-center justify-between gap-4"
+        className="rounded-[24px] bg-gradient-to-r from-[#06231B] via-[#0F172A] to-[#0050b3] p-5 text-white shadow-lg flex flex-wrap items-center justify-between gap-4"
       >
         <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-2xl bg-[#00BAF2]/20 border border-[#00BAF2]/40 flex items-center justify-center text-[#00BAF2]">
+          <div className="h-11 w-11 rounded-2xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center text-[#10B981]">
             <LifeBuoy className="h-6 w-6" />
           </div>
           <div>
             <h3 className="text-base font-extrabold">Help Center, Tickets &amp; Gemini AI</h3>
-            <p className="text-xs text-cyan-100/85">
+            <p className="text-xs text-emerald-100/85">
               Ask our AI chatbox anything about payments or this website, or raise a support ticket
             </p>
           </div>
@@ -260,7 +330,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
               className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
             >
               {btn.label}
-              <ArrowRight className="h-3 w-3 text-[#00BAF2]" />
+              <ArrowRight className="h-3 w-3 text-[#10B981]" />
             </motion.button>
           ))}
         </div>
@@ -270,29 +340,63 @@ export const HelpSupportPanel: React.FC<Props> = ({
         {/* Left: Gemini-Style Help Chatbox */}
         <motion.div
           variants={fadeUpCardVariants}
-          className="lg:col-span-6 rounded-[24px] bg-white border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-[640px]"
+          className="lg:col-span-6 rounded-[24px] bg-white border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-[76dvh] min-h-[500px] sm:h-[600px] lg:h-[660px]"
         >
-          <div className="bg-[#F4F7FE] px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#002970] to-[#00BAF2] text-white flex items-center justify-center">
+          <div className="bg-[#F6F5F0] px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#10B981] text-white flex items-center justify-center shrink-0">
                 <Sparkles className="h-4 w-4" />
               </div>
-              <div>
-                <h4 className="text-xs font-extrabold text-[#002970]">
-                  Paytm Neev AI Assistant
+              <div className="min-w-0">
+                <h4 className="text-xs font-extrabold text-[#0F172A] truncate">
+                  KoshWealth AI Assistant
                 </h4>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-500 truncate">
                   {geminiApiKey.trim() || hasEnvKey
-                    ? 'Gemini Live Connected (.env / Key Active) • Voice + Text'
+                    ? 'Gemini Live Connected • Voice + Text'
                     : 'Smart Payment & Website Help • Voice + Text'}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
+                  if (liveTalkMode || isListening) {
+                    setLiveTalkMode(false);
+                    stopRecRef.current?.();
+                    setIsListening(false);
+                    playChatTone('mic-stop');
+                  } else {
+                    setVoiceEnabled(true);
+                    setLiveTalkMode(true);
+                    beginVoiceListen();
+                  }
+                }}
+                className={`rounded-xl px-2.5 py-1 text-[10px] font-extrabold border flex items-center gap-1 cursor-pointer transition ${
+                  liveTalkMode || isListening
+                    ? 'bg-rose-500 text-white border-rose-500'
+                    : 'bg-emerald-500 text-white border-emerald-500 hover:bg-emerald-600'
+                }`}
+              >
+                {liveTalkMode || isListening ? (
+                  <>
+                    <PhoneOff className="h-3 w-3" />
+                    End Talk
+                  </>
+                ) : (
+                  <>
+                    <PhoneCall className="h-3 w-3" />
+                    Talk Live
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  unlockSpeechAndSound();
                   if (voiceEnabled) {
                     stopSpeaking();
                     setSpeakingMsgId(null);
@@ -301,7 +405,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 }}
                 className={`rounded-xl px-2.5 py-1 text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
                   voiceEnabled
-                    ? 'bg-[#00BAF2] text-[#002970] border-cyan-300'
+                    ? 'bg-[#10B981] text-[#0F172A] border-emerald-300'
                     : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >
@@ -310,18 +414,43 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 ) : (
                   <VolumeX className="h-3 w-3" />
                 )}
-                {voiceEnabled ? 'Voice ON' : 'Muted'}
+                {voiceEnabled ? 'Sound ON' : 'Muted'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowKeyInput((v) => !v)}
-                className="rounded-xl bg-white hover:bg-cyan-50 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#002970] flex items-center gap-1 cursor-pointer"
+                className="rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
               >
-                <KeyRound className="h-3 w-3 text-[#00BAF2]" />
+                <KeyRound className="h-3 w-3 text-[#10B981]" />
                 {geminiApiKey.trim() || hasEnvKey ? 'Gemini ON' : 'Gemini Key'}
               </button>
             </div>
           </div>
+
+          {/* Animated Talking AI Voice Avatar Stage */}
+          <AiVoiceAvatar
+            mode={avatarMode}
+            language={language}
+            liveModeActive={liveTalkMode}
+            liveTranscript={liveTranscript}
+            onStopSpeaking={() => {
+              stopSpeaking();
+              setSpeakingMsgId(null);
+            }}
+          />
+
+          {voiceNotice && (
+            <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-[11px] font-semibold text-amber-800 flex items-center justify-between gap-2">
+              <span>{voiceNotice}</span>
+              <button
+                type="button"
+                onClick={() => setVoiceNotice(null)}
+                className="font-extrabold cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           <AnimatePresence>
             {showKeyInput && (
@@ -329,14 +458,14 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                className="px-4 py-2.5 bg-cyan-50/80 border-b border-cyan-200 flex gap-2"
+                className="px-4 py-2.5 bg-emerald-50/80 border-b border-emerald-200 flex gap-2"
               >
                 <input
                   type="password"
                   value={geminiApiKey}
                   onChange={(e) => onChangeGeminiKey(e.target.value)}
                   placeholder="Paste GEMINI_API_KEY (optional — local AI works without key)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
                 />
               </motion.div>
             )}
@@ -361,7 +490,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                   type="button"
                   disabled={isThinking}
                   onClick={() => void sendQuestion(q)}
-                  className="rounded-full bg-[#F4F7FE] hover:bg-cyan-50 border border-slate-200 hover:border-[#00BAF2] px-2.5 py-1 text-[10px] font-bold text-[#002970] cursor-pointer transition"
+                  className="rounded-full bg-[#F6F5F0] hover:bg-emerald-50 border border-slate-200 hover:border-[#10B981] px-2.5 py-1 text-[10px] font-bold text-[#0F172A] cursor-pointer transition"
                 >
                   {q}
                 </motion.button>
@@ -370,7 +499,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
           </div>
 
           {/* Chat Thread */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F4F7FE]/50">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F6F5F0]/50">
             <AnimatePresence initial={false}>
               {messages.map((m) => (
                 <motion.div
@@ -383,13 +512,13 @@ export const HelpSupportPanel: React.FC<Props> = ({
                   <div
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-2xs ${
                       m.role === 'user'
-                        ? 'bg-[#002970] text-white rounded-br-xs'
+                        ? 'bg-[#0F172A] text-white rounded-br-xs'
                         : 'bg-white text-slate-800 border border-slate-200 rounded-bl-xs'
                     }`}
                   >
                     {m.role === 'assistant' && (
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[9px] font-extrabold text-[#00BAF2] uppercase">
+                        <span className="text-[9px] font-extrabold text-[#10B981] uppercase">
                           {m.source === 'gemini-live' ? 'Gemini Live AI' : 'Neev AI Help'}
                         </span>
                         <button
@@ -406,7 +535,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                               });
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#F4F7FE] hover:bg-cyan-50 px-1.5 py-0.5 text-[9px] font-bold text-[#002970] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#F6F5F0] hover:bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-[#0F172A] cursor-pointer"
                         >
                           {speakingMsgId === m.id ? (
                             <>
@@ -415,7 +544,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                             </>
                           ) : (
                             <>
-                              <Volume2 className="h-2.5 w-2.5 text-[#00BAF2]" />
+                              <Volume2 className="h-2.5 w-2.5 text-[#10B981]" />
                               Voice
                             </>
                           )}
@@ -440,7 +569,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                         key={dot}
                         animate={prefersReduced ? {} : { y: [0, -3, 0] }}
                         transition={{ duration: 0.6, repeat: Infinity, delay: dot * 0.14 }}
-                        className="h-1.5 w-1.5 rounded-full bg-[#00BAF2]"
+                        className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
                       />
                     ))}
                     <span className="text-[10px] text-slate-400 ml-1">AI is answering...</span>
@@ -455,44 +584,32 @@ export const HelpSupportPanel: React.FC<Props> = ({
           {/* Chat Input */}
           <form
             onSubmit={handleChatSubmit}
-            className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
+            className="p-2.5 sm:p-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200 flex items-center gap-1.5 sm:gap-2"
           >
             <input
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask anything about payments, QR, bank, stocks, or anything..."
-              className="flex-1 rounded-xl border border-slate-200 bg-[#F4F7FE] px-3.5 py-2.5 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none"
+              placeholder="Ask anything or tap Mic to talk like a person..."
+              className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
             />
             <button
               type="button"
               onClick={() => {
                 if (isListening) {
+                  setLiveTalkMode(false);
                   stopRecRef.current?.();
                   setIsListening(false);
+                  playChatTone('mic-stop');
                   return;
                 }
-                stopSpeaking();
-                setIsListening(true);
-                const stopFn = startVoiceRecognition(language, {
-                  onTranscript: (spoken) => {
-                    setChatInput(spoken);
-                    void sendQuestion(spoken);
-                  },
-                  onEnd: () => setIsListening(false),
-                  onError: () => setIsListening(false),
-                });
-                if (!stopFn) {
-                  setIsListening(false);
-                } else {
-                  stopRecRef.current = stopFn;
-                }
+                beginVoiceListen();
               }}
-              title={isListening ? 'Stop Voice Mic' : 'Speak your question'}
-              className={`rounded-xl px-3 py-2.5 border cursor-pointer transition ${
+              title={isListening ? 'Stop Voice Mic' : 'Talk like a person'}
+              className={`rounded-xl px-3 py-2.5 border cursor-pointer transition shrink-0 ${
                 isListening
                   ? 'bg-rose-500 text-white border-rose-500 animate-pulse'
-                  : 'bg-[#F4F7FE] hover:bg-cyan-50 text-[#002970] border-slate-200'
+                  : 'bg-[#F6F5F0] hover:bg-emerald-50 text-[#0F172A] border-slate-200'
               }`}
             >
               {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -501,7 +618,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
               {...buttonMotionProps}
               type="submit"
               disabled={isThinking || !chatInput.trim()}
-              className="rounded-xl bg-[#00BAF2] hover:bg-[#00a6da] disabled:opacity-50 px-3.5 py-2.5 text-[#001d52] font-extrabold cursor-pointer"
+              className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 px-3.5 py-2.5 text-[#06231B] font-extrabold cursor-pointer"
             >
               <Send className="h-4 w-4" />
             </motion.button>
@@ -519,8 +636,8 @@ export const HelpSupportPanel: React.FC<Props> = ({
             className="rounded-[24px] bg-white border border-slate-200/90 p-5 shadow-sm space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-extrabold text-[#002970] flex items-center gap-1.5">
-                <Ticket className="h-4 w-4 text-[#00BAF2]" />
+              <h4 className="text-sm font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                <Ticket className="h-4 w-4 text-[#10B981]" />
                 Raise a Support Ticket
               </h4>
               <span className="text-[10px] font-bold text-slate-400">Saved in SQLite</span>
@@ -534,7 +651,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs font-bold text-slate-800"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-bold text-slate-800"
                 >
                   {TICKET_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -548,7 +665,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">
                   Priority
                 </label>
-                <div className="grid grid-cols-2 rounded-xl bg-[#F4F7FE] p-1 border border-slate-200/70">
+                <div className="grid grid-cols-2 rounded-xl bg-[#F6F5F0] p-1 border border-slate-200/70">
                   {(['Normal', 'Urgent'] as const).map((p) => (
                     <button
                       key={p}
@@ -558,7 +675,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                         priority === p
                           ? p === 'Urgent'
                             ? 'bg-rose-600 text-white'
-                            : 'bg-[#002970] text-white'
+                            : 'bg-[#0F172A] text-white'
                           : 'text-slate-500'
                       }`}
                     >
@@ -576,7 +693,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Unable to link HDFC bank account / Round-up question"
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
               />
             </div>
 
@@ -589,7 +706,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Explain what happened or what you want to know..."
-                className="w-full rounded-xl border border-slate-200 bg-[#F4F7FE] px-3 py-2 text-xs text-slate-900 focus:border-[#00BAF2] focus:outline-none resize-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none resize-none"
               />
             </div>
 
@@ -611,7 +728,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
               {...buttonMotionProps}
               type="submit"
               disabled={submittingTicket}
-              className="w-full rounded-xl bg-[#002970] hover:bg-[#001d52] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+              className="w-full rounded-xl bg-[#0F172A] hover:bg-[#06231B] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
             >
               {submittingTicket ? 'Submitting Ticket...' : 'Submit Support Ticket'}
             </motion.button>
@@ -620,7 +737,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
           {/* My Raised Tickets List */}
           <div className="rounded-[24px] bg-white border border-slate-200/90 p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-extrabold text-[#002970]">
+              <h4 className="text-xs font-extrabold text-[#0F172A]">
                 Your Raised Tickets ({tickets.length})
               </h4>
               <span className="text-[10px] text-slate-400 font-semibold">
@@ -637,11 +754,11 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 tickets.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-2xl bg-[#F4F7FE] border border-slate-200/80 p-3 space-y-1.5"
+                    className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3 space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="rounded-md bg-white border border-slate-200 px-1.5 py-0.5 text-[9px] font-mono font-extrabold text-[#002970]">
+                        <span className="rounded-md bg-white border border-slate-200 px-1.5 py-0.5 text-[9px] font-mono font-extrabold text-[#0F172A]">
                           {t.id}
                         </span>
                         <span
@@ -667,7 +784,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
                             t.status === 'Open' ? 'Resolved' : 'Open'
                           )
                         }
-                        className="text-[10px] font-extrabold text-[#00BAF2] hover:text-[#002970] cursor-pointer shrink-0"
+                        className="text-[10px] font-extrabold text-[#10B981] hover:text-[#0F172A] cursor-pointer shrink-0"
                       >
                         {t.status === 'Open' ? 'Mark Resolved ✓' : 'Reopen'}
                       </button>
@@ -675,7 +792,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
 
                     <p className="text-xs font-extrabold text-slate-900">{t.subject}</p>
                     <p className="text-[11px] text-slate-600">{t.description}</p>
-                    <div className="rounded-xl bg-white border border-slate-200/70 p-2 text-[10px] text-[#002970]">
+                    <div className="rounded-xl bg-white border border-slate-200/70 p-2 text-[10px] text-[#0F172A]">
                       <strong>AI Support Note:</strong> {t.aiReply}
                     </div>
                     <p className="text-[9px] text-slate-400 flex items-center gap-1">
