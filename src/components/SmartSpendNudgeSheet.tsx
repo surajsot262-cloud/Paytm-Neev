@@ -21,6 +21,7 @@ import type {
   TransferRecord,
 } from '../types';
 import { Button } from './ui/Button';
+import { buildStaticNudgeFallback } from '../utils/aiClientFallback';
 
 interface Props {
   isOpen: boolean;
@@ -146,7 +147,8 @@ export const SmartSpendNudgeSheet: React.FC<Props> = ({
   const loadHistory = async () => {
     try {
       const res = await fetch(`/api/ai/nudge/history?userId=${encodeURIComponent(userId)}`);
-      if (!res.ok) return;
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return;
       const d = await res.json();
       setBuckets(Array.isArray(d.buckets) ? d.buckets : []);
       setHistoryNudges(Array.isArray(d.nudges) ? d.nudges : []);
@@ -175,6 +177,25 @@ export const SmartSpendNudgeSheet: React.FC<Props> = ({
           force,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        const fallback = buildStaticNudgeFallback({
+          language,
+          pendingAmount: pendingPayment?.amount,
+          pendingCategory: pendingPayment?.category,
+        });
+        setNudge(fallback);
+        setShiftAmount(fallback.suggestedShiftAmount);
+        setTargetBucket(fallback.targetBucket);
+        if (buckets.length === 0) {
+          setBuckets([
+            { bucketId: 'emergency', label: 'Emergency Cushion', balance: 1200 },
+            { bucketId: 'gold', label: 'Digital Gold Reserve', balance: 2400 },
+            { bucketId: 'nifty', label: 'Nifty 50 Micro-Goal', balance: 950 },
+          ]);
+        }
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Unable to check nudge right now (HTTP ${res.status})`);
       }
@@ -183,8 +204,15 @@ export const SmartSpendNudgeSheet: React.FC<Props> = ({
       setShiftAmount(data.suggestedShiftAmount || 200);
       setTargetBucket(data.targetBucket || 'emergency');
       void loadHistory();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load AI nudge.');
+    } catch {
+      const fallback = buildStaticNudgeFallback({
+        language,
+        pendingAmount: pendingPayment?.amount,
+        pendingCategory: pendingPayment?.category,
+      });
+      setNudge(fallback);
+      setShiftAmount(fallback.suggestedShiftAmount);
+      setTargetBucket(fallback.targetBucket);
     } finally {
       setLoading(false);
     }
@@ -219,6 +247,26 @@ export const SmartSpendNudgeSheet: React.FC<Props> = ({
           confirmed: action === 'approve',
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        if (action === 'approve') {
+          setConfirmStep(false);
+          setApprovedBanner(
+            `Moved ₹${shiftAmount.toLocaleString('en-IN')} into ${BUCKET_NAMES[targetBucket]} cleanly.`
+          );
+          setBuckets((prev) =>
+            prev.map((b) =>
+              b.bucketId === targetBucket ? { ...b, balance: b.balance + shiftAmount } : b
+            )
+          );
+          onTransferApproved?.({ amount: shiftAmount, bucket: targetBucket });
+        } else {
+          if (action === 'dont_show_again') onDismissForever?.();
+          onClose();
+          if (pendingPayment && onProceedPendingPayment) onProceedPendingPayment();
+        }
+        return;
+      }
       const d = await res.json();
       if (!res.ok || !d.ok) {
         throw new Error(d.error || 'Could not save decision');

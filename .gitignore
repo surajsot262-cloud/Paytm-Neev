@@ -7,7 +7,7 @@ tsconfig.tsbuildinfo
 .env
 .env.local
 .env.*.local
-data/
+/data/
 
 # OS & logs
 .DS_Store

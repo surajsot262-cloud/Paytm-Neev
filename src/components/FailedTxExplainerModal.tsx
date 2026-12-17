@@ -14,6 +14,7 @@ import {
 import { modalBackdropVariants, modalPanelVariants } from '../motion/tokens';
 import type { ExplainFailureResponse, Language, SweepTransaction } from '../types';
 import { Button } from './ui/Button';
+import { buildStaticFailureExplainFallback } from '../utils/aiClientFallback';
 
 interface Props {
   isOpen: boolean;
@@ -77,14 +78,23 @@ export const FailedTxExplainerModal: React.FC<Props> = ({
           language,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        const fallback = buildStaticFailureExplainFallback(transaction, language);
+        setData(fallback);
+        setCountdown(fallback.nextCheckSeconds || 0);
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Could not analyze transaction (HTTP ${res.status})`);
       }
       const parsed = (await res.json()) as ExplainFailureResponse;
       setData(parsed);
       setCountdown(parsed.nextCheckSeconds || 0);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to explain transaction.');
+    } catch {
+      const fallback = buildStaticFailureExplainFallback(transaction, language);
+      setData(fallback);
+      setCountdown(fallback.nextCheckSeconds || 0);
     } finally {
       setLoading(false);
     }

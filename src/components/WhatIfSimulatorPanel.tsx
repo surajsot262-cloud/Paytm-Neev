@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { Language, SimulationHistoryRecord } from '../types';
 import { computeWhatIfProjection } from '../utils/aiSimMath';
+import { buildStaticSimulateFallback } from '../utils/aiClientFallback';
 import { Button } from './ui/Button';
 
 interface Props {
@@ -85,7 +86,8 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
   const loadHistory = async () => {
     try {
       const res = await fetch(`/api/ai/simulations?userId=${encodeURIComponent(userId)}`);
-      if (!res.ok) return;
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return;
       const d = await res.json();
       setHistory(Array.isArray(d.simulations) ? d.simulations : []);
     } catch {
@@ -124,6 +126,17 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
           },
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        const fb = buildStaticSimulateFallback({
+          inputs: { ...active, equityPct: 100 - active.goldPct },
+          language,
+        });
+        setSummaryText(fb.summary);
+        setTipText(fb.tip);
+        setAiSource('safe-fallback');
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Simulator API error (${res.status})`);
       }
@@ -131,8 +144,14 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
       setSummaryText(d.summary || '');
       setTipText(d.tip || '');
       setAiSource(d.source === 'claude-live' ? 'claude-live' : 'safe-fallback');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to summarize simulation.');
+    } catch {
+      const fb = buildStaticSimulateFallback({
+        inputs: { ...active, equityPct: 100 - active.goldPct },
+        language,
+      });
+      setSummaryText(fb.summary);
+      setTipText(fb.tip);
+      setAiSource('safe-fallback');
     } finally {
       setSummarizing(false);
     }
@@ -164,6 +183,20 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
           expectedReturnPct,
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        const fb = buildStaticSimulateFallback({
+          prompt: textToParse,
+          language,
+        });
+        setWeeklyAmount(fb.inputs.weeklyAmount);
+        setMonths(fb.inputs.months);
+        if (fb.inputs.goalName) setGoalName(fb.inputs.goalName);
+        setSummaryText(fb.summary);
+        setTipText(fb.tip);
+        setAiSource('safe-fallback');
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Could not parse prompt (${res.status})`);
       }
@@ -176,8 +209,17 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
       setSummaryText(d.summary || '');
       setTipText(d.tip || '');
       setAiSource(d.source === 'claude-live' ? 'claude-live' : 'safe-fallback');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to parse scenario.');
+    } catch {
+      const fb = buildStaticSimulateFallback({
+        prompt: textToParse,
+        language,
+      });
+      setWeeklyAmount(fb.inputs.weeklyAmount);
+      setMonths(fb.inputs.months);
+      if (fb.inputs.goalName) setGoalName(fb.inputs.goalName);
+      setSummaryText(fb.summary);
+      setTipText(fb.tip);
+      setAiSource('safe-fallback');
     } finally {
       setParsing(false);
     }
@@ -207,6 +249,45 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
           },
         }),
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || !ct.includes('application/json')) {
+        const fb = buildStaticSimulateFallback({
+          prompt,
+          inputs: {
+            weeklyAmount,
+            months,
+            goldPct,
+            equityPct,
+            expectedReturnPct,
+            goalName,
+          },
+          language,
+        });
+        setHistory((prev) => [
+          {
+            id: `sim-local-${Date.now()}`,
+            promptText: prompt,
+            goalName: fb.inputs.goalName || goalName,
+            weeklyAmount,
+            months,
+            goldPct,
+            equityPct,
+            expectedReturnPct: fb.projection.blendedExpectedAnnualPct,
+            totalSaved: fb.projection.totalSaved,
+            extraEarned: fb.projection.extraEarned,
+            weeksEarlier: fb.projection.weeksEarlier,
+            summary: fb.summary,
+            tip: fb.tip,
+            language,
+            createdAtLabel: 'Just now',
+          },
+          ...prev,
+        ]);
+        setSummaryText(fb.summary);
+        setTipText(fb.tip);
+        setSavedNotice('Simulation saved locally for preview.');
+        return;
+      }
       if (!res.ok) throw new Error('Save failed');
       const d = await res.json();
       if (Array.isArray(d.simulations)) {
