@@ -18,15 +18,13 @@ import {
 } from '../motion/MotionPrimitives';
 import {
   MOTION_DURATIONS,
-  MOTION_SPRING,
-  buttonMotionProps,
-  chipLeftVariants,
   chipStaggerContainer,
   fadeUpCardVariants,
   modalBackdropVariants,
   modalPanelVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import {
   ChatMessage,
   Language,
@@ -135,27 +133,17 @@ export const Screen3PanicShield: React.FC<Props> = ({
             </p>
             <h3 className="text-sm font-extrabold">Calm Vernacular Support</h3>
           </div>
-          <div className="flex rounded-xl bg-white/15 p-0.5 border border-white/15">
+          <div className="flex rounded-xl bg-white/10 p-1 border border-white/15 gap-1">
             {LANG_OPTIONS.map((opt) => (
-              <button
+              <Button
                 key={opt.id}
-                type="button"
+                variant={language === opt.id ? 'primary' : 'ghost'}
+                size="sm"
                 onClick={() => onChangeLanguage(opt.id)}
-                className={`relative rounded-lg px-2 py-1 text-[10px] font-bold transition cursor-pointer ${
-                  language === opt.id
-                    ? 'text-[#06231B]'
-                    : 'text-white/85 hover:text-white'
-                }`}
+                className={language === opt.id ? '' : '!text-white hover:!bg-white/15'}
               >
-                {language === opt.id && (
-                  <motion.span
-                    layoutId="screen3LangPill"
-                    transition={MOTION_SPRING}
-                    className="absolute inset-0 rounded-lg bg-[#10B981] shadow-sm"
-                  />
-                )}
-                <span className="relative z-10">{opt.label}</span>
-              </button>
+                {opt.label}
+              </Button>
             ))}
           </div>
         </div>
@@ -176,14 +164,14 @@ export const Screen3PanicShield: React.FC<Props> = ({
               {marketRegime === 'crash' ? 'Nifty Dip Active' : 'Calm Market'}
             </p>
           </div>
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onSimulateAppCheck}
-            className="shrink-0 rounded-lg bg-white/15 hover:bg-white/25 px-2 py-1.5 text-[10px] font-bold text-white border border-white/20 cursor-pointer"
+            className="shrink-0"
           >
             +1 App Check
-          </motion.button>
+          </Button>
         </div>
       </motion.div>
 
@@ -203,30 +191,31 @@ export const Screen3PanicShield: React.FC<Props> = ({
             </p>
           </div>
           {totalBalance <= 0 && (
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<RotateCcw className="w-4 h-4" />}
               onClick={onRestoreDemo}
-              className="rounded-lg bg-[#0F172A] px-2.5 py-1.5 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
             >
-              <RotateCcw className="h-3 w-3" /> Restore Demo
-            </motion.button>
+              Restore Demo
+            </Button>
           )}
         </div>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="danger"
+          size="lg"
+          fullWidth
           disabled={totalBalance <= 0}
+          leftIcon={<ShieldAlert className="w-4 h-4" />}
           onClick={async () => {
             setFeedbackMsg(null);
             await onTriggerWithdrawAll();
           }}
-          className="w-full rounded-xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 py-2.5 px-3 text-xs font-extrabold text-rose-700 flex items-center justify-center gap-1.5 cursor-pointer tabular-nums"
+          className="mt-4 tabular-nums"
         >
-          <ShieldAlert className="h-4 w-4" />
           Withdraw All Money (₹{Math.round(totalBalance).toLocaleString('en-IN')})
-        </motion.button>
+        </Button>
 
         <AnimatePresence>
           {feedbackMsg && (
@@ -265,17 +254,16 @@ export const Screen3PanicShield: React.FC<Props> = ({
           className="flex flex-wrap gap-1.5"
         >
           {QUICK_FEAR_PROMPTS[language].map((prompt) => (
-            <motion.button
+            <Button
               key={prompt}
-              variants={chipLeftVariants}
-              whileTap={{ scale: 0.97 }}
-              type="button"
+              variant="secondary"
+              size="sm"
               disabled={isThinking}
               onClick={() => onSendChat(prompt)}
-              className="rounded-full bg-emerald-50 hover:bg-cyan-100 border border-emerald-200 px-2.5 py-1 text-[10px] font-semibold text-[#0F172A] text-left transition cursor-pointer"
+              className="!whitespace-normal !h-auto !min-h-[36px] !py-1.5 text-left"
             >
               {prompt}
-            </motion.button>
+            </Button>
           ))}
         </motion.div>
 
@@ -351,14 +339,16 @@ export const Screen3PanicShield: React.FC<Props> = ({
             }
             className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:border-[#10B981] focus:outline-none"
           />
-          <motion.button
-            {...buttonMotionProps}
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            iconOnly
             disabled={isThinking || !inputText.trim()}
-            className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 px-3 py-2 text-[#06231B] font-bold cursor-pointer"
+            aria-label="Send chat message"
           >
-            <Send className="h-4 w-4" />
-          </motion.button>
+            <Send className="w-4 h-4" />
+          </Button>
         </form>
       </motion.div>
 
@@ -391,13 +381,16 @@ export const Screen3PanicShield: React.FC<Props> = ({
                     <h3 className="text-sm font-extrabold">Wait — Let’s Protect Your Gains</h3>
                   </div>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={onCloseModal}
-                  className="rounded-full p-1 text-white/75 hover:bg-white/15 cursor-pointer"
+                  aria-label="Close intervention modal"
+                  className="text-white hover:!bg-white/15"
                 >
-                  <X className="h-4 w-4" />
-                </button>
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
 
               <div className="p-4 space-y-3">
@@ -431,53 +424,56 @@ export const Screen3PanicShield: React.FC<Props> = ({
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <motion.button
-                    {...buttonMotionProps}
-                    type="button"
+                <div className="space-y-3 mt-4">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
                     onClick={onCloseModal}
-                    className="w-full rounded-xl bg-[#10B981] hover:bg-[#059669] py-2.5 px-3 text-xs font-extrabold text-[#06231B] shadow-sm cursor-pointer"
                   >
                     Keep Growing ({latestDecision.recommended_gold_pct}:
                     {latestDecision.recommended_equity_pct} Shield)
-                  </motion.button>
+                  </Button>
 
-                  {profit > 0 && (
-                    <motion.button
-                      {...buttonMotionProps}
-                      type="button"
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {profit > 0 && (
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        fullWidth
+                        onClick={() => {
+                          const withdrawn = Math.round(profit);
+                          onWithdrawProfitOnly();
+                          onCloseModal();
+                          setFeedbackMsg(
+                            `Smart move! ₹${withdrawn.toLocaleString(
+                              'en-IN'
+                            )} profit sent to UPI. Your ₹${Math.round(
+                              principal
+                            ).toLocaleString('en-IN')} principal stays growing!`
+                          );
+                        }}
+                        className="tabular-nums"
+                      >
+                        Withdraw Profit Only (₹{Math.round(profit).toLocaleString('en-IN')})
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="danger"
+                      size="md"
+                      fullWidth
                       onClick={() => {
-                        const withdrawn = Math.round(profit);
-                        onWithdrawProfitOnly();
+                        onConfirmFullWithdraw();
                         onCloseModal();
                         setFeedbackMsg(
-                          `Smart move! ₹${withdrawn.toLocaleString(
-                            'en-IN'
-                          )} profit sent to UPI. Your ₹${Math.round(
-                            principal
-                          ).toLocaleString('en-IN')} principal stays growing!`
+                          'Full balance withdrawn to bank. You can restore the demo portfolio anytime.'
                         );
                       }}
-                      className="w-full rounded-xl bg-[#10B981] hover:bg-emerald-600 py-2.5 px-3.5 text-xs font-extrabold text-white shadow-sm cursor-pointer tabular-nums"
                     >
-                      Withdraw Profit Only (₹{Math.round(profit).toLocaleString('en-IN')})
-                    </motion.button>
-                  )}
-
-                  <motion.button
-                    {...buttonMotionProps}
-                    type="button"
-                    onClick={() => {
-                      onConfirmFullWithdraw();
-                      onCloseModal();
-                      setFeedbackMsg(
-                        'Full balance withdrawn to bank. You can restore the demo portfolio anytime.'
-                      );
-                    }}
-                    className="w-full rounded-xl border border-slate-200 hover:border-rose-300 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
-                  >
-                    Withdraw All Anyway
-                  </motion.button>
+                      Withdraw All Anyway
+                    </Button>
+                  </div>
                 </div>
               </div>
             </motion.div>

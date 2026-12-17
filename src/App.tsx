@@ -15,6 +15,10 @@ import {
   HelpCircle,
   QrCode as QrCodeIcon,
   Smartphone,
+  Palette,
+  Check,
+  PauseCircle,
+  Calculator,
 } from 'lucide-react';
 import {
   computeLocalNeevDecision,
@@ -41,6 +45,9 @@ import { SideNav, SidebarScreenId } from './components/SideNav';
 import { SplitGroupPanel } from './components/SplitGroupPanel';
 import { TraderTerminal, getLiveStockPrice } from './components/TraderTerminal';
 import { TransactionDetailsView, type ReceiptData } from './components/TransactionDetailsView';
+import { SmartSpendNudgeSheet } from './components/SmartSpendNudgeSheet';
+import { FailedTxExplainerModal } from './components/FailedTxExplainerModal';
+import { WhatIfSimulatorPanel } from './components/WhatIfSimulatorPanel';
 import {
   INITIAL_DAILY_SPENDS,
   INITIAL_PORTFOLIO,
@@ -50,11 +57,21 @@ import {
   UPI_PRESETS,
 } from './data/presets';
 import { AnimatedRupee, AnimatedSplitBar } from './motion/MotionPrimitives';
-import { playPaymentProcessingSound, unlockSpeechAndSound } from './utils/voiceSpeech';
+import { Button } from './components/ui/Button';
+import {
+  playCoinGeneratedSound,
+  playPaymentProcessingSound,
+  playPaymentSuccessSound,
+  unlockSpeechAndSound,
+} from './utils/voiceSpeech';
+import {
+  UI_TEMPLATES,
+  UI_TEMPLATE_STORAGE_KEY,
+  UiTemplateId,
+  getUiTemplateMeta,
+} from './utils/uiTemplates';
 import {
   MOTION_EASINGS,
-  MOTION_SPRING,
-  buttonMotionProps,
   screenSlideVariants,
 } from './motion/tokens';
 import {
@@ -116,6 +133,10 @@ const SCREEN_HEADERS: Record<SidebarScreenId, { title: string; subtitle: string 
   dashboard: {
     title: 'Calm Wealth Vault',
     subtitle: 'Track cushioned growth & test the -4% Market Dip Volatility Shield',
+  },
+  insights: {
+    title: 'AI Insights & What-If Simulator',
+    subtitle: 'Smart pause nudges, actionable failure explainer & interactive goal projections',
   },
   copilot: {
     title: 'Panic-Shield Vernacular Co-Pilot',
@@ -245,6 +266,28 @@ export function App() {
   ]);
   const [isProfileQrOpen, setIsProfileQrOpen] = useState<boolean>(false);
   const [showIosMobile, setShowIosMobile] = useState<boolean>(false);
+  const [uiTemplate, setUiTemplate] = useState<UiTemplateId>(() => {
+    try {
+      const saved = window.localStorage.getItem(UI_TEMPLATE_STORAGE_KEY);
+      if (saved === 'editorial' || saved === 'noir' || saved === 'swiss' || saved === 'royal') {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'editorial';
+  });
+  const [showTemplatePicker, setShowTemplatePicker] = useState<boolean>(false);
+  const activeTemplateMeta = getUiTemplateMeta(uiTemplate);
+
+  const handleSelectUiTemplate = (nextId: UiTemplateId) => {
+    setUiTemplate(nextId);
+    try {
+      window.localStorage.setItem(UI_TEMPLATE_STORAGE_KEY, nextId);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [splitState, setSplitState] = useState<SplitStatePayload>({
     friends: [],
     groups: [],
@@ -411,6 +454,17 @@ export function App() {
     },
   ]);
 
+  // AI Features 1, 2, 3 State
+  const [nudgeMuted, setNudgeMuted] = useState<boolean>(false);
+  const [isNudgeSheetOpen, setIsNudgeSheetOpen] = useState<boolean>(false);
+  const [nudgePendingPay, setNudgePendingPay] = useState<{
+    amount: number;
+    merchant: string;
+    category: string;
+    proceed: () => void;
+  } | null>(null);
+  const [explainingTx, setExplainingTx] = useState<SweepTransaction | null>(null);
+
   const appendLog = useCallback(
     (trigger: string, summary: string, decision: NeevAIDecision) => {
       const entry: AiLogEntry = {
@@ -463,6 +517,7 @@ export function App() {
       setMonthlyBaseSpend(data.portfolio.monthlyBaseSpend);
       setMonthlySavedAmount(data.portfolio.monthlySavedAmount);
       setTradingCash(data.portfolio.tradingCash);
+      setNudgeMuted(Boolean(data.portfolio.nudgeMuted));
       setTelemetry(data.telemetry);
       setRecentSweeps(data.transactions || []);
       setDailySpends(data.dailySpends || []);
@@ -837,7 +892,15 @@ export function App() {
     }
 
     const openReceiptForTx = (tx: SweepTransaction) => {
-      if (!showReceipt) return;
+      if (!showReceipt) {
+        unlockSpeechAndSound();
+        playPaymentSuccessSound({
+          totalPaid: tx.billAmount + tx.sweptAmount,
+          sweptAmount: tx.sweptAmount,
+          merchant: tx.merchant,
+        });
+        return;
+      }
       unlockSpeechAndSound();
       playPaymentProcessingSound();
       const bank = bankAccounts.find((b) => b.isPrimary) ?? bankAccounts[0];
@@ -983,6 +1046,7 @@ export function App() {
 
   const handleSimulate7Days = () => {
     if (isSimulating7Days) return;
+    unlockSpeechAndSound();
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
 
@@ -1045,9 +1109,11 @@ export function App() {
         };
         setRecentSweeps((prev) => [txItem, ...prev]);
         persistTx(txItem);
+        playCoinGeneratedSound(1);
 
         if (idx === SEVEN_DAY_UPI_SWEEPS.length - 1) {
           setIsSimulating7Days(false);
+          playPaymentSuccessSound({ totalPaid: 168, sweptAmount: 168, merchant: '7-Day Sweeps' });
           void evaluateAI({
             nextTelemetry,
             nextGoldVal: runningGold,
@@ -1342,6 +1408,8 @@ export function App() {
     };
     setRecentSweeps((prev) => [tradeTx, ...prev]);
     persistTx(tradeTx);
+    unlockSpeechAndSound();
+    playPaymentSuccessSound({ totalPaid: total, sweptAmount: 0, merchant: symbol });
 
     if (dbHydrated) {
       void fetch('/api/db/trade', {
@@ -1446,8 +1514,20 @@ export function App() {
   };
 
   const primaryBank = bankAccounts.find((b) => b.isPrimary) ?? bankAccounts[0];
+  const issueTransactions = useMemo(
+    () => recentSweeps.filter((tx) => tx.status && tx.status !== 'success'),
+    [recentSweeps]
+  );
+  const weeklyOverspendRs = useMemo(() => {
+    const weeklyTotal = dailySpends.reduce((acc, s) => acc + s.amount, 0);
+    return Math.max(0, Math.round(weeklyTotal - 2600));
+  }, [dailySpends]);
 
   const inspectTransaction = (tx: SweepTransaction) => {
+    if (tx.status && tx.status !== 'success') {
+      setExplainingTx(tx);
+      return;
+    }
     const digits = activeUserPhone.replace(/\D/g, '').slice(-4) || '1223';
     setActiveReceipt({
       animate: false,
@@ -1715,14 +1795,19 @@ export function App() {
   if (!authSession) {
     return (
       <MotionConfig reducedMotion="user">
-        <LoginPage onLoginSuccess={handleLoginSuccess} pendingInviteCode={pendingInviteCode} />
+        <div className="kw-shell" data-template={uiTemplate}>
+          <LoginPage onLoginSuccess={handleLoginSuccess} pendingInviteCode={pendingInviteCode} />
+        </div>
       </MotionConfig>
     );
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100dvh] px-2.5 py-2.5 sm:px-4 md:px-6 md:py-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div
+        data-template={uiTemplate}
+        className="kw-shell min-h-[100dvh] px-2.5 py-2.5 sm:px-4 md:px-6 md:py-5 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
         <div className="mx-auto max-w-[1440px] flex flex-col lg:flex-row gap-3 sm:gap-5 items-start">
           {/* Left Side Navigation Rail (Named Side Buttons) */}
           <SideNav
@@ -1765,9 +1850,10 @@ export function App() {
                 <span className="font-bold">
                   🏆 You opened leaderboard invite <code className="font-mono">{pendingInviteCode}</code>. Join your friend&apos;s savings race?
                 </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={async () => {
                       const res = await fetch('/api/db/leaderboard/accept', {
                         method: 'POST',
@@ -1789,30 +1875,30 @@ export function App() {
                         }
                       }
                     }}
-                    className="rounded-xl bg-[#0F172A] text-white px-3 py-1 font-extrabold cursor-pointer"
                   >
                     Accept &amp; Join Leaderboard
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setPendingInviteCode(null)}
-                    className="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer"
                   >
                     Dismiss
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
             {inviteJoinNotice && (
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2 flex items-center justify-between text-xs font-bold text-emerald-800">
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2 flex items-center justify-between gap-3 text-xs font-bold text-emerald-800">
                 <span>{inviteJoinNotice}</span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setInviteJoinNotice(null)}
-                  className="text-emerald-700 hover:underline cursor-pointer"
+                  className="text-emerald-700"
                 >
                   Close
-                </button>
+                </Button>
               </div>
             )}
             <header className="rounded-[20px] sm:rounded-[24px] bg-white/95 backdrop-blur-xl border border-stone-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.08)] px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3">
@@ -1823,10 +1909,21 @@ export function App() {
                 <p className="text-[10px] sm:text-[11px] text-slate-500">{currentHeader.subtitle}</p>
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar sm:flex-wrap w-full sm:w-auto pb-0.5 sm:pb-0">
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap w-full sm:w-auto pb-0.5 sm:pb-0">
+                <Button
+                  variant={showTemplatePicker ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setShowTemplatePicker((v) => !v)}
+                  aria-pressed={showTemplatePicker}
+                  leftIcon={<Palette className="w-4 h-4" />}
+                  className="shrink-0"
+                >
+                  {activeTemplateMeta.name}
+                </Button>
+
+                <Button
+                  variant={showIosMobile ? 'primary' : 'secondary'}
+                  size="sm"
                   onClick={() => {
                     setShowIosMobile((prev) => {
                       const next = !prev;
@@ -1837,86 +1934,146 @@ export function App() {
                     });
                   }}
                   aria-pressed={showIosMobile}
-                  className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs border transition-colors ${
-                    showIosMobile
-                      ? 'bg-[#0F172A] text-[#34D399] border-emerald-500/40'
-                      : 'bg-white hover:bg-emerald-50 border-stone-200 text-[#0F172A]'
-                  }`}
+                  leftIcon={<Smartphone className="w-4 h-4" />}
+                  className="shrink-0"
                 >
-                  <Smartphone className={`h-3.5 w-3.5 ${showIosMobile ? 'text-[#10B981]' : 'text-[#059669]'}`} />
                   {showIosMobile ? 'iOS Mobile: ON' : 'Show Mobile iOS'}
-                </motion.button>
+                </Button>
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsProfileQrOpen(true)}
-                  className="shrink-0 whitespace-nowrap rounded-xl bg-white hover:bg-emerald-50 border border-stone-200 px-3 py-2 text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  leftIcon={<QrCodeIcon className="w-4 h-4" />}
+                  className="shrink-0"
                 >
-                  <QrCodeIcon className="h-3.5 w-3.5 text-[#059669]" />
                   QR &amp; Bank
-                </motion.button>
+                </Button>
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setIsHowToUseOpen(true)}
-                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#0F172A] hover:bg-[#1E293B] px-3 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  leftIcon={<HelpCircle className="w-4 h-4" />}
+                  className="shrink-0"
                 >
-                  <HelpCircle className="h-3.5 w-3.5 text-[#34D399]" />
                   How to Use
-                </motion.button>
+                </Button>
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={isSimulating7Days}
                   onClick={() => {
                     handleSelectSideScreen('upi');
                     handleSimulate7Days();
                   }}
-                  disabled={isSimulating7Days}
-                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 px-3 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  leftIcon={<Zap className="w-4 h-4" />}
+                  className="shrink-0"
                 >
-                  <Zap className="h-3.5 w-3.5" />
                   {isSimulating7Days
                     ? `Simulating (${sim7DayStep}/7)...`
                     : 'Simulate 7 Days of UPI Spends'}
-                </motion.button>
+                </Button>
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant={marketRegime === 'crash' ? 'primary' : 'danger'}
+                  size="sm"
                   onClick={handleToggleMarketCrash}
-                  className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm ${
-                    marketRegime === 'crash'
-                      ? 'bg-[#10B981] hover:bg-emerald-600 text-white'
-                      : 'bg-[#F59E0B] hover:bg-amber-400 text-[#0F172A]'
-                  }`}
+                  leftIcon={
+                    marketRegime === 'crash' ? (
+                      <RefreshCw className="w-4 h-4" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4" />
+                    )
+                  }
+                  className="shrink-0"
                 >
-                  {marketRegime === 'crash' ? (
-                    <>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Cool Down Market
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      Simulate -4% Market Dip
-                    </>
-                  )}
-                </motion.button>
+                  {marketRegime === 'crash' ? 'Cool Down Market' : 'Simulate -4% Market Dip'}
+                </Button>
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={handleResetDemo}
-                  className="shrink-0 whitespace-nowrap rounded-xl bg-[#F6F5F0] hover:bg-stone-200/70 border border-stone-200 px-3 py-2 text-xs font-bold text-[#0F172A] flex items-center gap-1.5 cursor-pointer"
+                  leftIcon={<RotateCcw className="w-4 h-4" />}
+                  className="shrink-0"
                 >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#059669]" />
                   Reset
-                </motion.button>
+                </Button>
               </div>
             </header>
+
+            {/* Studio UI Template Switcher Drawer */}
+            <AnimatePresence>
+              {showTemplatePicker && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="rounded-[22px] bg-white/95 backdrop-blur-xl border border-stone-200/85 p-3.5 shadow-sm space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Palette className="h-4 w-4 text-[#10B981]" />
+                      <p className="text-xs font-extrabold text-[#0F172A]">
+                        Select KoshWealth Studio UI Template
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowTemplatePicker(false)}
+                    >
+                      Done
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                    {UI_TEMPLATES.map((tpl) => {
+                      const selected = tpl.id === uiTemplate;
+                      return (
+                        <Button
+                          key={tpl.id}
+                          variant={selected ? 'primary' : 'secondary'}
+                          size="md"
+                          onClick={() => handleSelectUiTemplate(tpl.id)}
+                          className="!h-auto !min-h-[76px] !py-3 !px-3.5 !flex-col !items-start !justify-between !whitespace-normal text-left w-full"
+                        >
+                          <div className="flex items-center justify-between gap-2 w-full">
+                            <div className="flex items-center gap-1.5">
+                              {tpl.swatches.map((hex, i) => (
+                                <span
+                                  key={`${tpl.id}-sw-${i}`}
+                                  style={{ backgroundColor: hex }}
+                                  className="h-4 w-4 rounded-full border border-black/15 shadow-2xs"
+                                />
+                              ))}
+                            </div>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                selected
+                                  ? 'bg-[#06241C] text-[#4FD1A1]'
+                                  : 'bg-[#F6F5F0] text-slate-600 border border-stone-200'
+                              }`}
+                            >
+                              {selected && <Check className="h-2.5 w-2.5" />}
+                              {tpl.badge}
+                            </span>
+                          </div>
+                          <div className="w-full text-left mt-1">
+                            <p className="text-xs font-extrabold">{tpl.name}</p>
+                            <p className="text-[10px] opacity-80 leading-snug font-medium">
+                              {tpl.tagline}
+                            </p>
+                          </div>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Focused Content View (One Clean Screen at a Time) */}
             <AnimatePresence mode="wait">
@@ -1979,14 +2136,16 @@ export function App() {
                           {/* KoshWealth Header Bar */}
                           <div className="bg-white/95 backdrop-blur-md text-[#0F172A] px-4 py-3 flex items-center justify-between border-b border-stone-200/80">
                             <div className="flex items-center gap-2">
-                              <button
-                                type="button"
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                iconOnly
                                 onClick={() => setIsProfileQrOpen(true)}
                                 title="My QR & Bank Accounts"
-                                className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#064E3B] text-[#34D399] text-[11px] font-black flex items-center justify-center cursor-pointer shadow-xs"
+                                className="!min-h-[36px] !min-w-[36px] !h-9 !w-9 font-black text-xs"
                               >
                                 {activeUserName.slice(0, 1).toUpperCase()}
-                              </button>
+                              </Button>
                               <div className="leading-none">
                                 <span className="text-sm font-black tracking-tight text-[#0F172A]">
                                   Kosh<span className="text-[#059669]">Wealth</span>
@@ -2045,6 +2204,11 @@ export function App() {
                                     onOpenSplitGroups={() => handleSelectSideScreen('split')}
                                     splitOnPayEnabled={splitOnPayEnabled}
                                     onToggleSplitOnPay={() => setSplitOnPayEnabled((v) => !v)}
+                                    nudgeMuted={nudgeMuted}
+                                    onTriggerPauseNudge={(opts) => {
+                                      setNudgePendingPay(opts);
+                                      setIsNudgeSheetOpen(true);
+                                    }}
                                   />
                                 </motion.div>
                               )}
@@ -2074,6 +2238,20 @@ export function App() {
                                     level={level}
                                     onToggleMarketCrash={handleToggleMarketCrash}
                                     onOpenPanicShield={() => switchPhoneTab('copilot')}
+                                    weeklyOverspendRs={weeklyOverspendRs}
+                                    issueTxCount={issueTransactions.length}
+                                    onOpenNudgeCheck={() => {
+                                      setNudgePendingPay(null);
+                                      setIsNudgeSheetOpen(true);
+                                    }}
+                                    onOpenFailureExplainer={() => {
+                                      if (issueTransactions.length > 0) {
+                                        setExplainingTx(issueTransactions[0]);
+                                      } else {
+                                        handleSelectSideScreen('history');
+                                      }
+                                    }}
+                                    onOpenWhatIfSimulator={() => handleSelectSideScreen('insights')}
                                   />
                                 </motion.div>
                               )}
@@ -2201,38 +2379,30 @@ export function App() {
                             />
                           )}
 
-                          {/* Floating Obsidian Capsule Dock (distinct from Paytm tab grid) */}
-                          <div className="px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:pb-3 pt-1.5 bg-gradient-to-t from-[#F6F5F0] via-[#F6F5F0]/90 to-transparent relative z-20">
-                            <nav className="bg-[#0F172A] border border-emerald-500/20 rounded-2xl p-1.5 grid grid-cols-4 gap-1 shadow-lg">
+                          {/* Floating Template-Adaptive Capsule Dock */}
+                          <div className="px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] md:pb-3 pt-1.5 bg-gradient-to-t from-[#F6F5F0] via-[#F6F5F0]/80 to-transparent relative z-20">
+                            <nav
+                              className={`${activeTemplateMeta.dockBg} border border-emerald-500/20 rounded-2xl p-1.5 grid grid-cols-4 gap-1.5 shadow-lg`}
+                            >
                               {navTabs.map((tab) => {
                                 const active = activeTab === tab.id;
                                 return (
-                                  <button
+                                  <Button
                                     key={tab.id}
-                                    type="button"
+                                    variant={active ? 'primary' : 'ghost'}
+                                    size="md"
                                     onClick={() => switchPhoneTab(tab.id)}
-                                    className={`relative rounded-xl py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                                    className={`!min-h-[48px] !h-12 !px-1 !py-1.5 !flex-col !gap-1 !text-[10px] ${
                                       active
-                                        ? 'text-[#06231B] font-extrabold'
-                                        : 'text-slate-400 hover:text-emerald-200 font-medium'
+                                        ? ''
+                                        : '!text-slate-300 hover:!bg-white/10 hover:!text-emerald-200'
                                     }`}
                                   >
-                                    {active && (
-                                      <motion.span
-                                        layoutId="phoneNavPill"
-                                        transition={MOTION_SPRING}
-                                        className="absolute inset-0 rounded-xl bg-[#10B981]"
-                                      />
-                                    )}
-                                    <span
-                                      className={`relative z-10 ${active ? 'text-[#06231B]' : ''}`}
-                                    >
+                                    <span className="inline-flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
                                       {tab.icon}
                                     </span>
-                                    <span className="relative z-10 text-[10px] leading-none">
-                                      {tab.label}
-                                    </span>
-                                  </button>
+                                    <span className="leading-none">{tab.label}</span>
+                                  </Button>
                                 );
                               })}
                             </nav>
@@ -2247,15 +2417,25 @@ export function App() {
                     </motion.div>
                   </div>
 
-                  {/* Clean Companion Summary Card beside the Wallet Terminal */}
+                  {/* Clean Bento Wealth Companion beside the Wallet Terminal */}
                   <div className="xl:col-span-6 space-y-4">
-                    {/* Smart Vault Summary Card */}
-                    <div className="rounded-[24px] bg-gradient-to-br from-[#0F172A] via-[#132A23] to-[#064E3B] p-5 text-white shadow-[0_20px_50px_-15px_rgba(6,78,59,0.4)] space-y-4">
-                      <div className="flex items-start justify-between">
+                    {/* Smart Vault Signature Card */}
+                    <div
+                      className={`rounded-[26px] bg-gradient-to-br ${activeTemplateMeta.heroGradient} p-5 text-white shadow-[0_20px_50px_-15px_rgba(6,78,59,0.4)] space-y-4 relative overflow-hidden`}
+                    >
+                      <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#10B981]/20 blur-2xl pointer-events-none" />
+                      <div className="absolute -left-12 -bottom-12 h-36 w-36 rounded-full bg-amber-400/15 blur-2xl pointer-events-none" />
+
+                      <div className="flex items-start justify-between relative z-10">
                         <div>
-                          <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                            KoshWealth Smart Vault
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                              KoshWealth Smart Vault
+                            </span>
+                            <span className="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                              {activeTemplateMeta.name}
+                            </span>
+                          </div>
                           <h3 className="text-3xl font-extrabold mt-2 tabular-nums">
                             <AnimatedRupee value={totalBalance} />
                           </h3>
@@ -2274,7 +2454,7 @@ export function App() {
                         </span>
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 relative z-10">
                         <div className="flex justify-between text-xs font-semibold text-emerald-100 tabular-nums">
                           <span>
                             🪙 Gold/Liquid: <AnimatedRupee value={goldValue} /> (
@@ -2292,69 +2472,184 @@ export function App() {
                         />
                       </div>
 
-                      <div className="rounded-2xl bg-white/10 border border-white/15 p-3 text-xs text-emerald-100 leading-relaxed">
+                      {/* 4-Tile Bento Wealth Snapshot */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 relative z-10">
+                        <div className="rounded-2xl bg-white/10 border border-white/10 p-2.5">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-200/80">
+                            Principal
+                          </p>
+                          <p className="text-xs font-extrabold text-white mt-0.5 tabular-nums">
+                            <AnimatedRupee value={principal} />
+                          </p>
+                        </div>
+                        <div className="rounded-2xl bg-white/10 border border-white/10 p-2.5">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-200/80">
+                            Net Profit
+                          </p>
+                          <p className="text-xs font-extrabold text-emerald-300 mt-0.5 tabular-nums">
+                            +<AnimatedRupee value={profit} />
+                          </p>
+                        </div>
+                        <div className="rounded-2xl bg-white/10 border border-white/10 p-2.5">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-200/80">
+                            90d Trust
+                          </p>
+                          <p className="text-xs font-extrabold text-amber-300 mt-0.5 tabular-nums">
+                            {telemetry.trustDays} Days
+                          </p>
+                        </div>
+                        <div className="rounded-2xl bg-white/10 border border-white/10 p-2.5">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-200/80">
+                            Calm Meter
+                          </p>
+                          <p className="text-xs font-extrabold text-white mt-0.5 tabular-nums">
+                            Level {level}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl bg-white/10 border border-white/15 p-3 text-xs text-emerald-100 leading-relaxed relative z-10">
                         <strong className="text-white">AI Co-Pilot Note:</strong>{' '}
                         {latestDecision.nudge_message}
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
-                        <motion.button
-                          {...buttonMotionProps}
-                          type="button"
+                      <div className="space-y-3 mt-4 relative z-10">
+                        <div className="grid grid-cols-2 gap-3">
+                          <Button
+                            variant="secondary"
+                            size="md"
+                            onClick={() => handleSelectSideScreen('spends')}
+                          >
+                            Open Daily Spends →
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="md"
+                            onClick={() => handleSelectSideScreen('telemetry')}
+                          >
+                            View AI JSON →
+                          </Button>
+                        </div>
+                        <Button
+                          variant="primary"
+                          size="lg"
+                          fullWidth
+                          leftIcon={<MessageCircleHeart className="w-4 h-4" />}
                           onClick={() => {
                             setIsSahayakOpen(true);
                             setHasUnreadNudge(false);
                           }}
-                          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3.5 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer"
                         >
-                          <MessageCircleHeart className="h-4 w-4" />
                           Ask Neev Sahayak
-                        </motion.button>
-                        <motion.button
-                          {...buttonMotionProps}
-                          type="button"
-                          onClick={() => handleSelectSideScreen('spends')}
-                          className="rounded-xl bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Quick UI Theme Swatch Bar */}
+                    <div className="rounded-[22px] bg-white/95 border border-stone-200/85 px-4 py-3 space-y-2.5 shadow-xs">
+                      <div className="flex items-center gap-2">
+                        <Palette className="h-4 w-4 text-[#10B981]" />
+                        <span className="text-xs font-extrabold text-[#0F172A]">UI Style</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {UI_TEMPLATES.map((tpl) => {
+                          const active = tpl.id === uiTemplate;
+                          return (
+                            <Button
+                              key={`quick-tpl-${tpl.id}`}
+                              variant={active ? 'primary' : 'secondary'}
+                              size="sm"
+                              onClick={() => handleSelectUiTemplate(tpl.id)}
+                            >
+                              <span
+                                style={{ backgroundColor: tpl.swatches[1] }}
+                                className="h-2.5 w-2.5 rounded-full border border-black/10"
+                              />
+                              {tpl.name}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* AI Insights Hub Card (Features 1, 2, 3) */}
+                    <div className="rounded-[24px] bg-white border border-emerald-200/90 p-5 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4 text-[#10B981]" />
+                          AI Insights
+                        </h4>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          Educational guidance, not financial advice
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          leftIcon={<PauseCircle className="w-4 h-4 text-[#10B981]" />}
+                          onClick={() => {
+                            setNudgePendingPay(null);
+                            setIsNudgeSheetOpen(true);
+                          }}
                         >
-                          Open Daily Spends →
-                        </motion.button>
-                        <motion.button
-                          {...buttonMotionProps}
-                          type="button"
-                          onClick={() => handleSelectSideScreen('telemetry')}
-                          className="rounded-xl bg-white/15 hover:bg-white/25 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                          Pause Spend Check
+                        </Button>
+
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          leftIcon={<ShieldAlert className="w-4 h-4 text-amber-600" />}
+                          onClick={() => {
+                            if (issueTransactions.length > 0) {
+                              setExplainingTx(issueTransactions[0]);
+                            } else {
+                              handleSelectSideScreen('history');
+                            }
+                          }}
                         >
-                          View AI JSON →
-                        </motion.button>
+                          Explain Stuck ({issueTransactions.length})
+                        </Button>
+
+                        <Button
+                          variant="primary"
+                          size="md"
+                          leftIcon={<Calculator className="w-4 h-4" />}
+                          onClick={() => handleSelectSideScreen('insights')}
+                        >
+                          What-If Simulator
+                        </Button>
                       </div>
                     </div>
 
                     {/* Quick 1-Tap Merchants */}
                     <div className="rounded-[24px] bg-white border border-stone-200/85 p-5 shadow-sm space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h4 className="text-xs font-extrabold text-[#0F172A]">
                           Quick Send &amp; Auto-Sweep (Range ₹{roundUpRange})
                         </h4>
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleSelectSideScreen('history')}
-                          className="text-[11px] font-bold text-[#059669] hover:text-[#0F172A] cursor-pointer"
+                          className="text-[#059669]"
                         >
                           Full History ({recentSweeps.length}) →
-                        </button>
+                        </Button>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {UPI_PRESETS.map((preset) => {
                           const dynamicRoundUp = computeRoundUpForRange(
                             preset.billAmount,
                             roundUpRange
                           );
                           return (
-                            <motion.button
-                              {...buttonMotionProps}
+                            <Button
                               key={preset.id}
-                              type="button"
+                              variant="secondary"
+                              size="md"
                               onClick={() =>
                                 handleExecutePayment({
                                   merchant: preset.merchant,
@@ -2363,21 +2658,123 @@ export function App() {
                                   enableRoundUp: true,
                                 })
                               }
-                              className="flex flex-col items-center p-2.5 rounded-2xl bg-[#F6F5F0] hover:bg-emerald-50 border border-stone-200/60 hover:border-[#10B981]/50 cursor-pointer"
+                              className="!h-auto !min-h-[68px] !py-2.5 !px-2 !flex-col !gap-1 !bg-[#F6F5F0]"
                             >
-                              <span className="text-lg">{preset.emoji}</span>
-                              <span className="text-[10px] font-bold text-slate-800 mt-1 truncate w-full text-center">
+                              <span className="text-lg leading-none">{preset.emoji}</span>
+                              <span className="text-[11px] font-bold text-slate-800 truncate w-full text-center">
                                 {preset.merchant.split(',')[0].split(' ')[0]}
                               </span>
                               <span className="text-[10px] font-extrabold text-[#059669] tabular-nums">
                                 +₹{dynamicRoundUp}
                               </span>
-                            </motion.button>
+                            </Button>
                           );
                         })}
                       </div>
                     </div>
                   </div>
+                </motion.main>
+              ) : activeScreen === 'insights' ? (
+                <motion.main
+                  key="stage-insights"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                  className="space-y-4"
+                >
+                  {/* Feature 1 & 2 Quick Strip */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-[22px] bg-white border border-stone-200 p-4 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                          <PauseCircle className="h-4 w-4 text-[#10B981]" />
+                          1. Smart Pause-Before-Spend Nudge
+                        </h4>
+                        {nudgeMuted && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              await fetch('/api/ai/nudge/unmute', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ userId: activeUserId }),
+                              });
+                              setNudgeMuted(false);
+                            }}
+                            className="!text-[#059669]"
+                          >
+                            Re-enable nudges
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Compares this week&apos;s category outflow with your 4-week average and offers an
+                        optional micro-goal transfer without blocking payments.
+                      </p>
+                      <Button
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        leftIcon={<PauseCircle className="w-4 h-4" />}
+                        onClick={() => {
+                          setNudgePendingPay(null);
+                          setIsNudgeSheetOpen(true);
+                        }}
+                      >
+                        Run Weekly Spend Pause Check
+                      </Button>
+                    </div>
+
+                    <div className="rounded-[22px] bg-white border border-stone-200 p-4 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                          <ShieldAlert className="h-4 w-4 text-amber-600" />
+                          2. Actionable Stuck / Failed Explainer ({issueTransactions.length})
+                        </h4>
+                      </div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {issueTransactions.length === 0 ? (
+                          <p className="text-xs text-slate-500">
+                            All recent transactions settled cleanly.
+                          </p>
+                        ) : (
+                          issueTransactions.slice(0, 4).map((tx) => (
+                            <div
+                              key={tx.id}
+                              className="rounded-xl bg-[#F6F5F0] border border-stone-200 px-3 py-2 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-[#0F172A] truncate">
+                                  {tx.merchant} • ₹{tx.billAmount}
+                                </p>
+                                <p className="text-[10px] text-slate-500">
+                                  {(tx.status || 'failed').replace(/_/g, ' ')} •{' '}
+                                  {(tx.reasonCode || 'timeout').replace(/_/g, ' ')}
+                                </p>
+                              </div>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setExplainingTx(tx)}
+                                className="shrink-0"
+                              >
+                                Explain this
+                              </Button>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Feature 3: Interactive Recharts What-If Simulator */}
+                  <WhatIfSimulatorPanel
+                    userId={activeUserId}
+                    language={language}
+                    defaultGoldPct={activeSplit.goldPct}
+                  />
                 </motion.main>
               ) : activeScreen === 'spends' ? (
                 <motion.main
@@ -2495,6 +2892,7 @@ export function App() {
                       }
                     }}
                     onSettleIncoming={async (requestId) => {
+                      unlockSpeechAndSound();
                       const res = await fetch('/api/db/splits/settle', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -2502,6 +2900,7 @@ export function App() {
                       });
                       if (res.ok) {
                         const d = await res.json();
+                        playPaymentSuccessSound({ sweptAmount: 1 });
                         setSplitState({
                           friends: d.friends,
                           groups: d.groups,
@@ -2614,6 +3013,7 @@ export function App() {
                     inline
                     transactions={recentSweeps}
                     onSelectTransaction={inspectTransaction}
+                    onExplainFailure={(tx) => setExplainingTx(tx)}
                   />
                 </motion.main>
               ) : activeScreen === 'database' && activeUserRole === 'owner' ? (
@@ -2722,6 +3122,78 @@ export function App() {
           onAddBankAccount={handleAddBankAccount}
           onSetPrimaryBank={handleSetPrimaryBank}
           onRemoveBank={handleRemoveBank}
+        />
+
+        <SmartSpendNudgeSheet
+          isOpen={isNudgeSheetOpen}
+          onClose={() => {
+            setIsNudgeSheetOpen(false);
+            setNudgePendingPay(null);
+          }}
+          userId={activeUserId}
+          language={language}
+          pendingPayment={
+            nudgePendingPay
+              ? {
+                  amount: nudgePendingPay.amount,
+                  merchant: nudgePendingPay.merchant,
+                  category: nudgePendingPay.category,
+                }
+              : null
+          }
+          onProceedPendingPayment={() => {
+            const fn = nudgePendingPay?.proceed;
+            setNudgePendingPay(null);
+            fn?.();
+          }}
+          onTransferApproved={({ amount, state }) => {
+            unlockSpeechAndSound();
+            playPaymentSuccessSound({ totalPaid: amount, sweptAmount: amount });
+            const st = state as {
+              portfolio?: {
+                principal: number;
+                goldValue: number;
+                equityValue: number;
+                monthlySavedAmount: number;
+                nudgeMuted?: boolean;
+              };
+            } | null;
+            if (st?.portfolio) {
+              setPrincipal(st.portfolio.principal);
+              setGoldValue(st.portfolio.goldValue);
+              setEquityValue(st.portfolio.equityValue);
+              setMonthlySavedAmount(st.portfolio.monthlySavedAmount);
+              if (typeof st.portfolio.nudgeMuted === 'boolean') {
+                setNudgeMuted(st.portfolio.nudgeMuted);
+              }
+            }
+          }}
+          onDismissForever={() => setNudgeMuted(true)}
+        />
+
+        <FailedTxExplainerModal
+          isOpen={Boolean(explainingTx)}
+          onClose={() => setExplainingTx(null)}
+          transaction={explainingTx}
+          language={language}
+          onShareWithSupport={async (summaryText, tx) => {
+            await handleCreateTicket({
+              category: 'Failed / Pending UPI Payment',
+              subject: `${tx.merchant} (₹${tx.billAmount}) - ${tx.status || 'failed'}`,
+              description: summaryText,
+              priority: tx.debited ? 'Urgent' : 'Normal',
+            });
+          }}
+          onSafeRetry={(tx) => {
+            setExplainingTx(null);
+            handleSelectSideScreen('upi');
+            handleExecutePayment({
+              merchant: tx.merchant,
+              billAmount: tx.billAmount,
+              roundUpAmount: computeRoundUpForRange(tx.billAmount, roundUpRange),
+              enableRoundUp: true,
+            });
+          }}
         />
       </div>
     </MotionConfig>

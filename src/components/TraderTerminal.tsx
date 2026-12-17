@@ -14,11 +14,10 @@ import {
 import { AnimatedRupee } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
-  MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import {
   MarketRegime,
   StockHolding,
@@ -222,28 +221,29 @@ export const TraderTerminal: React.FC<Props> = ({
                 <p className="text-lg font-extrabold text-[#10B981]">
                   <AnimatedRupee value={tradingCash} />
                 </p>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => onTopUpMargin(10000)}
-                  className="rounded-lg bg-white/15 hover:bg-white/25 px-2 py-0.5 text-[10px] font-bold text-emerald-100 flex items-center gap-1 cursor-pointer"
+                  leftIcon={<PlusCircle className="h-4 w-4" />}
+                  className="!bg-white/15 hover:!bg-white/25 !text-emerald-100"
                 >
-                  <PlusCircle className="h-3 w-3" />
                   +₹10k
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         </div>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="secondary"
+          size="md"
           onClick={onSwitchToInvestor}
-          className="rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-xs font-extrabold text-white flex items-center gap-2 cursor-pointer"
+          leftIcon={<ArrowRightLeft className="h-4 w-4 text-[#10B981]" />}
+          className="!bg-white/10 hover:!bg-white/20 !border-white/20 !text-white shrink-0"
         >
-          <ArrowRightLeft className="h-4 w-4 text-[#10B981]" />
           Switch to Calm Investor Mode
-        </motion.button>
+        </Button>
       </motion.div>
 
       {/* Main 3-Column Trading Grid */}
@@ -271,21 +271,20 @@ export const TraderTerminal: React.FC<Props> = ({
               const pulsing = pulseSymbol === stock.symbol && !prefersReduced;
 
               return (
-                <motion.button
+                <Button
                   key={stock.symbol}
-                  type="button"
-                  animate={{ scale: active ? 1.02 : 1 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={MOTION_SPRING}
+                  variant="secondary"
+                  size="md"
+                  fullWidth
                   onClick={() => {
                     setSelectedSymbol(stock.symbol);
                     setPulseSymbol(stock.symbol);
                     window.setTimeout(() => setPulseSymbol(null), 500);
                   }}
-                  className={`relative w-full rounded-2xl p-2.5 flex items-center justify-between text-left border transition-colors cursor-pointer ${
+                  className={`relative !justify-between !text-left !h-auto !py-2.5 ${
                     active
-                      ? 'bg-emerald-50 border-[#10B981] shadow-2xs'
-                      : 'bg-[#F6F5F0] border-transparent hover:border-slate-200'
+                      ? '!bg-emerald-50 !border-[#10B981] shadow-2xs'
+                      : '!bg-[#F6F5F0] hover:!border-slate-300'
                   }`}
                 >
                   {pulsing && (
@@ -293,7 +292,7 @@ export const TraderTerminal: React.FC<Props> = ({
                       initial={{ opacity: 0.8, scale: 0.96 }}
                       animate={{ opacity: 0, scale: 1.08 }}
                       transition={{ duration: 0.45, ease: MOTION_EASINGS.entrance }}
-                      className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#10B981]"
+                      className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-[#10B981]"
                     />
                   )}
                   <div>
@@ -318,7 +317,7 @@ export const TraderTerminal: React.FC<Props> = ({
                       {chg.toFixed(2)}%
                     </p>
                   </div>
-                </motion.button>
+                </Button>
               );
             })}
           </div>
@@ -391,21 +390,23 @@ export const TraderTerminal: React.FC<Props> = ({
                   const live = stock ? getLiveStockPrice(stock, marketRegime) : h.avgPrice;
                   const pnl = (live - h.avgPrice) * h.qty;
                   return (
-                    <button
+                    <Button
                       key={h.symbol}
-                      type="button"
+                      variant="secondary"
+                      size="md"
+                      fullWidth
                       onClick={() => setSelectedSymbol(h.symbol)}
-                      className="w-full flex items-center justify-between rounded-xl bg-[#F6F5F0] hover:bg-emerald-50 px-3 py-2 text-xs tabular-nums text-left cursor-pointer transition"
+                      className="!justify-between !text-left !h-auto !py-2 !bg-[#F6F5F0] hover:!bg-emerald-50 tabular-nums"
                     >
                       <div>
-                        <p className="font-extrabold text-slate-900">
+                        <p className="text-xs font-extrabold text-slate-900">
                           {h.symbol}{' '}
                           <span className="text-slate-500 font-semibold">× {h.qty}</span>
                         </p>
                         <p className="text-[10px] text-slate-500">Avg ₹{h.avgPrice.toFixed(2)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-extrabold text-[#0F172A]">
+                        <p className="text-xs font-extrabold text-[#0F172A]">
                           ₹{Math.round(live * h.qty).toLocaleString('en-IN')}
                         </p>
                         <p
@@ -416,7 +417,7 @@ export const TraderTerminal: React.FC<Props> = ({
                           {pnl >= 0 ? '+' : ''}₹{Math.round(pnl)} P&amp;L
                         </p>
                       </div>
-                    </button>
+                    </Button>
                   );
                 })
               )}
@@ -430,30 +431,20 @@ export const TraderTerminal: React.FC<Props> = ({
           className="lg:col-span-3 rounded-[24px] bg-white border border-slate-200/90 p-4 shadow-sm flex flex-col justify-between space-y-3"
         >
           <form onSubmit={handleSubmitOrder} className="space-y-3">
-            <div className="grid grid-cols-2 rounded-xl bg-[#F6F5F0] p-1">
+            <div className="grid grid-cols-2 gap-2">
               {(['BUY', 'SELL'] as const).map((s) => (
-                <button
+                <Button
                   key={s}
-                  type="button"
+                  variant={side === s ? (s === 'BUY' ? 'primary' : 'danger') : 'secondary'}
+                  size="sm"
+                  fullWidth
                   onClick={() => {
                     setSide(s);
                     setOrderStatus(null);
                   }}
-                  className={`relative rounded-lg py-1.5 text-xs font-extrabold cursor-pointer transition ${
-                    side === s ? 'text-white' : 'text-slate-500'
-                  }`}
                 >
-                  {side === s && (
-                    <motion.span
-                      layoutId="traderSidePill"
-                      transition={MOTION_SPRING}
-                      className={`absolute inset-0 rounded-lg shadow-xs ${
-                        s === 'BUY' ? 'bg-[#10B981]' : 'bg-rose-600'
-                      }`}
-                    />
-                  )}
-                  <span className="relative z-10">{s}</span>
-                </button>
+                  {s}
+                </Button>
               ))}
             </div>
 
@@ -494,34 +485,36 @@ export const TraderTerminal: React.FC<Props> = ({
             </div>
 
             {/* Quick Qty Pills */}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {[1, 5, 10].map((q) => (
-                <button
+                <Button
                   key={q}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setQtyInput(String(q))}
-                  className="rounded-lg bg-[#F6F5F0] hover:bg-emerald-50 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] cursor-pointer"
                 >
                   {q}x
-                </button>
+                </Button>
               ))}
               {side === 'BUY' && maxAffordableQty > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setQtyInput(String(maxAffordableQty))}
-                  className="rounded-lg bg-emerald-50 hover:bg-cyan-100 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-[#0F172A] cursor-pointer tabular-nums"
+                  className="!bg-emerald-50 !border-emerald-200 tabular-nums"
                 >
                   Max ({maxAffordableQty})
-                </button>
+                </Button>
               )}
               {side === 'SELL' && ownedQty > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => setQtyInput(String(ownedQty))}
-                  className="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 cursor-pointer tabular-nums"
+                  className="tabular-nums"
                 >
                   Sell All ({ownedQty})
-                </button>
+                </Button>
               )}
             </div>
 
@@ -549,17 +542,15 @@ export const TraderTerminal: React.FC<Props> = ({
               </span>
             </div>
 
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               type="submit"
-              className={`w-full rounded-xl py-2.5 text-xs font-extrabold text-white shadow-md cursor-pointer ${
-                side === 'BUY'
-                  ? 'bg-[#10B981] hover:bg-emerald-600'
-                  : 'bg-rose-600 hover:bg-rose-700'
-              }`}
+              variant={side === 'BUY' ? 'primary' : 'danger'}
+              size="md"
+              fullWidth
+              className="mt-4"
             >
               Place {side} Order ({activeStock.symbol})
-            </motion.button>
+            </Button>
           </form>
 
           {orderStatus && (

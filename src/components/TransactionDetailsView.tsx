@@ -16,7 +16,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
-import { MOTION_EASINGS, MOTION_SPRING, buttonMotionProps } from '../motion/tokens';
+import { MOTION_EASINGS, MOTION_SPRING } from '../motion/tokens';
+import { Button } from './ui/Button';
 import type { SplitFriend, SplitGroup } from '../types';
 import { playPaymentSuccessSound, unlockSpeechAndSound } from '../utils/voiceSpeech';
 
@@ -281,19 +282,28 @@ export const TransactionDetailsView: React.FC<Props> = ({
             className="flex-1 flex flex-col overflow-hidden"
           >
             {/* Top Bar (← Settlement Receipt | Sound | Share | Help) */}
-            <div className="px-4 py-3 flex items-center justify-between bg-[#F6F5F0]">
-              <button
-                type="button"
+            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-[#F6F5F0]">
+              <Button
+                variant="ghost"
+                size="sm"
+                leftIcon={<ArrowLeft className="w-4 h-4" />}
                 onClick={onBack}
-                className="flex items-center gap-2 text-[#0F172A] cursor-pointer"
+                className="font-extrabold"
               >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="text-sm font-extrabold">Settlement Slip</span>
-              </button>
+                Settlement Slip
+              </Button>
 
-              <div className="flex items-center gap-2.5 text-xs font-bold text-[#0F172A]">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant={soundEnabled ? 'primary' : 'secondary'}
+                  size="sm"
+                  leftIcon={
+                    soundEnabled ? (
+                      <Volume2 className="w-4 h-4" />
+                    ) : (
+                      <VolumeX className="w-4 h-4" />
+                    )
+                  }
                   onClick={() => {
                     unlockSpeechAndSound();
                     if (soundEnabled) {
@@ -319,29 +329,15 @@ export const TransactionDetailsView: React.FC<Props> = ({
                     }
                   }}
                   title={soundEnabled ? 'Mute payment coin sound' : 'Play payment coin sound'}
-                  className="inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-2 py-0.5 text-[10px] font-extrabold text-[#0F172A] hover:border-[#10B981] cursor-pointer"
                 >
-                  {soundEnabled ? (
-                    <Volume2 className="h-3 w-3 text-[#059669]" />
-                  ) : (
-                    <VolumeX className="h-3 w-3 text-slate-400" />
-                  )}
-                  <span>{soundEnabled ? 'Sound' : 'Muted'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="hover:text-[#059669] cursor-pointer"
-                >
+                  {soundEnabled ? 'Sound' : 'Muted'}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handleShare}>
                   {sharedFlash ? 'Copied ✓' : 'Share'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenHelp}
-                  className="hover:text-[#059669] cursor-pointer"
-                >
+                </Button>
+                <Button variant="ghost" size="sm" onClick={onOpenHelp}>
                   Help
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -386,23 +382,23 @@ export const TransactionDetailsView: React.FC<Props> = ({
                         <span>🏦</span> {category}
                       </span>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setEditingCat((v) => !v)}
-                      className="text-xs font-bold text-[#34D399] hover:text-white cursor-pointer"
+                      className="text-[#34D399] hover:!bg-white/10"
                     >
                       {editingCat ? 'Done' : 'Edit'}
-                    </button>
+                    </Button>
                   </div>
 
-                  <motion.button
-                    {...buttonMotionProps}
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() => setShowSplitBox((v) => !v)}
-                    className="rounded-full bg-[#10B981] hover:bg-[#059669] px-3.5 py-1 text-xs font-extrabold text-[#06231B] cursor-pointer"
                   >
                     Split this Payment
-                  </motion.button>
+                  </Button>
                 </div>
 
                 <AnimatePresence>
@@ -426,19 +422,20 @@ export const TransactionDetailsView: React.FC<Props> = ({
 
                       {onSplitPayment && (
                         <div className="pt-2 border-t border-stone-200 space-y-2">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="font-extrabold flex items-center gap-1">
-                              <Users className="h-3.5 w-3.5 text-[#059669]" />
+                              <Users className="h-4 w-4 text-[#059669]" />
                               Split &amp; Send to Friends&apos; App
                             </span>
                             {onOpenSplitGroups && (
-                              <button
-                                type="button"
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={onOpenSplitGroups}
-                                className="text-[10px] font-extrabold text-[#059669] hover:underline cursor-pointer"
+                                className="text-[#059669]"
                               >
                                 Add Friend / Group
-                              </button>
+                              </Button>
                             )}
                           </div>
 
@@ -460,9 +457,12 @@ export const TransactionDetailsView: React.FC<Props> = ({
                                   </option>
                                 ))}
                               </select>
-                              <button
-                                type="button"
-                                disabled={isSendingSplit}
+                              <Button
+                                variant="primary"
+                                size="md"
+                                fullWidth
+                                loading={isSendingSplit}
+                                leftIcon={<Send className="w-4 h-4" />}
                                 onClick={async () => {
                                   setIsSendingSplit(true);
                                   const gid = selectedSplitGroupId || splitGroups[0].id;
@@ -479,18 +479,18 @@ export const TransactionDetailsView: React.FC<Props> = ({
                                   );
                                   setIsSendingSplit(false);
                                 }}
-                                className="w-full rounded-xl bg-[#0F172A] text-white py-1.5 px-3 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                               >
-                                <Send className="h-3 w-3 text-[#34D399]" />
                                 {isSendingSplit
                                   ? 'Sending to Friends...'
                                   : 'Send Split to Friends’ App'}
-                              </button>
+                              </Button>
                             </>
                           ) : splitFriends.length > 0 ? (
-                            <button
-                              type="button"
-                              disabled={isSendingSplit}
+                            <Button
+                              variant="primary"
+                              size="md"
+                              fullWidth
+                              loading={isSendingSplit}
                               onClick={async () => {
                                 setIsSendingSplit(true);
                                 await onSplitPayment({
@@ -503,10 +503,9 @@ export const TransactionDetailsView: React.FC<Props> = ({
                                 );
                                 setIsSendingSplit(false);
                               }}
-                              className="w-full rounded-xl bg-[#0F172A] text-white py-1.5 px-3 text-[11px] font-extrabold cursor-pointer"
                             >
                               Split with All {splitFriends.length} Friends
-                            </button>
+                            </Button>
                           ) : (
                             <p className="text-[10px] text-slate-500">
                               No friends/groups yet. Tap &ldquo;Add Friend / Group&rdquo; above.
@@ -546,23 +545,13 @@ export const TransactionDetailsView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <motion.button
-                      {...buttonMotionProps}
-                      type="button"
-                      onClick={onPayAgain}
-                      className="rounded-xl bg-[#0F172A] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E293B] cursor-pointer"
-                    >
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <Button variant="primary" size="md" fullWidth onClick={onPayAgain}>
                       Pay Again
-                    </motion.button>
-                    <motion.button
-                      {...buttonMotionProps}
-                      type="button"
-                      onClick={onViewHistory}
-                      className="rounded-xl border border-stone-200 bg-[#F6F5F0] px-3.5 py-1.5 text-xs font-extrabold text-[#0F172A] hover:border-[#10B981] cursor-pointer"
-                    >
+                    </Button>
+                    <Button variant="secondary" size="md" fullWidth onClick={onViewHistory}>
                       View History
-                    </motion.button>
+                    </Button>
                   </div>
                 </div>
 
@@ -595,31 +584,35 @@ export const TransactionDetailsView: React.FC<Props> = ({
                     <p>Settled at {receipt.paidAtLabel}</p>
                     <p className="flex items-center gap-2 tabular-nums">
                       <span>Ref No: {receipt.upiRefNo}</span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        rightIcon={!copiedRef ? <Copy className="w-4 h-4" /> : undefined}
                         onClick={handleCopyRef}
-                        className="font-extrabold text-[#059669] hover:text-[#0F172A] inline-flex items-center gap-0.5 cursor-pointer"
+                        className="text-[#059669]"
                       >
                         {copiedRef ? 'Copied ✓' : 'Copy'}
-                        {!copiedRef && <Copy className="h-3 w-3" />}
-                      </button>
+                      </Button>
                     </p>
                   </div>
 
                   {/* Payment Details Expandable Toggle */}
                   <div className="pt-1">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      rightIcon={
+                        showDetailsAccordion ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )
+                      }
                       onClick={() => setShowDetailsAccordion((v) => !v)}
-                      className="text-xs font-extrabold text-[#059669] flex items-center gap-1 cursor-pointer"
+                      className="text-[#059669]"
                     >
                       Split &amp; Coin Breakdown
-                      {showDetailsAccordion ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
+                    </Button>
 
                     <AnimatePresence>
                       {showDetailsAccordion && (

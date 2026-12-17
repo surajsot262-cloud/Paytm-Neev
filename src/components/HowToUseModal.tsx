@@ -17,12 +17,12 @@ import {
   LifeBuoy,
 } from 'lucide-react';
 import {
-  buttonMotionProps,
   fadeUpCardVariants,
   modalBackdropVariants,
   modalPanelVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { SidebarScreenId } from './SideNav';
 
 interface Props {
@@ -182,14 +182,16 @@ export const HowToUseModal: React.FC<Props> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={onClose}
                 aria-label="Close How to Use Guide"
-                className="rounded-full p-1.5 text-white/80 hover:bg-white/15 cursor-pointer"
+                className="!text-white hover:!bg-white/15"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <X className="h-4 w-4" />
+              </Button>
             </div>
 
             {/* Body */}
@@ -235,15 +237,15 @@ export const HowToUseModal: React.FC<Props> = ({
                         </p>
                       </div>
 
-                      <motion.button
-                        {...buttonMotionProps}
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleGo(item.screen)}
-                        className="self-start rounded-xl bg-[#10B981]/15 hover:bg-[#10B981]/25 px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] flex items-center gap-1 cursor-pointer"
+                        rightIcon={<ArrowRight className="h-4 w-4" />}
+                        className="self-start"
                       >
                         {item.cta}
-                        <ArrowRight className="h-3 w-3" />
-                      </motion.button>
+                      </Button>
                     </motion.div>
                   ))}
                 </motion.div>
@@ -269,14 +271,14 @@ export const HowToUseModal: React.FC<Props> = ({
                           {item.description}
                         </p>
                       </div>
-                      <motion.button
-                        {...buttonMotionProps}
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleGo(item.screen)}
-                        className="shrink-0 rounded-xl bg-[#0F172A] hover:bg-[#06231B] px-2.5 py-1.5 text-[10px] font-extrabold text-white cursor-pointer"
+                        className="shrink-0"
                       >
                         {item.cta}
-                      </motion.button>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -288,14 +290,9 @@ export const HowToUseModal: React.FC<Props> = ({
               <span className="text-[11px] text-slate-400">
                 Illustrative simulation, not investment advice.
               </span>
-              <motion.button
-                {...buttonMotionProps}
-                type="button"
-                onClick={onClose}
-                className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-4 py-2 text-xs font-extrabold text-[#06231B] cursor-pointer"
-              >
+              <Button variant="primary" size="md" onClick={onClose}>
                 Got It, Let’s Explore
-              </motion.button>
+              </Button>
             </div>
           </motion.div>
         </motion.div>

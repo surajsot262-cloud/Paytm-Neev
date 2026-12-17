@@ -11,7 +11,8 @@ import {
   Smartphone,
   Plus,
 } from 'lucide-react';
-import { buttonMotionProps, fadeUpCardVariants } from '../motion/tokens';
+import { fadeUpCardVariants } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { SplitStatePayload } from '../types';
 
 interface Props {
@@ -204,15 +205,14 @@ export const SplitGroupPanel: React.FC<Props> = ({
           </p>
         </div>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
           onClick={onGoToUpiCheckout}
-          className="rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
+          leftIcon={<Zap className="h-4 w-4" />}
         >
-          <Zap className="h-3.5 w-3.5" />
           Pay with Auto-Split
-        </motion.button>
+        </Button>
       </motion.div>
 
       {/* Incoming Split Requests Received from Friends' Apps */}
@@ -250,14 +250,14 @@ export const SplitGroupPanel: React.FC<Props> = ({
                   </p>
                 </div>
                 {req.status === 'Pending' ? (
-                  <motion.button
-                    {...buttonMotionProps}
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => void onSettleIncoming(req.id)}
-                    className="shrink-0 rounded-xl bg-[#0F172A] hover:bg-[#064E3B] text-white px-3 py-1.5 text-[11px] font-extrabold tabular-nums cursor-pointer"
+                    className="shrink-0 tabular-nums"
                   >
                     Pay ₹{req.shareAmount}
-                  </motion.button>
+                  </Button>
                 ) : (
                   <span className="shrink-0 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-1 text-[10px] font-extrabold">
                     Paid ₹{req.shareAmount} ✓
@@ -320,17 +320,18 @@ export const SplitGroupPanel: React.FC<Props> = ({
                           </p>
                         </div>
 
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void onToggleGroupAutoSplit(grp.id, !grp.autoSplit)}
-                          className={`rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold border cursor-pointer transition-colors ${
+                          className={
                             grp.autoSplit
-                              ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                              : 'bg-white text-[#0F172A] border-slate-300 hover:border-[#10B981]'
-                          }`}
+                              ? '!bg-emerald-50 !text-emerald-800 !border-[#10B981]'
+                              : ''
+                          }
                         >
                           {grp.autoSplit ? 'Turn OFF' : 'Enable Auto-Split'}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -383,15 +384,18 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 </div>
               )}
 
-              <motion.button
-                {...buttonMotionProps}
+              <Button
                 type="submit"
+                variant="secondary"
+                size="md"
+                fullWidth
+                loading={isSavingFriend}
                 disabled={isSavingFriend || (!friendName.trim() && !matchedAppUser)}
-                className="sm:col-span-2 rounded-xl bg-[#0F172A] hover:bg-[#064E3B] text-white py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                leftIcon={<Plus className="h-4 w-4 text-[#10B981]" />}
+                className="sm:col-span-2"
               >
-                <Plus className="h-3.5 w-3.5 text-[#10B981]" />
                 {isSavingFriend ? 'Adding Friend...' : 'Add Friend'}
-              </motion.button>
+              </Button>
             </form>
 
             {/* Saved Friends Chips */}
@@ -436,23 +440,24 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 {friends.map((f) => {
                   const selected = selectedFriendIds.includes(f.id);
                   return (
-                    <button
+                    <Button
                       key={f.id}
-                      type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={() =>
                         setSelectedFriendIds((prev) =>
                           prev.includes(f.id) ? prev.filter((id) => id !== f.id) : [...prev, f.id]
                         )
                       }
-                      className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold border transition-colors cursor-pointer ${
+                      className={
                         selected
-                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                          : 'bg-[#F6F5F0] text-slate-600 border-slate-200'
-                      }`}
+                          ? '!bg-emerald-50 !text-emerald-800 !border-[#10B981]'
+                          : ''
+                      }
                     >
                       {selected ? '✓ ' : '+ '}
                       {f.name}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -470,14 +475,17 @@ export const SplitGroupPanel: React.FC<Props> = ({
               </span>
             </label>
 
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              fullWidth
+              loading={isCreatingGroup}
               disabled={isCreatingGroup || !groupName.trim() || selectedFriendIds.length === 0}
-              className="w-full rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              className="mt-4"
             >
               {isCreatingGroup ? 'Creating Group...' : 'Create Group'}
-            </motion.button>
+            </Button>
           </form>
 
           {/* Instant Manual Split Dispatch */}
@@ -519,14 +527,16 @@ export const SplitGroupPanel: React.FC<Props> = ({
                 className="col-span-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-2 text-xs font-extrabold text-slate-900 tabular-nums"
               />
             </div>
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              fullWidth
               disabled={groups.length === 0}
-              className="w-full rounded-xl bg-[#0F172A] text-white py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              className="mt-4"
             >
               Split &amp; Push to Friends&apos; KoshWealth App
-            </motion.button>
+            </Button>
           </form>
 
           {/* Dispatched Split Log */}

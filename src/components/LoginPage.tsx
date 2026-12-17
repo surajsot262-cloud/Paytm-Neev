@@ -15,7 +15,8 @@ import {
   KeyRound,
   RefreshCw,
 } from 'lucide-react';
-import { MOTION_EASINGS, MOTION_SPRING } from '../motion/tokens';
+import { MOTION_EASINGS } from '../motion/tokens';
+import { Button } from './ui/Button';
 
 export interface AuthSession {
   userId: string;
@@ -314,24 +315,20 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
               <span>Quick Demo Accounts</span>
               <span className="font-mono text-amber-300">Pass: neev1234</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {DEMO_ACCOUNTS.map((acc) => (
-                <button
+                <Button
                   key={acc.phone}
-                  type="button"
+                  variant={mobileDigits === acc.phone ? 'primary' : 'secondary'}
+                  size="sm"
                   onClick={() => {
                     setMobileDigits(acc.phone);
                     setErrorMsg(null);
                     setOtpSentInfo(null);
                   }}
-                  className={`rounded-xl px-2.5 py-1 text-[10px] font-bold border transition-colors cursor-pointer ${
-                    mobileDigits === acc.phone
-                      ? 'bg-[#10B981] text-[#06231B] border-emerald-200'
-                      : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
-                  }`}
                 >
                   {acc.label} ({acc.phone.slice(-4)})
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -386,37 +383,29 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                 </div>
 
                 {/* Auth Mode Switcher: Password | OTP */}
-                <div className="inline-flex rounded-2xl bg-[#F6F5F0] p-1 border border-stone-200/80">
-                  <button
-                    type="button"
+                <div className="grid grid-cols-2 gap-2 bg-[#F6F5F0] p-1 rounded-2xl border border-stone-200/80">
+                  <Button
+                    variant={authMode === 'password' ? 'primary' : 'ghost'}
+                    size="sm"
+                    leftIcon={<Lock className="w-4 h-4" />}
                     onClick={() => {
                       setAuthMode('password');
                       setErrorMsg(null);
                     }}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                      authMode === 'password'
-                        ? 'bg-[#0F172A] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-[#0F172A]'
-                    }`}
                   >
-                    <Lock className="h-3.5 w-3.5" />
                     Password
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant={authMode === 'otp' ? 'primary' : 'ghost'}
+                    size="sm"
+                    leftIcon={<MessageSquareCode className="w-4 h-4" />}
                     onClick={() => {
                       setAuthMode('otp');
                       setErrorMsg(null);
                     }}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                      authMode === 'otp'
-                        ? 'bg-[#0F172A] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-[#0F172A]'
-                    }`}
                   >
-                    <MessageSquareCode className="h-3.5 w-3.5" />
                     OTP
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -496,13 +485,14 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                         <label className="text-xs font-extrabold text-slate-700">
                           Password
                         </label>
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => setPassword('neev1234')}
-                          className="text-[11px] font-bold text-[#059669] hover:underline cursor-pointer"
+                          className="text-[#059669]"
                         >
                           Fill demo password (neev1234)
-                        </button>
+                        </Button>
                       </div>
                       <div className="relative flex items-center rounded-2xl border border-stone-200 bg-[#F6F5F0] focus-within:border-[#10B981] focus-within:bg-white transition-colors">
                         <KeyRound className="h-4 w-4 text-slate-400 ml-3.5 shrink-0" />
@@ -516,18 +506,19 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                           }}
                           className="w-full bg-transparent px-3 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
                         />
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
                           onClick={() => setShowPassword((v) => !v)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="px-3.5 text-slate-400 hover:text-[#0F172A] cursor-pointer"
                         >
                           {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
+                            <EyeOff className="w-4 h-4" />
                           ) : (
-                            <Eye className="h-4 w-4" />
+                            <Eye className="w-4 h-4" />
                           )}
-                        </button>
+                        </Button>
                       </div>
                     </div>
 
@@ -542,16 +533,17 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       </motion.div>
                     )}
 
-                    <motion.button
-                      whileTap={{ scale: 0.98 }}
-                      transition={MOTION_SPRING}
+                    <Button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(6,78,59,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={isSubmitting}
+                      rightIcon={<ArrowRight className="w-4 h-4" />}
+                      className="mt-4"
                     >
-                      <span>{isSubmitting ? 'Checking credentials...' : 'Verify & Login'}</span>
-                      <ArrowRight className="h-4 w-4 text-[#34D399]" />
-                    </motion.button>
+                      {isSubmitting ? 'Checking credentials...' : 'Verify & Login'}
+                    </Button>
                   </motion.form>
                 ) : (
                   <motion.form
@@ -568,19 +560,19 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       <span className="text-xs font-extrabold text-slate-700">
                         4-Digit Mobile OTP
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={handleSendOtp}
                         disabled={isSubmitting || resendCooldown > 0}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:bg-slate-200 disabled:text-slate-500 text-white font-extrabold text-xs px-3.5 py-2 transition-colors cursor-pointer"
+                        leftIcon={<RefreshCw className="w-4 h-4" />}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
                         {otpSentInfo
                           ? resendCooldown > 0
                             ? `Resend OTP (${resendCooldown}s)`
                             : 'Resend OTP'
                           : 'Send OTP'}
-                      </button>
+                      </Button>
                     </div>
 
                     {otpSentInfo && (
@@ -600,16 +592,16 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                             </span>
                           </p>
                         </div>
-                        <button
-                          type="button"
+                        <Button
+                          variant="primary"
+                          size="sm"
                           onClick={() => {
                             setOtpInput(otpSentInfo.demoOtp);
                             setErrorMsg(null);
                           }}
-                          className="rounded-xl bg-[#10B981] text-[#06231B] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
                         >
                           Fill OTP
-                        </button>
+                        </Button>
                       </motion.div>
                     )}
 
@@ -653,16 +645,17 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                       </motion.div>
                     )}
 
-                    <motion.button
-                      whileTap={{ scale: 0.98 }}
-                      transition={MOTION_SPRING}
+                    <Button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] text-white font-extrabold text-sm py-3.5 px-5 shadow-[0_12px_24px_-10px_rgba(6,78,59,0.5)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={isSubmitting}
+                      rightIcon={<ArrowRight className="w-4 h-4" />}
+                      className="mt-4"
                     >
-                      <span>{isSubmitting ? 'Verifying OTP...' : 'Verify OTP & Enter'}</span>
-                      <ArrowRight className="h-4 w-4 text-[#34D399]" />
-                    </motion.button>
+                      {isSubmitting ? 'Verifying OTP...' : 'Verify OTP & Enter'}
+                    </Button>
                   </motion.form>
                 )}
               </AnimatePresence>

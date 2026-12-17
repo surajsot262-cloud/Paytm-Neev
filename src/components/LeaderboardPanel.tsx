@@ -14,7 +14,8 @@ import {
   Send,
 } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
-import { buttonMotionProps, fadeUpCardVariants } from '../motion/tokens';
+import { fadeUpCardVariants } from '../motion/tokens';
+import { Button } from './ui/Button';
 import type { LeaderboardPayload } from '../types';
 
 interface Props {
@@ -152,31 +153,29 @@ export const LeaderboardPanel: React.FC<Props> = ({
         </div>
 
         {/* Timeframe Switcher: This Week | This Month */}
-        <div className="inline-flex rounded-2xl bg-black/25 p-1 border border-white/15">
-          <button
-            type="button"
+        <div className="inline-flex rounded-2xl bg-black/25 p-1 border border-white/15 gap-1">
+          <Button
+            variant={period === 'week' ? 'primary' : 'ghost'}
+            size="sm"
             onClick={() => onChangePeriod('week')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
-              period === 'week'
-                ? 'bg-[#10B981] text-[#0F172A] shadow-sm'
-                : 'text-emerald-100 hover:text-white'
-            }`}
+            leftIcon={<Calendar className="h-4 w-4" />}
+            className={
+              period === 'week' ? '' : '!text-emerald-100 hover:!bg-white/10 hover:!text-white'
+            }
           >
-            <Calendar className="h-3.5 w-3.5" />
             This Week
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={period === 'month' ? 'primary' : 'ghost'}
+            size="sm"
             onClick={() => onChangePeriod('month')}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
-              period === 'month'
-                ? 'bg-[#10B981] text-[#0F172A] shadow-sm'
-                : 'text-emerald-100 hover:text-white'
-            }`}
+            leftIcon={<Sparkles className="h-4 w-4" />}
+            className={
+              period === 'month' ? '' : '!text-emerald-100 hover:!bg-white/10 hover:!text-white'
+            }
           >
-            <Sparkles className="h-3.5 w-3.5" />
             This Month
-          </button>
+          </Button>
         </div>
       </motion.div>
 
@@ -338,14 +337,16 @@ export const LeaderboardPanel: React.FC<Props> = ({
                 onChange={(e) => setInviteFriendName(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
-              <motion.button
-                {...buttonMotionProps}
+              <Button
                 type="submit"
+                variant="primary"
+                size="sm"
+                loading={isCreatingInvite}
                 disabled={isCreatingInvite}
-                className="rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F172A] px-3.5 py-2 text-xs font-extrabold cursor-pointer shrink-0 disabled:opacity-50"
+                className="shrink-0"
               >
                 {isCreatingInvite ? 'Creating...' : 'Create Link'}
-              </motion.button>
+              </Button>
             </form>
 
             {latestInviteCode && (
@@ -357,23 +358,20 @@ export const LeaderboardPanel: React.FC<Props> = ({
                   {buildInviteUrl(latestInviteCode)}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleCopyInvite(latestInviteCode)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] text-white px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                    leftIcon={
+                      copiedCode === latestInviteCode ? (
+                        <Check className="h-4 w-4 text-[#10B981]" />
+                      ) : (
+                        <Copy className="h-4 w-4 text-[#10B981]" />
+                      )
+                    }
                   >
-                    {copiedCode === latestInviteCode ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-300" />
-                        Copied Link
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-[#10B981]" />
-                        Copy Invite Link
-                      </>
-                    )}
-                  </button>
+                    {copiedCode === latestInviteCode ? 'Copied Link' : 'Copy Invite Link'}
+                  </Button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
                       `Join my KoshWealth Savings Leaderboard! See who saves more every week: ${buildInviteUrl(
@@ -387,14 +385,14 @@ export const LeaderboardPanel: React.FC<Props> = ({
                     <Send className="h-3 w-3" />
                     WhatsApp
                   </a>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onPreviewInviteFlow(latestInviteCode)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 hover:border-[#10B981] text-[#0F172A] px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                    leftIcon={<ExternalLink className="h-4 w-4 text-[#10B981]" />}
                   >
-                    <ExternalLink className="h-3 w-3 text-[#10B981]" />
                     Open Invite
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -434,13 +432,14 @@ export const LeaderboardPanel: React.FC<Props> = ({
                         >
                           {inv.status}
                         </span>
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleCopyInvite(inv.code)}
-                          className="text-[10px] font-bold text-[#10B981] hover:underline cursor-pointer"
+                          className="!text-[#10B981] shrink-0"
                         >
                           {copiedCode === inv.code ? 'Copied' : 'Copy'}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -469,12 +468,9 @@ export const LeaderboardPanel: React.FC<Props> = ({
                 }}
                 className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#10B981] focus:bg-white focus:outline-none"
               />
-              <button
-                type="submit"
-                className="rounded-xl bg-[#0F172A] text-white px-3 py-2 text-xs font-extrabold cursor-pointer"
-              >
+              <Button type="submit" variant="primary" size="sm" className="shrink-0">
                 Join
-              </button>
+              </Button>
             </form>
 
             {joinFeedback && (
@@ -513,17 +509,18 @@ export const LeaderboardPanel: React.FC<Props> = ({
                           {u.phone} • {u.upiHandle}
                         </p>
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
                         onClick={async () => {
                           await onAddExistingFriend(u.id);
                           setSearchQuery('');
                           setSearchHits([]);
                         }}
-                        className="rounded-lg bg-[#10B981] text-[#0F172A] px-2 py-1 text-[10px] font-extrabold cursor-pointer shrink-0"
+                        className="shrink-0"
                       >
                         + Add
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>

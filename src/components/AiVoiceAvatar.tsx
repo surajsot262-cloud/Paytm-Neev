@@ -4,6 +4,7 @@ import { Mic, Sparkles, Volume2 } from 'lucide-react';
 import { MOTION_SPRING } from '../motion/tokens';
 import type { Language } from '../types';
 import { getIndianVoiceBadge } from '../utils/voiceSpeech';
+import { Button } from './ui/Button';
 
 export type VoiceAvatarMode = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -106,7 +107,7 @@ export const AiVoiceAvatar: React.FC<Props> = ({
             className={`relative z-10 flex h-9 w-9 flex-col items-center justify-center rounded-full shadow-sm ${
               mode === 'listening'
                 ? 'bg-gradient-to-br from-rose-500 to-rose-600 text-white'
-                : 'bg-gradient-to-br from-[#0F172A] to-[#0055c4] text-[#10B981]'
+                : 'bg-gradient-to-br from-[#0F172A] to-[#064E3B] text-[#10B981]'
             }`}
           >
             {/* Eyes */}
@@ -190,13 +191,9 @@ export const AiVoiceAvatar: React.FC<Props> = ({
         )}
 
         {mode === 'speaking' && onStopSpeaking && (
-          <button
-            type="button"
-            onClick={onStopSpeaking}
-            className="rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 text-[10px] font-extrabold text-rose-700 cursor-pointer"
-          >
+          <Button variant="danger" size="sm" onClick={onStopSpeaking}>
             Stop
-          </button>
+          </Button>
         )}
       </div>
     </motion.div>

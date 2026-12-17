@@ -17,10 +17,9 @@ import { NEEV_AI_SYSTEM_PROMPT } from '../ai/neevEngine';
 import { SkeletonShimmer } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
-  MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import {
   AiLogEntry,
   Language,
@@ -124,15 +123,14 @@ export const AiBrainInspector: React.FC<Props> = ({
             </p>
           </div>
         </div>
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={onToggleCollapse}
-          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer"
+          leftIcon={<PanelRightOpen className="h-4 w-4" />}
         >
-          <PanelRightOpen className="h-4 w-4" />
           Expand
-        </motion.button>
+        </Button>
       </motion.aside>
     );
   }
@@ -167,24 +165,27 @@ export const AiBrainInspector: React.FC<Props> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setShowApiConfig((v) => !v)}
-            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-[11px] font-bold text-emerald-100 flex items-center gap-1.5 cursor-pointer shrink-0"
+            leftIcon={<KeyRound className="h-4 w-4 text-[#10B981]" />}
+            className="!bg-white/10 hover:!bg-white/20 !border !border-white/20 !text-emerald-100 shrink-0"
           >
-            <KeyRound className="h-3.5 w-3.5 text-[#10B981]" />
             {geminiApiKey.trim() ? 'Gemini Live ON' : 'Gemini Hook'}
-          </motion.button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             onClick={onToggleCollapse}
             title="Collapse Telemetry Panel"
-            className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 p-1.5 text-emerald-100 cursor-pointer transition"
+            aria-label="Collapse Telemetry Panel"
+            className="!bg-white/10 hover:!bg-white/20 !border !border-white/20 !text-emerald-100"
           >
             <PanelRightClose className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -208,18 +209,20 @@ export const AiBrainInspector: React.FC<Props> = ({
                   </span>
                 )}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setShowPrompt((v) => !v)}
-                className="text-[10px] font-semibold text-slate-500 hover:text-[#0F172A] flex items-center gap-0.5 cursor-pointer"
+                rightIcon={
+                  showPrompt ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )
+                }
               >
                 {showPrompt ? 'Hide' : 'View'} System Prompt
-                {showPrompt ? (
-                  <ChevronUp className="h-3 w-3" />
-                ) : (
-                  <ChevronDown className="h-3 w-3" />
-                )}
-              </button>
+              </Button>
             </div>
 
             <div className="flex gap-2">
@@ -234,14 +237,9 @@ export const AiBrainInspector: React.FC<Props> = ({
                 }
                 className="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#10B981] focus:outline-none"
               />
-              <motion.button
-                {...buttonMotionProps}
-                type="button"
-                onClick={onRefreshAiNow}
-                className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] cursor-pointer"
-              >
+              <Button variant="primary" size="sm" onClick={onRefreshAiNow} className="shrink-0">
                 Run AI
-              </motion.button>
+              </Button>
             </div>
 
             {showPrompt && (
@@ -312,27 +310,19 @@ export const AiBrainInspector: React.FC<Props> = ({
           <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Terminal className="h-3.5 w-3.5 text-[#10B981]" />
-              <div className="flex rounded-lg bg-slate-800 p-0.5">
+              <div className="flex rounded-lg bg-slate-800 p-0.5 gap-1">
                 {(['response', 'request'] as const).map((tab) => (
-                  <button
+                  <Button
                     key={tab}
-                    type="button"
+                    variant={payloadTab === tab ? 'primary' : 'ghost'}
+                    size="sm"
                     onClick={() => setPayloadTab(tab)}
-                    className={`relative rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer transition ${
-                      payloadTab === tab ? 'text-[#06231B]' : 'text-slate-300 hover:text-white'
-                    }`}
+                    className={
+                      payloadTab === tab ? '' : '!text-slate-300 hover:!text-white hover:!bg-slate-700'
+                    }
                   >
-                    {payloadTab === tab && (
-                      <motion.span
-                        layoutId="telemetryPayloadPill"
-                        transition={MOTION_SPRING}
-                        className="absolute inset-0 rounded-md bg-[#10B981]"
-                      />
-                    )}
-                    <span className="relative z-10">
-                      {tab === 'response' ? 'JSON Response' : 'Raw Request'}
-                    </span>
-                  </button>
+                    {tab === 'response' ? 'JSON Response' : 'Raw Request'}
+                  </Button>
                 ))}
               </div>
             </div>

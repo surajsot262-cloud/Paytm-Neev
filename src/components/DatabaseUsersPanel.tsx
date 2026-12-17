@@ -12,7 +12,8 @@ import {
   HardDrive,
 } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
-import { buttonMotionProps, fadeUpCardVariants } from '../motion/tokens';
+import { fadeUpCardVariants } from '../motion/tokens';
+import { Button } from './ui/Button';
 
 export interface DbUserRow {
   id: string;
@@ -190,16 +191,16 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
             </div>
           </div>
 
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            loading={seeding}
             disabled={seeding}
             onClick={() => handleSeedBulk(500)}
-            className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 px-3.5 py-2 text-xs font-extrabold text-[#06231B] flex items-center gap-1.5 cursor-pointer shadow-md"
+            leftIcon={<Zap className="h-4 w-4" />}
           >
-            <Zap className="h-3.5 w-3.5" />
             {seeding ? 'Inserting 500 Users...' : 'Seed +500 Users (Scale Test)'}
-          </motion.button>
+          </Button>
         </div>
 
         {/* Live DB Stats Grid */}
@@ -302,13 +303,9 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
             </div>
           </div>
 
-          <motion.button
-            {...buttonMotionProps}
-            type="submit"
-            className="w-full rounded-xl bg-[#0F172A] hover:bg-[#06231B] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
-          >
+          <Button type="submit" variant="primary" size="md" fullWidth className="mt-4">
             Create &amp; Switch to User
-          </motion.button>
+          </Button>
         </form>
 
         {/* Paginated Searchable User Directory */}
@@ -372,19 +369,14 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
                       <span className="text-xs font-extrabold text-[#10B981]">
                         ₹{Math.round(u.totalBalance).toLocaleString('en-IN')}
                       </span>
-                      <motion.button
-                        {...buttonMotionProps}
-                        type="button"
+                      <Button
+                        variant={isActive ? 'secondary' : 'primary'}
+                        size="sm"
                         disabled={isActive}
                         onClick={() => onSelectUser(u.id)}
-                        className={`rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold cursor-pointer ${
-                          isActive
-                            ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                            : 'bg-[#10B981] hover:bg-[#059669] text-[#06231B]'
-                        }`}
                       >
                         {isActive ? 'Loaded' : 'Switch'}
-                      </motion.button>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -397,23 +389,27 @@ export const DatabaseUsersPanel: React.FC<Props> = ({
             <span className="text-[11px] text-slate-500 tabular-nums">
               Page {page + 1} of {totalPages}
             </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                iconOnly
                 disabled={page === 0}
+                aria-label="Previous page"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="rounded-xl border border-slate-200 bg-[#F6F5F0] disabled:opacity-40 p-1.5 text-[#0F172A] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                iconOnly
                 disabled={page + 1 >= totalPages}
+                aria-label="Next page"
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                className="rounded-xl border border-slate-200 bg-[#F6F5F0] disabled:opacity-40 p-1.5 text-[#0F172A] cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>

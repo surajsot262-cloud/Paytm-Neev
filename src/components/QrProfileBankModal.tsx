@@ -13,10 +13,10 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import {
-  buttonMotionProps,
   modalBackdropVariants,
   modalPanelVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { BankAccount } from '../types';
 
 interface Props {
@@ -184,14 +184,16 @@ export const QrProfileBankModal: React.FC<Props> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={onClose}
                 aria-label="Close Profile and QR"
-                className="rounded-full p-1.5 text-white/80 hover:bg-white/15 cursor-pointer"
+                className="!text-white hover:!bg-white/15"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <X className="h-4 w-4" />
+              </Button>
             </div>
 
             {/* Body */}
@@ -253,22 +255,20 @@ export const QrProfileBankModal: React.FC<Props> = ({
                     <span className="rounded-xl bg-[#F6F5F0] border border-slate-200 px-3 py-1.5 text-xs font-mono font-bold text-[#0F172A]">
                       {upiHandle}
                     </span>
-                    <motion.button
-                      {...buttonMotionProps}
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={handleCopy}
-                      className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-2.5 py-1.5 text-[11px] font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer"
+                      leftIcon={
+                        copied ? (
+                          <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
+                        ) : (
+                          <Copy className="h-4 w-4 text-[#10B981]" />
+                        )
+                      }
                     >
-                      {copied ? (
-                        <>
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" /> Copy
-                        </>
-                      )}
-                    </motion.button>
+                      {copied ? 'Copied' : 'Copy'}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -280,18 +280,17 @@ export const QrProfileBankModal: React.FC<Props> = ({
                     <Landmark className="h-4 w-4 text-[#10B981]" />
                     Linked Bank Accounts ({bankAccounts.length})
                   </h4>
-                  <motion.button
-                    {...buttonMotionProps}
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       setShowAddForm((v) => !v);
                       setFormError(null);
                     }}
-                    className="rounded-xl bg-[#0F172A] hover:bg-[#06231B] px-2.5 py-1.5 text-[11px] font-extrabold text-white flex items-center gap-1 cursor-pointer"
+                    leftIcon={<Plus className="h-4 w-4 text-[#10B981]" />}
                   >
-                    <Plus className="h-3.5 w-3.5 text-[#10B981]" />
                     {showAddForm ? 'Cancel' : 'Add Bank Account'}
-                  </motion.button>
+                  </Button>
                 </div>
 
                 {/* Add Bank Account Form */}
@@ -371,14 +370,15 @@ export const QrProfileBankModal: React.FC<Props> = ({
                           />
                           Set as Primary UPI Bank
                         </label>
-                        <motion.button
-                          {...buttonMotionProps}
+                        <Button
                           type="submit"
+                          variant="primary"
+                          size="sm"
+                          loading={saving}
                           disabled={saving}
-                          className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3.5 py-1.5 text-xs font-extrabold text-[#06231B] cursor-pointer"
                         >
                           {saving ? 'Linking...' : 'Link Bank Account'}
-                        </motion.button>
+                        </Button>
                       </div>
 
                       {formError && (
@@ -423,21 +423,22 @@ export const QrProfileBankModal: React.FC<Props> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {!bank.isPrimary && (
                           <>
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               onClick={() => void onSetPrimaryBank(bank.id)}
-                              className="rounded-xl bg-white hover:bg-cyan-100 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] cursor-pointer"
                             >
                               Set Primary
-                            </button>
-                            <button
-                              type="button"
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              iconOnly
                               onClick={() => void onRemoveBank(bank.id)}
                               aria-label={`Remove ${bank.bankName}`}
-                              className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </>
                         )}
                       </div>

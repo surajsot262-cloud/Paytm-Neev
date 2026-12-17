@@ -20,13 +20,16 @@ import {
   Trophy,
   Menu,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
 import { MOTION_SPRING } from '../motion/tokens';
+import { Button } from './ui/Button';
 
 export type SidebarScreenId =
   | 'upi'
   | 'dashboard'
+  | 'insights'
   | 'copilot'
   | 'graduate'
   | 'spends'
@@ -113,6 +116,12 @@ export const SideNav: React.FC<Props> = ({
       icon: <TrendingUp className="h-4 w-4" />,
     },
     {
+      id: 'insights',
+      label: 'AI Insights & What-If',
+      subtitle: 'Nudge, failures & simulator',
+      icon: <Sparkles className="h-4 w-4" />,
+    },
+    {
       id: 'copilot',
       label: 'Panic-Shield AI',
       subtitle: 'Vernacular co-pilot',
@@ -196,46 +205,39 @@ export const SideNav: React.FC<Props> = ({
 
   const renderButton = (
     item: NavItem,
-    pillScope: string,
+    _pillScope: string,
     onDone?: () => void
   ) => {
     const active = activeScreen === item.id;
     return (
-      <button
+      <Button
         key={item.id}
-        type="button"
+        variant={active ? 'primary' : 'ghost'}
+        size="md"
+        fullWidth
         onClick={() => {
           onSelectScreen(item.id);
           onDone?.();
         }}
-        className={`relative w-full rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 text-left transition cursor-pointer ${
-          active
-            ? 'text-white'
-            : 'text-slate-600 hover:bg-[#F6F5F0] hover:text-[#0F172A]'
+        className={`!justify-between !px-3 !py-2.5 !h-auto !min-h-[48px] !text-left ${
+          active ? 'shadow-sm' : 'text-slate-700'
         }`}
       >
-        {active && (
-          <motion.span
-            layoutId={`sideNavActivePill-${pillScope}`}
-            transition={MOTION_SPRING}
-            className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] shadow-md shadow-emerald-950/15"
-          />
-        )}
-        <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
           <span
-            className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
+            className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${
               active
-                ? 'bg-[#10B981] text-[#06231B]'
+                ? 'bg-[#06241C] text-[#4FD1A1]'
                 : 'bg-[#F6F5F0] text-[#0F172A]'
             }`}
           >
             {item.icon}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 text-left">
             <p className="text-xs font-extrabold truncate">{item.label}</p>
             <p
-              className={`text-[10px] truncate ${
-                active ? 'text-emerald-200/85' : 'text-slate-400'
+              className={`text-[10px] truncate font-medium ${
+                active ? 'text-[#06241C]/80' : 'text-slate-400'
               }`}
             >
               {item.subtitle}
@@ -244,16 +246,16 @@ export const SideNav: React.FC<Props> = ({
         </div>
         {item.badge && (
           <span
-            className={`relative z-10 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
               active
-                ? 'bg-white/20 text-emerald-100'
+                ? 'bg-[#06241C]/15 text-[#06241C]'
                 : 'bg-stone-100 text-slate-600'
             }`}
           >
             {item.badge}
           </span>
         )}
-      </button>
+      </Button>
     );
   };
 
@@ -287,45 +289,50 @@ export const SideNav: React.FC<Props> = ({
               {isOwner ? 'Owner' : 'Customer'}
             </span>
             {onLogout && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => {
                   onDone?.();
                   onLogout();
                 }}
                 title="Sign out"
-                className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 px-2 py-0.5 text-[9px] font-extrabold text-slate-600 hover:text-rose-600 transition-colors cursor-pointer"
+                aria-label="Sign out"
+                className="text-rose-600 hover:bg-rose-50"
               >
-                <LogOut className="h-2.5 w-2.5" />
-              </button>
+                <LogOut className="w-4 h-4" />
+              </Button>
             )}
             {onDone && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={onDone}
                 aria-label="Close navigation menu"
-                className="lg:hidden rounded-full p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="lg:hidden"
               >
-                <X className="h-4 w-4" />
-              </button>
+                <X className="w-4 h-4" />
+              </Button>
             )}
           </div>
         </div>
 
         {/* Left-Side Wallet Profile Card */}
         <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#132A23] to-[#064E3B] p-3 text-white shadow-[0_12px_24px_-12px_rgba(6,78,59,0.55)] border border-[#10B981]/30 space-y-2.5">
-          <motion.button
-            type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.985 }}
+          <Button
+            variant="ghost"
+            size="md"
+            fullWidth
             onClick={() => {
               onDone?.();
               onOpenProfileQr();
             }}
-            className="w-full flex items-center gap-2.5 text-left group cursor-pointer"
+            className="!h-auto !min-h-[48px] !p-1.5 !justify-start !text-left !text-white hover:!bg-white/10"
           >
             <div className="relative shrink-0">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981] to-[#A7F3D0] text-[#06231B] font-black text-sm shadow-inner ring-2 ring-white/30">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981] to-[#A7F3D0] text-[#06231B] font-black text-sm shadow-inner ring-2 ring-white/30">
                 {getInitials(activeUserName)}
               </div>
               <span
@@ -334,12 +341,12 @@ export const SideNav: React.FC<Props> = ({
               />
             </div>
 
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 text-left">
               <div className="flex items-center justify-between gap-1">
                 <p className="text-xs font-extrabold text-white truncate">
                   {activeUserName}
                 </p>
-                <ChevronRight className="h-3.5 w-3.5 text-emerald-200/80 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="h-4 w-4 text-emerald-200/80 shrink-0" />
               </div>
               <p className="text-[10px] font-semibold text-emerald-100/90 truncate tabular-nums">
                 {activeUserPhone}
@@ -348,39 +355,39 @@ export const SideNav: React.FC<Props> = ({
                 {activeUserUpi}
               </p>
             </div>
-          </motion.button>
+          </Button>
 
           <div className="flex items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-1.5 text-[10px] text-emerald-50">
             <Landmark className="h-3 w-3 text-[#34D399] shrink-0" />
             <span className="truncate font-semibold">{primaryBankLabel}</span>
           </div>
 
-          <div className={`grid ${isOwner ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5`}>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
+          <div className={`grid ${isOwner ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+            <Button
+              variant="primary"
+              size="sm"
+              fullWidth
+              leftIcon={<QrCode className="w-4 h-4" />}
               onClick={() => {
                 onDone?.();
                 onOpenProfileQr();
               }}
-              className="flex items-center justify-center gap-1 rounded-xl bg-[#10B981] hover:bg-[#059669] px-2 py-1.5 text-[10px] font-extrabold text-[#06231B] shadow-sm transition-colors cursor-pointer"
             >
-              <QrCode className="h-3 w-3" />
-              <span>My QR &amp; Bank</span>
-            </motion.button>
+              My QR &amp; Bank
+            </Button>
             {isOwner && (
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.96 }}
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                leftIcon={<Users className="w-4 h-4" />}
                 onClick={() => {
                   onSelectScreen('database');
                   onDone?.();
                 }}
-                className="flex items-center justify-center gap-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 px-2 py-1.5 text-[10px] font-extrabold text-white transition-colors cursor-pointer"
               >
-                <Users className="h-3 w-3" />
-                <span>Switch User</span>
-              </motion.button>
+                Switch User
+              </Button>
             )}
           </div>
         </div>
@@ -436,18 +443,20 @@ export const SideNav: React.FC<Props> = ({
       <div className="lg:hidden w-full space-y-2">
         <div className="rounded-2xl bg-white/95 backdrop-blur-xl border border-stone-200/85 shadow-sm px-3 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              iconOnly
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open profile and menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6F5F0] text-[#0F172A] border border-stone-200 cursor-pointer"
             >
-              <Menu className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+              <Menu className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onOpenProfileQr}
-              className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+              className="!h-auto !min-h-[44px] !px-1.5 !justify-start min-w-0 text-left"
             >
               <div className="relative shrink-0">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#0F172A] to-[#10B981] text-white font-black text-xs">
@@ -455,7 +464,7 @@ export const SideNav: React.FC<Props> = ({
                 </div>
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border border-white" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 text-left">
                 <p className="text-xs font-extrabold text-[#0F172A] truncate leading-tight">
                   {activeUserName}
                 </p>
@@ -463,53 +472,51 @@ export const SideNav: React.FC<Props> = ({
                   {activeUserUpi}
                 </p>
               </div>
-            </button>
+            </Button>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="rounded-xl bg-[#0F172A] text-emerald-300 px-2.5 py-1 text-[11px] font-extrabold tabular-nums">
+            <div className="rounded-xl bg-[#0F172A] text-emerald-300 px-2.5 py-1.5 text-[11px] font-extrabold tabular-nums">
               <AnimatedRupee value={totalBalance} />
             </div>
             {onLogout && (
-              <button
-                type="button"
+              <Button
+                variant="danger"
+                size="sm"
+                iconOnly
                 onClick={onLogout}
                 aria-label="Sign out"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-slate-600 hover:text-rose-600 border border-stone-200 cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
+                <LogOut className="w-4 h-4" />
+              </Button>
             )}
           </div>
         </div>
 
         {/* One-tap Horizontal Mobile Section Switcher */}
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {allQuickItems.map((item) => {
             const active = activeScreen === item.id;
             return (
-              <button
+              <Button
                 key={`mob-${item.id}`}
-                type="button"
+                variant={active ? 'primary' : 'secondary'}
+                size="sm"
+                leftIcon={item.icon}
                 onClick={() => onSelectScreen(item.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-extrabold border flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
-                    : 'bg-white/95 text-[#0F172A] border-stone-200'
-                }`}
+                className="shrink-0"
               >
-                <span className={active ? 'text-[#34D399]' : 'text-[#059669]'}>{item.icon}</span>
                 <span>{item.label}</span>
                 {item.badge && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[9px] tabular-nums ${
-                      active ? 'bg-white/20 text-emerald-100' : 'bg-[#F6F5F0] text-slate-600'
+                      active ? 'bg-[#06241C]/15 text-[#06241C]' : 'bg-[#F6F5F0] text-slate-600'
                     }`}
                   >
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>

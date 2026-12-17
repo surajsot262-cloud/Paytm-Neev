@@ -20,7 +20,9 @@ import {
 } from 'lucide-react';
 import { SkeletonShimmer, StreamingText } from '../motion/MotionPrimitives';
 import {
+  getSavedElevenLabsKey,
   playChatTone,
+  saveElevenLabsKey,
   speakChatMessage,
   startVoiceRecognition,
   stopSpeaking,
@@ -29,12 +31,11 @@ import {
 import { AiVoiceAvatar, type VoiceAvatarMode } from './AiVoiceAvatar';
 import {
   MOTION_DURATIONS,
-  buttonMotionProps,
-  chipLeftVariants,
   chipStaggerContainer,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { Language, SupportTicket } from '../types';
 import { SidebarScreenId } from './SideNav';
 
@@ -70,11 +71,11 @@ interface Props {
 }
 
 const HELP_SUGGESTIONS = [
-  'How do I pay by mobile number or bank account?',
+  'How do black holes form?',
+  'Explain quantum computing simply',
+  'Top 5 places to visit in India',
   'How does ₹20 payment invest my ₹80 rest amount?',
-  'How do I add a bank account or view my QR?',
   'How do I trade stocks in Trader mode?',
-  'How do I use Daily Spends & Monthly Targets?',
 ];
 
 const TICKET_CATEGORIES = [
@@ -99,6 +100,8 @@ export const HelpSupportPanel: React.FC<Props> = ({
 }) => {
   const prefersReduced = useReducedMotion();
   const [hasEnvKey, setHasEnvKey] = useState(false);
+  const [hasElevenLabsEnvKey, setHasElevenLabsEnvKey] = useState(false);
+  const [elevenLabsKeyInput, setElevenLabsKeyInput] = useState(() => getSavedElevenLabsKey());
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -115,7 +118,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
     {
       id: 'help-welcome',
       role: 'assistant',
-      text: 'Hi! I am your KoshWealth AI Help Assistant powered by Gemini. Ask me by typing or using Voice about UPI payments, QR scanning, bank accounts, stocks, daily spends, splits, or anything!',
+      text: 'Hi! I am KoshWealth Universal AI powered by Gemini. Ask me ANYTHING in the world — science, space, history, coding, cricket, recipes, math, world facts — or ask about KoshWealth UPI, stocks, splits & investing via Voice or Text!',
       source: geminiApiKey.trim() ? 'gemini-live' : 'local-engine',
       timestamp: 'Now',
     },
@@ -140,6 +143,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.hasGeminiEnvKey) setHasEnvKey(true);
+        if (d?.hasElevenLabsEnvKey) setHasElevenLabsEnvKey(true);
       })
       .catch(() => {});
   }, []);
@@ -315,23 +319,22 @@ export const HelpSupportPanel: React.FC<Props> = ({
         </div>
 
         {/* Quick "How to do this" Jumps */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           {[
             { label: 'UPI & Scanner', action: () => onJumpToScreen('upi') },
             { label: 'QR & Bank', action: onOpenQrBankModal },
             { label: 'Daily Spends', action: () => onJumpToScreen('spends') },
             { label: 'Stocks Trading', action: () => onJumpToScreen('trader') },
           ].map((btn) => (
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               key={btn.label}
-              type="button"
+              variant="secondary"
+              size="sm"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
               onClick={btn.action}
-              className="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
             >
               {btn.label}
-              <ArrowRight className="h-3 w-3 text-[#10B981]" />
-            </motion.button>
+            </Button>
           ))}
         </div>
       </motion.div>
@@ -349,19 +352,31 @@ export const HelpSupportPanel: React.FC<Props> = ({
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-extrabold text-[#0F172A] truncate">
-                  KoshWealth AI Assistant
+                  KoshWealth Universal AI Assistant
                 </h4>
                 <p className="text-[10px] text-slate-500 truncate">
                   {geminiApiKey.trim() || hasEnvKey
-                    ? 'Gemini Live Connected • Voice + Text'
-                    : 'Smart Payment & Website Help • Voice + Text'}
+                    ? 'Gemini Live Connected'
+                    : 'World Knowledge AI'}{' '}
+                  •{' '}
+                  {elevenLabsKeyInput.trim() || hasElevenLabsEnvKey
+                    ? 'ElevenLabs Voice ON'
+                    : 'Indian Voice + Text'}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant={liveTalkMode || isListening ? 'danger' : 'primary'}
+                size="sm"
+                leftIcon={
+                  liveTalkMode || isListening ? (
+                    <PhoneOff className="w-4 h-4" />
+                  ) : (
+                    <PhoneCall className="w-4 h-4" />
+                  )
+                }
                 onClick={() => {
                   if (liveTalkMode || isListening) {
                     setLiveTalkMode(false);
@@ -374,27 +389,20 @@ export const HelpSupportPanel: React.FC<Props> = ({
                     beginVoiceListen();
                   }
                 }}
-                className={`rounded-xl px-2.5 py-1 text-[10px] font-extrabold border flex items-center gap-1 cursor-pointer transition ${
-                  liveTalkMode || isListening
-                    ? 'bg-rose-500 text-white border-rose-500'
-                    : 'bg-emerald-500 text-white border-emerald-500 hover:bg-emerald-600'
-                }`}
               >
-                {liveTalkMode || isListening ? (
-                  <>
-                    <PhoneOff className="h-3 w-3" />
-                    End Talk
-                  </>
-                ) : (
-                  <>
-                    <PhoneCall className="h-3 w-3" />
-                    Talk Live
-                  </>
-                )}
-              </button>
+                {liveTalkMode || isListening ? 'End Talk' : 'Talk Live'}
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant={voiceEnabled ? 'primary' : 'secondary'}
+                size="sm"
+                leftIcon={
+                  voiceEnabled ? (
+                    <Volume2 className="w-4 h-4" />
+                  ) : (
+                    <VolumeX className="w-4 h-4" />
+                  )
+                }
                 onClick={() => {
                   unlockSpeechAndSound();
                   if (voiceEnabled) {
@@ -403,27 +411,18 @@ export const HelpSupportPanel: React.FC<Props> = ({
                   }
                   setVoiceEnabled((v) => !v);
                 }}
-                className={`rounded-xl px-2.5 py-1 text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
-                  voiceEnabled
-                    ? 'bg-[#10B981] text-[#0F172A] border-emerald-300'
-                    : 'bg-white text-slate-600 border-slate-200'
-                }`}
               >
-                {voiceEnabled ? (
-                  <Volume2 className="h-3 w-3" />
-                ) : (
-                  <VolumeX className="h-3 w-3" />
-                )}
                 {voiceEnabled ? 'Sound ON' : 'Muted'}
-              </button>
-              <button
-                type="button"
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<KeyRound className="w-4 h-4" />}
                 onClick={() => setShowKeyInput((v) => !v)}
-                className="rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
               >
-                <KeyRound className="h-3 w-3 text-[#10B981]" />
                 {geminiApiKey.trim() || hasEnvKey ? 'Gemini ON' : 'Gemini Key'}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -442,13 +441,15 @@ export const HelpSupportPanel: React.FC<Props> = ({
           {voiceNotice && (
             <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-[11px] font-semibold text-amber-800 flex items-center justify-between gap-2">
               <span>{voiceNotice}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 onClick={() => setVoiceNotice(null)}
-                className="font-extrabold cursor-pointer"
+                aria-label="Dismiss notice"
               >
                 ×
-              </button>
+              </Button>
             </div>
           )}
 
@@ -458,15 +459,32 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                className="px-4 py-2.5 bg-emerald-50/80 border-b border-emerald-200 flex gap-2"
+                className="px-4 py-2.5 bg-emerald-50/80 border-b border-emerald-200 space-y-2"
               >
-                <input
-                  type="password"
-                  value={geminiApiKey}
-                  onChange={(e) => onChangeGeminiKey(e.target.value)}
-                  placeholder="Paste GEMINI_API_KEY (optional — local AI works without key)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
-                />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    value={geminiApiKey}
+                    onChange={(e) => onChangeGeminiKey(e.target.value)}
+                    placeholder="Paste GEMINI_API_KEY (optional if set in .env)"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
+                  />
+                  <input
+                    type="password"
+                    value={elevenLabsKeyInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setElevenLabsKeyInput(val);
+                      saveElevenLabsKey(val);
+                    }}
+                    placeholder="Paste ELEVENLABS_API_KEY (optional if set in .env)"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
+                  />
+                </div>
+                <p className="text-[10px] text-emerald-900/80 font-semibold">
+                  You can also paste <code className="font-mono">ELEVENLABS_API_KEY=</code> directly in{' '}
+                  <code className="font-mono">.env</code> and hit Save — no restart required!
+                </p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -474,7 +492,7 @@ export const HelpSupportPanel: React.FC<Props> = ({
           {/* Suggested Questions */}
           <div className="px-4 py-2.5 border-b border-slate-100 bg-white">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Ask anything about payments or this website
+              Ask anything in the world or about KoshWealth
             </p>
             <motion.div
               variants={chipStaggerContainer}
@@ -483,17 +501,16 @@ export const HelpSupportPanel: React.FC<Props> = ({
               className="flex flex-wrap gap-1.5"
             >
               {HELP_SUGGESTIONS.map((q) => (
-                <motion.button
+                <Button
                   key={q}
-                  variants={chipLeftVariants}
-                  whileTap={{ scale: 0.97 }}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   disabled={isThinking}
                   onClick={() => void sendQuestion(q)}
-                  className="rounded-full bg-[#F6F5F0] hover:bg-emerald-50 border border-slate-200 hover:border-[#10B981] px-2.5 py-1 text-[10px] font-bold text-[#0F172A] cursor-pointer transition"
+                  className="!whitespace-normal !h-auto !min-h-[36px] !py-1.5 text-left"
                 >
                   {q}
-                </motion.button>
+                </Button>
               ))}
             </motion.div>
           </div>
@@ -521,8 +538,16 @@ export const HelpSupportPanel: React.FC<Props> = ({
                         <span className="text-[9px] font-extrabold text-[#10B981] uppercase">
                           {m.source === 'gemini-live' ? 'Gemini Live AI' : 'Neev AI Help'}
                         </span>
-                        <button
-                          type="button"
+                        <Button
+                          variant={speakingMsgId === m.id ? 'danger' : 'secondary'}
+                          size="sm"
+                          leftIcon={
+                            speakingMsgId === m.id ? (
+                              <Square className="w-4 h-4 fill-current" />
+                            ) : (
+                              <Volume2 className="w-4 h-4" />
+                            )
+                          }
                           onClick={() => {
                             if (speakingMsgId === m.id) {
                               stopSpeaking();
@@ -535,20 +560,9 @@ export const HelpSupportPanel: React.FC<Props> = ({
                               });
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#F6F5F0] hover:bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-[#0F172A] cursor-pointer"
                         >
-                          {speakingMsgId === m.id ? (
-                            <>
-                              <Square className="h-2.5 w-2.5 fill-current text-rose-500" />
-                              Stop
-                            </>
-                          ) : (
-                            <>
-                              <Volume2 className="h-2.5 w-2.5 text-[#10B981]" />
-                              Voice
-                            </>
-                          )}
-                        </button>
+                          {speakingMsgId === m.id ? 'Stop' : 'Voice'}
+                        </Button>
                       </div>
                     )}
                     <StreamingText
@@ -590,11 +604,13 @@ export const HelpSupportPanel: React.FC<Props> = ({
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask anything or tap Mic to talk like a person..."
+              placeholder="Ask anything in the world (science, history, coding, cricket, finance, UPI)..."
               className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
             />
-            <button
-              type="button"
+            <Button
+              variant={isListening ? 'danger' : 'secondary'}
+              size="md"
+              iconOnly
               onClick={() => {
                 if (isListening) {
                   setLiveTalkMode(false);
@@ -606,22 +622,21 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 beginVoiceListen();
               }}
               title={isListening ? 'Stop Voice Mic' : 'Talk like a person'}
-              className={`rounded-xl px-3 py-2.5 border cursor-pointer transition shrink-0 ${
-                isListening
-                  ? 'bg-rose-500 text-white border-rose-500 animate-pulse'
-                  : 'bg-[#F6F5F0] hover:bg-emerald-50 text-[#0F172A] border-slate-200'
-              }`}
+              aria-label={isListening ? 'Stop Voice Mic' : 'Talk like a person'}
+              className={isListening ? 'animate-pulse' : ''}
             >
-              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-            </button>
-            <motion.button
-              {...buttonMotionProps}
+              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
+              size="md"
+              iconOnly
               disabled={isThinking || !chatInput.trim()}
-              className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 px-3.5 py-2.5 text-[#06231B] font-extrabold cursor-pointer"
+              aria-label="Send message"
             >
-              <Send className="h-4 w-4" />
-            </motion.button>
+              <Send className="w-4 h-4" />
+            </Button>
           </form>
         </motion.div>
 
@@ -665,22 +680,19 @@ export const HelpSupportPanel: React.FC<Props> = ({
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">
                   Priority
                 </label>
-                <div className="grid grid-cols-2 rounded-xl bg-[#F6F5F0] p-1 border border-slate-200/70">
+                <div className="grid grid-cols-2 gap-2">
                   {(['Normal', 'Urgent'] as const).map((p) => (
-                    <button
+                    <Button
                       key={p}
-                      type="button"
+                      variant={
+                        priority === p ? (p === 'Urgent' ? 'danger' : 'primary') : 'secondary'
+                      }
+                      size="sm"
+                      fullWidth
                       onClick={() => setPriority(p)}
-                      className={`rounded-lg py-1 text-xs font-extrabold cursor-pointer transition ${
-                        priority === p
-                          ? p === 'Urgent'
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-[#0F172A] text-white'
-                          : 'text-slate-500'
-                      }`}
                     >
                       {p}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -724,14 +736,16 @@ export const HelpSupportPanel: React.FC<Props> = ({
               </p>
             )}
 
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               type="submit"
-              disabled={submittingTicket}
-              className="w-full rounded-xl bg-[#0F172A] hover:bg-[#06231B] py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={submittingTicket}
+              className="mt-4"
             >
               {submittingTicket ? 'Submitting Ticket...' : 'Submit Support Ticket'}
-            </motion.button>
+            </Button>
           </form>
 
           {/* My Raised Tickets List */}
@@ -776,18 +790,19 @@ export const HelpSupportPanel: React.FC<Props> = ({
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        variant={t.status === 'Open' ? 'primary' : 'secondary'}
+                        size="sm"
                         onClick={() =>
                           void onToggleTicketStatus(
                             t.id,
                             t.status === 'Open' ? 'Resolved' : 'Open'
                           )
                         }
-                        className="text-[10px] font-extrabold text-[#10B981] hover:text-[#0F172A] cursor-pointer shrink-0"
+                        className="shrink-0"
                       >
                         {t.status === 'Open' ? 'Mark Resolved ✓' : 'Reopen'}
-                      </button>
+                      </Button>
                     </div>
 
                     <p className="text-xs font-extrabold text-slate-900">{t.subject}</p>

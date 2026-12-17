@@ -60,47 +60,57 @@ export function unlockSpeechAndSound(): void {
 }
 
 /**
- * Plays crisp synthesized sound-effects (zero external audio files needed)
+ * Plays warm, studio-crafted dual-harmonic sound-effects for chat & mic cues.
  */
 export function playChatTone(kind: 'listen-start' | 'ai-reply' | 'mic-stop'): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
+    const playNote = (
+      freq: number,
+      startOffset: number,
+      dur: number,
+      peak: number,
+      type: OscillatorType = 'sine'
+    ) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(peak, now + startOffset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + dur + 0.02);
+    };
 
     if (kind === 'listen-start') {
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      // Bright conversational wake chime (C6 -> E6)
+      playNote(1046.5, 0, 0.11, 0.055, 'sine');
+      playNote(1318.51, 0.055, 0.15, 0.06, 'triangle');
     } else if (kind === 'ai-reply') {
-      osc.frequency.setValueAtTime(640, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-      gain.gain.setValueAtTime(0.045, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.16);
+      // Subtle studio fifth chime (G5 -> D6) that leads gently into ElevenLabs speech
+      playNote(783.99, 0, 0.12, 0.032, 'sine');
+      playNote(1174.66, 0.05, 0.16, 0.028, 'sine');
     } else {
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(340, now + 0.1);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.13);
+      // Soft settle down tone (E5 -> C5)
+      playNote(659.25, 0, 0.09, 0.045, 'sine');
+      playNote(523.25, 0.05, 0.12, 0.04, 'sine');
     }
   } catch {
     // ignore audio synth errors
+  }
+}
+
+export function isPaymentSoundEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem('paytm_neev_pay_sound') !== 'off';
+  } catch {
+    return true;
   }
 }
 
@@ -108,6 +118,7 @@ export function playChatTone(kind: 'listen-start' | 'ai-reply' | 'mic-stop'): vo
  * Plays a crisp metallic coin-spin initiation ping when payment processing starts.
  */
 export function playPaymentProcessingSound(): void {
+  if (!isPaymentSoundEnabled()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
@@ -146,48 +157,65 @@ export function playPaymentProcessingSound(): void {
 }
 
 /**
- * Synthesizes a realistic metallic coin-drop / coin-generated "ting-clink" sound effect.
- * Uses classic dual-tone metallic partials (B5/E6/B6 + subtle bounce harmonic) without any voice speech.
+ * Synthesizes a realistic metallic "coin feel" drop-and-bounce clink sound effect.
+ * Combines authentic brass/gold coin ring partials (B5 -> E6 -> B6 + inharmonic coin shimmer),
+ * a crisp percussive strike transient, and accelerating bounce intervals (clink... clink-clink-tick).
  */
-export function playCoinGeneratedSound(coinCount = 2): void {
+export function playCoinGeneratedSound(coinCount = 3): void {
+  if (!isPaymentSoundEnabled()) return;
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
     const now = ctx.currentTime;
-    const hits = Math.max(1, Math.min(4, Math.round(coinCount)));
+    const hits = Math.max(1, Math.min(5, Math.round(coinCount)));
+    // Accelerating coin bounce offsets simulate physical coin drops onto a tray/vault
+    const offsets = [0, 0.085, 0.148, 0.195, 0.232];
 
     for (let i = 0; i < hits; i += 1) {
-      const start = now + i * 0.085;
-      // Slight upward pitch variation per coin so multiple coins feel alive
-      const pitchShift = 1 + i * 0.06;
+      const start = now + (offsets[i] ?? i * 0.075);
+      const decayScale = Math.max(0.45, 1 - i * 0.12);
+      const pitchShift = 1 + i * 0.055;
 
-      // Primary coin strike partial (~1975 Hz B6)
+      // Fundamental metallic coin body (B5 -> E6 jump on first coin, bright cling on bounces)
       const primary = ctx.createOscillator();
       const primaryGain = ctx.createGain();
       primary.type = 'sine';
-      primary.frequency.setValueAtTime(987.77 * pitchShift, start); // B5
-      primary.frequency.setValueAtTime(1318.51 * pitchShift, start + 0.045); // E6 classic coin leap
+      primary.frequency.setValueAtTime(1046.5 * pitchShift, start); // C6 / crisp coin strike
+      primary.frequency.setValueAtTime(1318.51 * pitchShift, start + 0.036); // E6 classic coin ring
       primaryGain.gain.setValueAtTime(0.001, start);
-      primaryGain.gain.exponentialRampToValueAtTime(0.11, start + 0.008);
-      primaryGain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+      primaryGain.gain.exponentialRampToValueAtTime(0.14 * decayScale, start + 0.005);
+      primaryGain.gain.exponentialRampToValueAtTime(0.001, start + 0.24 * decayScale + 0.04);
       primary.connect(primaryGain);
       primaryGain.connect(ctx.destination);
       primary.start(start);
-      primary.stop(start + 0.26);
+      primary.stop(start + 0.3);
 
-      // Metallic bell overtone (~2637 Hz E7 -> ~3951 Hz B7)
-      const shimmer = ctx.createOscillator();
-      const shimmerGain = ctx.createGain();
-      shimmer.type = 'triangle';
-      shimmer.frequency.setValueAtTime(2637.02 * pitchShift, start);
-      shimmer.frequency.exponentialRampToValueAtTime(3135.96 * pitchShift, start + 0.05);
-      shimmerGain.gain.setValueAtTime(0.001, start);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.045, start + 0.006);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
-      shimmer.connect(shimmerGain);
-      shimmerGain.connect(ctx.destination);
-      shimmer.start(start);
-      shimmer.stop(start + 0.18);
+      // High metallic bell overtone (~2637 Hz E7 -> ~3951 Hz B7)
+      const overtone = ctx.createOscillator();
+      const overtoneGain = ctx.createGain();
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(2637.02 * pitchShift, start);
+      overtone.frequency.exponentialRampToValueAtTime(3951.07 * pitchShift, start + 0.045);
+      overtoneGain.gain.setValueAtTime(0.001, start);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.06 * decayScale, start + 0.004);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.001, start + 0.17 * decayScale);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(ctx.destination);
+      overtone.start(start);
+      overtone.stop(start + 0.2);
+
+      // Crisp metallic contact transient (~4698 Hz D8 partial) for tactile "coin clink" feel
+      const clink = ctx.createOscillator();
+      const clinkGain = ctx.createGain();
+      clink.type = 'sine';
+      clink.frequency.setValueAtTime(4698.63 * pitchShift, start);
+      clinkGain.gain.setValueAtTime(0.001, start);
+      clinkGain.gain.exponentialRampToValueAtTime(0.042 * decayScale, start + 0.002);
+      clinkGain.gain.exponentialRampToValueAtTime(0.001, start + 0.055);
+      clink.connect(clinkGain);
+      clinkGain.connect(ctx.destination);
+      clink.start(start);
+      clink.stop(start + 0.065);
     }
   } catch {
     // ignore audio synth errors
@@ -195,7 +223,7 @@ export function playCoinGeneratedSound(coinCount = 2): void {
 }
 
 /**
- * Plays a short UPI success chime followed by a crisp coin-generated clink effect (no AI speech).
+ * Plays a short UPI success chime followed by a crisp metallic coin-feel clink effect (no AI speech).
  */
 export function playPaymentSuccessSound(opts?: {
   totalPaid?: number;
@@ -204,6 +232,7 @@ export function playPaymentSuccessSound(opts?: {
   announceVoice?: boolean;
   language?: Language;
 }): void {
+  if (!isPaymentSoundEnabled()) return;
   const ctx = getAudioContext();
   if (ctx) {
     try {
@@ -211,7 +240,7 @@ export function playPaymentSuccessSound(opts?: {
       // Fast 2-note confirmation ding (G5 -> D6) before coin clinks drop in
       const confirmDing = [
         { freq: 783.99, offset: 0, dur: 0.11, peak: 0.085 },
-        { freq: 1174.66, offset: 0.07, dur: 0.14, peak: 0.095 },
+        { freq: 1174.66, offset: 0.065, dur: 0.14, peak: 0.095 },
       ];
       confirmDing.forEach(({ freq, offset, dur, peak }) => {
         const osc = ctx.createOscillator();
@@ -231,16 +260,62 @@ export function playPaymentSuccessSound(opts?: {
     }
   }
 
-  // Follow right after the short confirmation ding (~140ms) with crisp metallic coin-generated clinks
-  const coinDrops = opts?.sweptAmount && opts.sweptAmount > 0 ? 3 : 2;
+  // Follow right after the short confirmation ding (~115ms) with tactile metallic coin bounces
+  const coinDrops = opts?.sweptAmount && opts.sweptAmount > 0 ? 4 : 3;
   if (typeof window !== 'undefined') {
     window.setTimeout(() => {
       playCoinGeneratedSound(coinDrops);
-    }, 135);
+    }, 115);
+  }
+}
+
+const ELEVENLABS_STORAGE_KEY = 'koshwealth_elevenlabs_key';
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeAudioUrl: string | null = null;
+let speechRequestSeq = 0;
+
+export function getSavedElevenLabsKey(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(ELEVENLABS_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveElevenLabsKey(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = key.trim();
+    if (clean) {
+      window.localStorage.setItem(ELEVENLABS_STORAGE_KEY, clean);
+    } else {
+      window.localStorage.removeItem(ELEVENLABS_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
   }
 }
 
 export function stopSpeaking(): void {
+  speechRequestSeq += 1;
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.src = '';
+    } catch {
+      // ignore pause errors
+    }
+    activeAudioEl = null;
+  }
+  if (activeAudioUrl) {
+    try {
+      URL.revokeObjectURL(activeAudioUrl);
+    } catch {
+      // ignore revoke errors
+    }
+    activeAudioUrl = null;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -361,9 +436,9 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   }
 }
 
-export function speakChatMessage(
-  text: string,
-  language: Language = 'en',
+function speakWithBrowserSpeech(
+  clean: string,
+  language: Language,
   callbacks?: {
     onStart?: () => void;
     onEnd?: () => void;
@@ -373,12 +448,6 @@ export function speakChatMessage(
     callbacks?.onEnd?.();
     return false;
   }
-  const clean = sanitizeTextForSpeech(text);
-  if (!clean) {
-    callbacks?.onEnd?.();
-    return false;
-  }
-
   try {
     window.speechSynthesis.cancel();
     const utterance = new window.SpeechSynthesisUtterance(clean);
@@ -412,6 +481,105 @@ export function speakChatMessage(
     callbacks?.onEnd?.();
     return false;
   }
+}
+
+export function prepareNaturalSpeechText(clean: string, maxChars = 1050): string {
+  const expanded = clean
+    .replace(/(\d)\s*%/g, '$1 percent')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (expanded.length <= maxChars) return expanded;
+  const slice = expanded.slice(0, maxChars);
+  const lastEnd = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+  if (lastEnd > maxChars * 0.45) {
+    return slice.slice(0, lastEnd + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(' ');
+  return (lastSpace > 0 ? slice.slice(0, lastSpace) : slice).trim();
+}
+
+export function speakChatMessage(
+  text: string,
+  language: Language = 'en',
+  callbacks?: {
+    onStart?: () => void;
+    onEnd?: () => void;
+  }
+): boolean {
+  const clean = sanitizeTextForSpeech(text);
+  if (!clean) {
+    callbacks?.onEnd?.();
+    return false;
+  }
+  if (typeof window === 'undefined') {
+    callbacks?.onEnd?.();
+    return false;
+  }
+
+  stopSpeaking();
+  const seq = speechRequestSeq;
+  const savedKey = getSavedElevenLabsKey();
+  const naturalText = prepareNaturalSpeechText(clean, 1050);
+
+  void (async () => {
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: naturalText,
+          language,
+          apiKey: savedKey || undefined,
+        }),
+      });
+      if (seq !== speechRequestSeq) return;
+
+      const ctype = res.headers.get('content-type') || '';
+      if (res.ok && ctype.includes('audio/')) {
+        const blob = await res.blob();
+        if (seq !== speechRequestSeq) return;
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        activeAudioUrl = url;
+        activeAudioEl = audio;
+
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          if (activeAudioEl === audio) activeAudioEl = null;
+          if (activeAudioUrl === url) activeAudioUrl = null;
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            // ignore
+          }
+          callbacks?.onEnd?.();
+        };
+
+        audio.onplay = () => callbacks?.onStart?.();
+        audio.onended = done;
+        audio.onerror = () => {
+          if (seq !== speechRequestSeq) {
+            done();
+            return;
+          }
+          done();
+          speakWithBrowserSpeech(clean, language, callbacks);
+        };
+
+        await audio.play();
+        return;
+      }
+    } catch {
+      // Fall back cleanly to Indian browser voice
+    }
+
+    if (seq !== speechRequestSeq) return;
+    speakWithBrowserSpeech(clean, language, callbacks);
+  })();
+
+  return true;
 }
 
 interface SpeechRecognitionAlternativeLike {

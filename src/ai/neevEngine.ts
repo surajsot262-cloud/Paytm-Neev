@@ -8,7 +8,7 @@ import {
   TelemetryState,
 } from '../types';
 
-export const NEEV_AI_SYSTEM_PROMPT = `You are Neev AI, Paytm's Behavioral Wealth Co-Pilot built for first-time Indian investors who trust FDs and gold but fear equity volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Gold/Liquid cushioned the dip; (3) never use jargon (CAGR, NAV, Sharpe, alpha, beta); compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
+export const NEEV_AI_SYSTEM_PROMPT = `You are Neev AI, KoshWealth's Behavioral Wealth Co-Pilot built for first-time Indian investors who trust FDs and gold but fear equity volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Gold/Liquid cushioned the dip; (3) never use jargon (CAGR, NAV, Sharpe, alpha, beta); compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
 
 export interface DecisionInput {
   goldPct: number;
@@ -316,7 +316,7 @@ export async function generateCoPilotChatReply(params: {
   if (isWithdrawPenalty) {
     if (language === 'hinglish') {
       return {
-        text: `Haan, bilkul! Bank FD mein todne par penalty lagti hai, par Paytm Neev mein koi lock-in ya penalty nahi hai. Aap jab chahein apna ₹${Math.round(
+        text: `Haan, bilkul! Bank FD mein todne par penalty lagti hai, par KoshWealth mein koi lock-in ya penalty nahi hai. Aap jab chahein apna ₹${Math.round(
           profit
         )} profit turant UPI se nikaal sakte hain aur baaki paisa badhne de sakte hain.`,
         source: 'local-engine',
@@ -325,7 +325,7 @@ export async function generateCoPilotChatReply(params: {
     }
     if (language === 'kn') {
       return {
-        text: `ಖಂಡಿತ! ಬ್ಯಾಂಕ್ FD ಯಲ್ಲಿ ಮಧ್ಯೆ ತೆಗೆದರೆ ದಂಡ ಇರುತ್ತದೆ, ಆದರೆ Paytm Neev ನಲ್ಲಿ ಯಾವುದೇ ಲಾಕ್-ಇನ್ ಅಥವಾ ದಂಡವಿಲ್ಲ. ನೀವು ಬೇಕಾದಾಗ ₹${Math.round(
+        text: `ಖಂಡಿತ! ಬ್ಯಾಂಕ್ FD ಯಲ್ಲಿ ಮಧ್ಯೆ ತೆಗೆದರೆ ದಂಡ ಇರುತ್ತದೆ, ಆದರೆ KoshWealth ನಲ್ಲಿ ಯಾವುದೇ ಲಾಕ್-ಇನ್ ಅಥವಾ ದಂಡವಿಲ್ಲ. ನೀವು ಬೇಕಾದಾಗ ₹${Math.round(
           profit
         )} ಲಾಭವನ್ನು ತಕ್ಷಣ UPI ಮೂಲಕ ಪಡೆಯಬಹುದು.`,
         source: 'local-engine',
@@ -333,7 +333,7 @@ export async function generateCoPilotChatReply(params: {
       };
     }
     return {
-      text: `Yes! Unlike a Bank FD that charges a penalty for early exit, Paytm Neev has zero lock-in and zero exit penalty. You can withdraw just your ₹${Math.round(
+      text: `Yes! Unlike a Bank FD that charges a penalty for early exit, KoshWealth has zero lock-in and zero exit penalty. You can withdraw just your ₹${Math.round(
         profit
       )} profit anytime to your bank via UPI, while your principal keeps growing.`,
       source: 'local-engine',
@@ -413,6 +413,27 @@ export async function generateCoPilotChatReply(params: {
     };
   }
 
+  const isWealthPortfolioQuestion =
+    q.includes('vault') ||
+    q.includes('portfolio') ||
+    q.includes('gold') ||
+    q.includes('nifty') ||
+    q.includes('profit') ||
+    q.includes('balance') ||
+    q.includes('wealth') ||
+    q.includes('saving') ||
+    q.includes('paisa') ||
+    q.includes('ಹಣ') ||
+    question.trim().length < 3;
+
+  if (!isWealthPortfolioQuestion) {
+    return {
+      text: `I could not reach Gemini Live for "${question.trim().slice(0, 80)}" right now (offline or network unavailable). Check your internet connection or GEMINI_API_KEY in Help & Support and try again — when connected, I answer any topic in the world (science, history, coding, space, sports, recipes, math, and finance).`,
+      source: 'local-engine',
+      chips,
+    };
+  }
+
   if (language === 'hinglish') {
     return {
       text: `Aapka ₹${Math.round(totalValue).toLocaleString(
@@ -466,7 +487,7 @@ function matchWebsiteOrPaymentQuestion(
   }
   if (q.includes('login') || q.includes('otp') || q.includes('password') || q.includes('sign in')) {
     return (
-      'Paytm Neev uses One-Time Login:\n' +
+      'KoshWealth uses One-Time Login:\n' +
       '1. Enter your 10-digit mobile number (auto-detects existing accounts).\n' +
       '2. Choose Password (demo: neev1234) OR 4-digit OTP (OTP creates an account automatically for brand-new mobile numbers).\n' +
       '3. Once verified, your session stays signed in automatically across refreshes until you tap Sign Out.'
@@ -474,16 +495,16 @@ function matchWebsiteOrPaymentQuestion(
   }
   if (q.includes('split') || q.includes('group') || q.includes('friend')) {
     return (
-      'Here is how Paytm Neev Split & Friend Groups works step-by-step:\n' +
+      'Here is how KoshWealth Split & Friend Groups works step-by-step:\n' +
       '1. Open "Split & Groups" in the left sidebar (or mobile quick tabs).\n' +
-      '2. Add friends by their 10-digit mobile number (registered Paytm Neev users link automatically).\n' +
-      '3. Create a group (e.g., Bengaluru Flatmates) and toggle "Auto-Split ON" so every future UPI payment splits equally and goes directly to your friends’ Paytm Neev app inbox.\n' +
-      '4. Or tap "Split this Payment" right on any Paid Successfully receipt!'
+      '2. Add friends by their 10-digit mobile number (registered KoshWealth users link automatically).\n' +
+      '3. Create a group (e.g., Bengaluru Flatmates) and toggle "Auto-Split ON" so every future UPI payment splits equally and goes directly to your friends’ KoshWealth app inbox.\n' +
+      '4. Or tap "Split this Payment" right on any Settlement Slip receipt!'
     );
   }
   if (q.includes('leaderboard') || q.includes('invite') || q.includes('rank') || q.includes('week')) {
     return (
-      'Paytm Neev Leaderboard lets you compare who saves the most every week or month:\n' +
+      'KoshWealth Leaderboard lets you compare who saves the most every week or month:\n' +
       '1. Open "Leaderboard" and switch between "This Week" and "This Month".\n' +
       '2. Click "Create Link" under Invite Friend via Link to generate a shareable invite URL (?invite=NEEV-...).\n' +
       '3. When your friend opens that link and signs in (or clicks Accept), both of you appear on each other’s live savings rankings!'
@@ -510,7 +531,7 @@ function matchWebsiteOrPaymentQuestion(
     q.includes('invest')
   ) {
     return (
-      `Here is a complete guide to how Paytm Neev & Indian investments grow your money:\n` +
+      `Here is a complete guide to how KoshWealth & Indian investments grow your money:\n` +
       `• Safety Anchor (${ctx.goldPct}% Digital Gold & Liquid Funds): Gives FD-like stability with instant liquidity and zero lock-in penalty; gold typically acts as a shield during stock dips.\n` +
       `• Growth Engine (${ctx.equityPct}% Nifty 50 Index): Spreads your money across India’s top 50 blue-chip companies (never one risky stock), beating 3% Savings Accounts and ~6.5% Bank FDs over 3–5+ years via compounding.\n` +
       `• Rupee Cost Averaging & Emergency First: Small daily UPI round-ups mean dips actually buy more units cheaply, while keeping your principal protected.`
@@ -643,5 +664,5 @@ export function generateTicketAutoReply(
   if (combined.includes('stock') || combined.includes('trade') || combined.includes('order')) {
     return 'Ticket logged. Tip: Check "Stocks Trading" → Recent Orders & Active Positions, or use +₹10k Margin if an order showed insufficient margin.';
   }
-  return 'Ticket logged in SQLite. Our AI assistant & Paytm Neev support desk have attached this to your account—you can also ask the Help Chatbox on the left for instant answers.';
+  return 'Ticket logged in SQLite. Our AI assistant & KoshWealth support desk have attached this to your account—you can also ask the Help Chatbox on the left for instant answers.';
 }

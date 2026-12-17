@@ -25,15 +25,13 @@ import {
 import { AiVoiceAvatar, type VoiceAvatarMode } from './AiVoiceAvatar';
 import {
   MOTION_DURATIONS,
-  MOTION_EASINGS,
   MOTION_SPRING,
-  buttonMotionProps,
-  chipLeftVariants,
   chipStaggerContainer,
   modalBackdropVariants,
   sheetSlideVariants,
 } from '../motion/tokens';
 import { ChatActionChipId, ChatMessage, Language } from '../types';
+import { Button } from './ui/Button';
 
 interface Props {
   isOpen: boolean;
@@ -178,45 +176,28 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
       {/* Persistent Bottom-Right Floating Neev Sahayak Button (pulse ring every 4s, stops when opened) */}
       <AnimatePresence>
         {!isOpen && (
-          <motion.button
+          <motion.div
             key="sahayak-fab"
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
-            whileHover={prefersReduced ? undefined : { scale: 1.05, y: -1.5 }}
-            whileTap={{ scale: 0.97 }}
             transition={MOTION_SPRING}
-            type="button"
-            onClick={() => onToggleOpen(true)}
-            aria-label="Ask Neev AI"
-            className="absolute bottom-[68px] right-3 z-30 flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0F172A] to-[#064E3B] pl-2 pr-3 py-1.5 text-white shadow-[0_10px_25px_-5px_rgba(0,41,112,0.55)] border border-[#10B981]/60 cursor-pointer"
+            className="absolute bottom-[74px] right-3 z-30"
           >
-            {/* Soft pulse ring every 4s */}
-            {!prefersReduced && (
-              <motion.span
-                animate={{
-                  scale: [1, 1.25],
-                  opacity: [0.55, 0],
-                }}
-                transition={{
-                  duration: 0.9,
-                  repeat: Infinity,
-                  repeatDelay: 3.1,
-                  ease: MOTION_EASINGS.loop,
-                }}
-                className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-[#10B981]"
-              />
-            )}
-            <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-[#10B981] text-[#06231B]">
-              <Bot className="h-4 w-4" />
-              <span
-                className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-white ${
-                  hasUnreadNudge ? 'bg-amber-400' : 'bg-emerald-400'
-                }`}
-              />
-            </span>
-            <span className="text-[11px] font-extrabold tracking-tight">Ask Neev AI</span>
-          </motion.button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => onToggleOpen(true)}
+              aria-label="Ask Neev AI"
+              leftIcon={<Bot className="w-4 h-4" />}
+              className="rounded-full shadow-lg relative"
+            >
+              Ask Neev AI
+              {hasUnreadNudge && (
+                <span className="h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white shrink-0" />
+              )}
+            </Button>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -240,20 +221,28 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
               className="rounded-t-[26px] bg-white shadow-2xl border-t border-emerald-200 flex flex-col max-h-[88%] sm:max-h-[84%]"
             >
               {/* Drawer Header */}
-              <div className="bg-gradient-to-r from-[#0F172A] to-[#003f9e] px-3.5 py-2.5 rounded-t-[26px] text-white flex flex-wrap items-center justify-between gap-1.5">
+              <div className="bg-gradient-to-r from-[#0F172A] to-[#064E3B] px-3.5 py-2.5 rounded-t-[26px] text-white flex flex-wrap items-center justify-between gap-1.5">
                 <div className="flex items-center gap-2">
                   <div className="h-7 w-7 rounded-full bg-[#10B981] text-[#06231B] flex items-center justify-center shadow-xs">
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-extrabold leading-tight">Neev Sahayak AI</h4>
-                    <p className="text-[9px] text-emerald-200">Gemini Voice &amp; Text Chat</p>
+                    <h4 className="text-xs font-extrabold leading-tight">Neev Sahayak Universal AI</h4>
+                    <p className="text-[9px] text-emerald-200">Ask Anything in the World • Voice &amp; Text</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Button
+                    variant={liveTalkMode || isListening ? 'danger' : 'primary'}
+                    size="sm"
+                    leftIcon={
+                      liveTalkMode || isListening ? (
+                        <PhoneOff className="w-4 h-4" />
+                      ) : (
+                        <PhoneCall className="w-4 h-4" />
+                      )
+                    }
                     onClick={() => {
                       if (liveTalkMode || isListening) {
                         setLiveTalkMode(false);
@@ -266,27 +255,20 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                         beginVoiceListen();
                       }
                     }}
-                    className={`rounded-lg px-2 py-1 text-[9px] font-extrabold border flex items-center gap-1 cursor-pointer transition ${
-                      liveTalkMode || isListening
-                        ? 'bg-rose-500 text-white border-rose-300'
-                        : 'bg-emerald-500 text-white border-emerald-300'
-                    }`}
                   >
-                    {liveTalkMode || isListening ? (
-                      <>
-                        <PhoneOff className="h-3 w-3" />
-                        <span>End Talk</span>
-                      </>
-                    ) : (
-                      <>
-                        <PhoneCall className="h-3 w-3" />
-                        <span>Talk Live</span>
-                      </>
-                    )}
-                  </button>
+                    {liveTalkMode || isListening ? 'End Talk' : 'Talk Live'}
+                  </Button>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant={voiceEnabled ? 'primary' : 'secondary'}
+                    size="sm"
+                    leftIcon={
+                      voiceEnabled ? (
+                        <Volume2 className="w-4 h-4" />
+                      ) : (
+                        <VolumeX className="w-4 h-4" />
+                      )
+                    }
                     onClick={() => {
                       unlockSpeechAndSound();
                       if (voiceEnabled) {
@@ -296,50 +278,32 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                       setVoiceEnabled((v) => !v);
                     }}
                     title={voiceEnabled ? 'Mute AI Voice' : 'Enable AI Voice Reply'}
-                    className={`rounded-lg px-1.5 py-1 text-[9px] font-extrabold border flex items-center gap-1 cursor-pointer transition ${
-                      voiceEnabled
-                        ? 'bg-[#10B981] text-[#06231B] border-emerald-300'
-                        : 'bg-white/10 text-white/80 border-white/20'
-                    }`}
                   >
-                    {voiceEnabled ? (
-                      <Volume2 className="h-3 w-3" />
-                    ) : (
-                      <VolumeX className="h-3 w-3" />
-                    )}
-                    <span>{voiceEnabled ? 'Sound' : 'Muted'}</span>
-                  </button>
-                  <div className="flex rounded-lg bg-white/15 p-0.5 border border-white/15">
+                    {voiceEnabled ? 'Sound' : 'Muted'}
+                  </Button>
+                  <div className="flex rounded-xl bg-white/15 p-0.5 border border-white/15 gap-0.5">
                     {LANG_PILLS.map((pill) => (
-                      <button
+                      <Button
                         key={pill.id}
-                        type="button"
+                        variant={language === pill.id ? 'primary' : 'ghost'}
+                        size="sm"
                         onClick={() => onChangeLanguage(pill.id)}
-                        className={`relative rounded-md px-1.5 py-0.5 text-[9px] font-bold transition cursor-pointer ${
-                          language === pill.id
-                            ? 'text-[#06231B]'
-                            : 'text-white/85 hover:text-white'
-                        }`}
+                        className={language === pill.id ? '' : '!text-white hover:!bg-white/15'}
                       >
-                        {language === pill.id && (
-                          <motion.span
-                            layoutId="sahayakLangPill"
-                            transition={MOTION_SPRING}
-                            className="absolute inset-0 rounded-md bg-[#10B981]"
-                          />
-                        )}
-                        <span className="relative z-10">{pill.label}</span>
-                      </button>
+                        {pill.label}
+                      </Button>
                     ))}
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     onClick={() => onToggleOpen(false)}
                     aria-label="Close Neev Sahayak"
-                    className="rounded-full p-1 text-white/80 hover:bg-white/15 cursor-pointer"
+                    className="!text-white hover:!bg-white/15"
                   >
-                    <X className="h-4 w-4" />
-                  </button>
+                    <X className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
 
@@ -359,20 +323,22 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
               {voiceNotice && (
                 <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[10px] font-semibold text-amber-800 flex items-center justify-between gap-2">
                   <span>{voiceNotice}</span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     onClick={() => setVoiceNotice(null)}
-                    className="font-extrabold cursor-pointer"
+                    aria-label="Dismiss notice"
                   >
-                    ×
-                  </button>
+                    <X className="w-4 h-4" />
+                  </Button>
                 </div>
               )}
 
               {/* One-Tap Suggested Questions (stagger in from left) */}
               <div className="px-3 pt-2.5 pb-1.5 border-b border-slate-100 bg-[#F6F5F0]/70">
                 <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Tap a common question
+                  Ask anything in the world or tap a quick prompt
                 </p>
                 <motion.div
                   key={`sahayak-chips-${language}`}
@@ -381,18 +347,22 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                   animate="visible"
                   className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"
                 >
-                  {QUICK_FEAR_PROMPTS[language].map((prompt) => (
-                    <motion.button
+                  {[
+                    ...QUICK_FEAR_PROMPTS[language],
+                    ...(language === 'en'
+                      ? ['How do black holes form?', 'Explain AI in simple words', 'Who won the 2011 World Cup?']
+                      : []),
+                  ].map((prompt) => (
+                    <Button
                       key={prompt}
-                      variants={chipLeftVariants}
-                      whileTap={{ scale: 0.97 }}
-                      type="button"
+                      variant="secondary"
+                      size="sm"
                       disabled={isThinking}
                       onClick={() => onSendQuestion(prompt)}
-                      className="shrink-0 rounded-full bg-white hover:bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] shadow-2xs transition cursor-pointer"
+                      className="shrink-0"
                     >
                       {prompt}
-                    </motion.button>
+                    </Button>
                   ))}
                 </motion.div>
               </div>
@@ -422,9 +392,17 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                           animateStream={msg.role === 'assistant' && msg.id === streamedId}
                         />
                         {msg.role === 'assistant' && (
-                          <div className="mt-1.5 flex items-center justify-end">
-                            <button
-                              type="button"
+                          <div className="mt-2 flex items-center justify-end">
+                            <Button
+                              variant={speakingMsgId === msg.id ? 'danger' : 'secondary'}
+                              size="sm"
+                              leftIcon={
+                                speakingMsgId === msg.id ? (
+                                  <Square className="w-4 h-4 fill-current" />
+                                ) : (
+                                  <Volume2 className="w-4 h-4" />
+                                )
+                              }
                               onClick={() => {
                                 if (speakingMsgId === msg.id) {
                                   stopSpeaking();
@@ -437,40 +415,24 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                                   });
                                 }
                               }}
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 hover:bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-[#0F172A] cursor-pointer"
                             >
-                              {speakingMsgId === msg.id ? (
-                                <>
-                                  <Square className="h-2.5 w-2.5 fill-current text-rose-500" />
-                                  Stop
-                                </>
-                              ) : (
-                                <>
-                                  <Volume2 className="h-2.5 w-2.5 text-[#10B981]" />
-                                  Listen
-                                </>
-                              )}
-                            </button>
+                              {speakingMsgId === msg.id ? 'Stop' : 'Listen'}
+                            </Button>
                           </div>
                         )}
                       </div>
 
                       {msg.role === 'assistant' && msg.chips && msg.chips.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <div className="mt-2 flex flex-wrap gap-2">
                           {msg.chips.map((chip) => (
-                            <motion.button
-                              {...buttonMotionProps}
+                            <Button
                               key={chip.id}
-                              type="button"
+                              variant={chip.id === 'keep-growing' ? 'primary' : 'secondary'}
+                              size="sm"
                               onClick={() => onActionChipClick(chip.id)}
-                              className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold border cursor-pointer ${
-                                chip.id === 'keep-growing'
-                                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
-                                  : 'bg-emerald-50 hover:bg-cyan-100 text-[#0F172A] border-emerald-300'
-                              }`}
                             >
                               {chip.label}
-                            </motion.button>
+                            </Button>
                           ))}
                         </div>
                       )}
@@ -516,15 +478,17 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     language === 'hinglish'
-                      ? 'Kuch bhi poochein ya Mic dabayein...'
+                      ? 'Duniya ka koi bhi sawaal poochein ya Mic dabayein...'
                       : language === 'kn'
-                      ? 'ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಮಾತಾಡಿ...'
-                      : 'Ask anything or tap Mic to talk...'
+                      ? 'ಜಗತ್ತಿನ ಯಾವುದೇ ವಿಷಯ ಕೇಳಿ ಅಥವಾ ಮಾತಾಡಿ...'
+                      : 'Ask anything in the world or tap Mic to talk...'
                   }
                   className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs text-slate-800 focus:border-[#10B981] focus:outline-none"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant={isListening ? 'danger' : 'secondary'}
+                  size="md"
+                  iconOnly
                   onClick={() => {
                     if (isListening) {
                       setLiveTalkMode(false);
@@ -536,22 +500,21 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                     beginVoiceListen();
                   }}
                   title={isListening ? 'Stop Voice Input' : 'Talk like a person'}
-                  className={`rounded-xl p-2 border cursor-pointer transition shrink-0 ${
-                    isListening
-                      ? 'bg-rose-500 text-white border-rose-500 animate-pulse'
-                      : 'bg-[#F6F5F0] hover:bg-emerald-50 text-[#0F172A] border-slate-200'
-                  }`}
+                  aria-label={isListening ? 'Stop Voice Input' : 'Talk like a person'}
+                  className={isListening ? 'animate-pulse' : ''}
                 >
-                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                <motion.button
-                  {...buttonMotionProps}
+                  {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
+                  iconOnly
                   disabled={isThinking || !draft.trim()}
-                  className="rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-50 p-2 text-[#06231B] cursor-pointer"
+                  aria-label="Send message"
                 >
-                  <Send className="h-4 w-4" />
-                </motion.button>
+                  <Send className="w-4 h-4" />
+                </Button>
               </form>
             </motion.div>
           </motion.div>

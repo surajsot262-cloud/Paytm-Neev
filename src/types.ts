@@ -18,6 +18,15 @@ export interface UpiMerchantPreset {
   emoji: string;
 }
 
+export type TxStatus = 'success' | 'pending' | 'failed' | 'processing_too_long';
+
+export type FailureReasonCode =
+  | 'bank_down'
+  | 'timeout'
+  | 'debit-but-no-credit'
+  | 'daily_limit'
+  | 'wrong_upi_pin';
+
 export interface SweepTransaction {
   id: string;
   merchant: string;
@@ -30,6 +39,12 @@ export interface SweepTransaction {
   equityPctUsed: number;
   timestamp: string;
   type: 'upi-sweep' | 'upi-only' | 'profit-exit' | 'stock-trade';
+  status?: TxStatus;
+  reasonCode?: FailureReasonCode | string | null;
+  paymentMethod?: string;
+  utr?: string | null;
+  debited?: boolean;
+  ageMinutes?: number;
 }
 
 export interface DailySpendItem {
@@ -236,4 +251,113 @@ export interface LeaderboardInvite {
 export interface LeaderboardPayload {
   entries: LeaderboardEntry[];
   invites: LeaderboardInvite[];
+}
+
+export type BucketId = 'emergency' | 'gold' | 'nifty';
+
+export interface BucketBalance {
+  bucketId: BucketId;
+  label: string;
+  balance: number;
+}
+
+export interface NudgeSuggestion {
+  nudgeId: string;
+  shouldNudge: boolean;
+  muted: boolean;
+  triggerType: 'checkout_large_payment' | 'weekly_overspend' | 'calm_check';
+  headline: string;
+  reason: string;
+  suggestedShiftAmount: number;
+  targetBucket: BucketId;
+  tone: 'gentle';
+  source: 'claude-live' | 'safe-fallback';
+  metrics: {
+    topExcessCategory: string;
+    excessAmount: number;
+    weeklyTotal: number;
+    fourWeekWeeklyAvg: number;
+    pendingAmount: number;
+    categoryTotals: Array<{
+      category: string;
+      currentWeek: number;
+      fourWeekAvg: number;
+      excess: number;
+      isNonEssential: boolean;
+    }>;
+  };
+}
+
+export interface NudgeHistoryItem {
+  id: string;
+  triggerContext: string;
+  merchant: string;
+  category: string;
+  excessAmount: number;
+  suggestedShiftAmount: number;
+  targetBucket: BucketId;
+  headline: string;
+  reason: string;
+  status: 'shown' | 'approved' | 'not_now' | 'dismissed';
+  optedAmount: number;
+  createdAtLabel: string;
+}
+
+export interface TransferRecord {
+  id: string;
+  nudgeId: string | null;
+  fromSource: string;
+  targetBucket: BucketId;
+  amount: number;
+  note: string;
+  createdAtLabel: string;
+}
+
+export interface FailureTimelineStep {
+  key: 'initiated' | 'sent_to_bank' | 'awaiting_confirmation';
+  label: string;
+  state: 'done' | 'stuck' | 'failed' | 'pending';
+}
+
+export interface ExplainFailureResponse {
+  txId: string;
+  utr: string;
+  status: TxStatus;
+  reasonCode: string;
+  amount: number;
+  merchant: string;
+  ageMinutes: number;
+  paymentMethod: string;
+  debited: boolean;
+  timestamp: string;
+  doNotRetryImmediately: boolean;
+  nextCheckSeconds: number;
+  timeline: FailureTimelineStep[];
+  explanation: {
+    whyItHappened: string;
+    recommendation: 'wait' | 'retry' | 'contact_bank';
+    waitMinutes: number;
+    steps: string[];
+    proofToSave: string[];
+    riskNote: string;
+  };
+  source: 'claude-live' | 'safe-fallback';
+}
+
+export interface SimulationHistoryRecord {
+  id: string;
+  promptText: string;
+  goalName: string;
+  weeklyAmount: number;
+  months: number;
+  goldPct: number;
+  equityPct: number;
+  expectedReturnPct: number;
+  totalSaved: number;
+  extraEarned: number;
+  weeksEarlier: number;
+  summary: string;
+  tip: string;
+  language: Language;
+  createdAtLabel: string;
 }

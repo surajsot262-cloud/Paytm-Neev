@@ -14,10 +14,10 @@ import { AnimatedRupee } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
   MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { PortfolioLevel } from '../types';
 
 interface Props {
@@ -136,14 +136,14 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
             Calm Investor Streak ({clampedDeposits}/3 Deposits)
           </h4>
           {!level2Unlocked && (
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Zap className="w-4 h-4" />}
               onClick={onQuickCalmDeposit}
-              className="rounded-lg bg-[#10B981] hover:bg-[#059669] px-2.5 py-1 text-[10px] font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer"
             >
-              <Zap className="h-3 w-3" /> Quick Deposit ₹25
-            </motion.button>
+              Quick Deposit ₹25
+            </Button>
           )}
         </div>
 
@@ -212,18 +212,14 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
               </p>
             </div>
             {level2Unlocked ? (
-              <motion.button
-                {...buttonMotionProps}
-                type="button"
+              <Button
+                variant={level === 2 ? 'primary' : 'secondary'}
+                size="sm"
                 onClick={() => onActivateLevel(level === 2 ? 1 : 2)}
-                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold cursor-pointer ${
-                  level === 2
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#0F172A] text-white hover:bg-[#06231B]'
-                }`}
+                className="shrink-0"
               >
                 {level === 2 ? 'Active ✓' : 'Activate 65:35'}
-              </motion.button>
+              </Button>
             ) : (
               <span className="shrink-0 rounded-lg bg-slate-200 px-2 py-1 text-[10px] font-bold text-slate-500">
                 Locked

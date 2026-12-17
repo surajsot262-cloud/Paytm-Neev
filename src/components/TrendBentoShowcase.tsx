@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   ShieldCheck,
@@ -12,11 +12,10 @@ import { UPI_PRESETS } from '../data/presets';
 import { AnimatedRupee, AnimatedSplitBar } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
-  MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import {
   MarketRegime,
   NeevAIDecision,
@@ -64,7 +63,6 @@ export const TrendBentoShowcase: React.FC<Props> = ({
   onJumpToScreen,
   onOpenHistory,
 }) => {
-  const prefersReduced = useReducedMotion();
   const [selectedMerchantId, setSelectedMerchantId] = useState<string | null>(null);
   const isCrash = marketRegime === 'crash';
 
@@ -78,7 +76,7 @@ export const TrendBentoShowcase: React.FC<Props> = ({
       {/* 1. Virtual KoshWealth Smart Card */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="md:col-span-5 rounded-[24px] bg-gradient-to-br from-[#06231B] via-[#0F172A] to-[#0077c8] p-5 text-white shadow-[0_20px_50px_-15px_rgba(0,41,112,0.45)] relative overflow-hidden flex flex-col justify-between min-h-[218px]"
+        className="md:col-span-5 rounded-[24px] bg-gradient-to-br from-[#06231B] via-[#0F172A] to-[#064E3B] p-5 text-white shadow-[0_20px_50px_-15px_rgba(6,78,59,0.45)] relative overflow-hidden flex flex-col justify-between min-h-[218px]"
       >
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#10B981]/30 blur-2xl pointer-events-none" />
         <div className="absolute -left-10 -bottom-12 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none" />
@@ -155,57 +153,41 @@ export const TrendBentoShowcase: React.FC<Props> = ({
               Quick Send &amp; Auto-Sweep
             </h3>
           </div>
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onOpenHistory}
-            className="rounded-full bg-[#F6F5F0] hover:bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-[#0F172A] border border-slate-200 cursor-pointer"
           >
             History ({recentSweeps.length}) →
-          </motion.button>
+          </Button>
         </div>
 
-        {/* Circular Merchant Quick-Pay Row (ring pulse + scale 1.03) */}
-        <div className="grid grid-cols-4 gap-2 my-3">
+        {/* Circular Merchant Quick-Pay Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-3">
           {UPI_PRESETS.map((preset) => {
             const isSelected = selectedMerchantId === preset.id;
             return (
-              <motion.button
+              <Button
                 key={preset.id}
-                type="button"
-                animate={{ scale: isSelected ? 1.03 : 1 }}
-                whileHover={prefersReduced ? undefined : { y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                transition={MOTION_SPRING}
+                variant={isSelected ? 'primary' : 'secondary'}
+                size="md"
                 onClick={() => {
                   setSelectedMerchantId(preset.id);
                   onQuickPayPreset(preset);
                   window.setTimeout(() => setSelectedMerchantId(null), 550);
                 }}
-                className={`relative group flex flex-col items-center text-center p-2 rounded-2xl border cursor-pointer transition-colors ${
-                  isSelected
-                    ? 'bg-emerald-50 border-[#10B981]'
-                    : 'bg-[#F6F5F0] hover:bg-emerald-50 border-transparent hover:border-[#10B981]/50'
-                }`}
+                className="!h-auto !min-h-[82px] !py-2.5 !px-2 !flex-col !gap-1 text-center"
               >
-                {isSelected && !prefersReduced && (
-                  <motion.span
-                    initial={{ opacity: 0.85, scale: 0.95 }}
-                    animate={{ opacity: 0, scale: 1.22 }}
-                    transition={{ duration: 0.48, ease: MOTION_EASINGS.entrance }}
-                    className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-[#10B981]"
-                  />
-                )}
-                <span className="h-10 w-10 rounded-full bg-white shadow-xs border border-slate-200/70 flex items-center justify-center text-lg">
+                <span className="h-9 w-9 rounded-full bg-[#F6F5F0] border border-stone-200/70 flex items-center justify-center text-lg">
                   {preset.emoji}
                 </span>
-                <span className="text-[10px] font-bold text-slate-800 mt-1.5 truncate w-full">
+                <span className="text-[11px] font-bold truncate w-full">
                   {preset.merchant.split(',')[0].split(' ')[0]}
                 </span>
-                <span className="text-[10px] font-extrabold text-[#10B981] tabular-nums">
+                <span className="text-[10px] font-extrabold tabular-nums opacity-85">
                   +₹{preset.roundUpAmount}
                 </span>
-              </motion.button>
+              </Button>
             );
           })}
         </div>
@@ -282,25 +264,25 @@ export const TrendBentoShowcase: React.FC<Props> = ({
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            leftIcon={<MessageCircleHeart className="w-4 h-4" />}
             onClick={onOpenSahayak}
-            className="flex-1 rounded-xl bg-[#10B981] hover:bg-[#059669] py-2 px-2.5 text-[11px] font-extrabold text-[#06231B] flex items-center justify-center gap-1 cursor-pointer"
           >
-            <MessageCircleHeart className="h-3.5 w-3.5" />
             Ask Sahayak
-          </motion.button>
-          <motion.button
-            {...buttonMotionProps}
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
+            leftIcon={<Sparkles className="w-4 h-4" />}
             onClick={() => onJumpToScreen('graduate')}
-            className="rounded-xl bg-[#F6F5F0] hover:bg-slate-200/70 py-2 px-2.5 text-[11px] font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
           >
-            <Sparkles className="h-3 w-3 text-[#10B981]" />
             L{level}
-          </motion.button>
+          </Button>
         </div>
       </motion.div>
     </motion.section>

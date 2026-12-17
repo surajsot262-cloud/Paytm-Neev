@@ -237,6 +237,67 @@ export function getDb(): DatabaseSync {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_lb_invites_inviter ON leaderboard_invites(inviter_user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS nudges (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      trigger_context TEXT NOT NULL,
+      merchant TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL,
+      excess_amount REAL NOT NULL,
+      suggested_shift_amount REAL NOT NULL,
+      target_bucket TEXT NOT NULL,
+      headline TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'shown',
+      opted_amount REAL NOT NULL DEFAULT 0,
+      created_at_label TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_nudges_user_created ON nudges(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS goal_buckets (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      bucket_id TEXT NOT NULL,
+      label TEXT NOT NULL,
+      balance REAL NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, bucket_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS transfers (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      nudge_id TEXT,
+      from_source TEXT NOT NULL,
+      target_bucket TEXT NOT NULL,
+      amount REAL NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_at_label TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_transfers_user_created ON transfers(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS simulations (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      prompt_text TEXT NOT NULL DEFAULT '',
+      goal_name TEXT NOT NULL DEFAULT 'Wealth Goal',
+      weekly_amount REAL NOT NULL,
+      months INTEGER NOT NULL,
+      gold_pct INTEGER NOT NULL,
+      equity_pct INTEGER NOT NULL,
+      expected_return_pct REAL NOT NULL,
+      total_saved REAL NOT NULL,
+      extra_earned REAL NOT NULL,
+      weeks_earlier INTEGER NOT NULL,
+      summary TEXT NOT NULL,
+      tip TEXT NOT NULL,
+      language TEXT NOT NULL DEFAULT 'en',
+      created_at_label TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_simulations_user_created ON simulations(user_id, created_at DESC);
   `);
 
   const userCols = db.prepare(`PRAGMA table_info(users)`).all() as Array<{ name: string }>;
@@ -248,10 +309,36 @@ export function getDb(): DatabaseSync {
   }
   db.prepare(`UPDATE users SET role = 'owner' WHERE id = 'user-suraj'`).run();
 
+  const portCols = db.prepare(`PRAGMA table_info(portfolios)`).all() as Array<{ name: string }>;
+  if (!portCols.some((c) => c.name === 'nudge_muted')) {
+    db.exec(`ALTER TABLE portfolios ADD COLUMN nudge_muted INTEGER NOT NULL DEFAULT 0`);
+  }
+
+  const txCols = db.prepare(`PRAGMA table_info(transactions)`).all() as Array<{ name: string }>;
+  if (!txCols.some((c) => c.name === 'status')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN status TEXT NOT NULL DEFAULT 'success'`);
+  }
+  if (!txCols.some((c) => c.name === 'reason_code')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN reason_code TEXT DEFAULT NULL`);
+  }
+  if (!txCols.some((c) => c.name === 'payment_method')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'UPI'`);
+  }
+  if (!txCols.some((c) => c.name === 'utr')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN utr TEXT DEFAULT NULL`);
+  }
+  if (!txCols.some((c) => c.name === 'debited')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN debited INTEGER NOT NULL DEFAULT 0`);
+  }
+  if (!txCols.some((c) => c.name === 'age_minutes')) {
+    db.exec(`ALTER TABLE transactions ADD COLUMN age_minutes INTEGER NOT NULL DEFAULT 2`);
+  }
+
   seedInitialUsers(db);
   seedInitialSplits(db);
   ensureAllUsersHavePrimaryBank(db);
   seedInitialLeaderboard(db);
+  ensureDemoAiRecords(db);
   dbInstance = db;
   return db;
 }
@@ -731,13 +818,26 @@ export function getUserState(userId: string) {
       `SELECT id, merchant, category, bill_amount AS billAmount, swept_amount AS sweptAmount,
               gold_added AS goldAdded, equity_added AS equityAdded,
               gold_pct_used AS goldPctUsed, equity_pct_used AS equityPctUsed,
-              tx_type AS type, timestamp_label AS timestamp
+              tx_type AS type, timestamp_label AS timestamp,
+              COALESCE(status, 'success') AS status,
+              reason_code AS reasonCode,
+              COALESCE(payment_method, 'UPI') AS paymentMethod,
+              utr,
+              COALESCE(debited, 0) AS debited,
+              COALESCE(age_minutes, 2) AS ageMinutes
        FROM transactions
        WHERE user_id = ?
        ORDER BY created_at DESC
        LIMIT 60`
     )
-    .all(userId);
+    .all(userId)
+    .map((row) => {
+      const r = row as Record<string, unknown>;
+      return {
+        ...r,
+        debited: Boolean(r.debited),
+      };
+    });
 
   const dailySpends = db
     .prepare(
@@ -821,6 +921,8 @@ export function getUserState(userId: string) {
     )
     .all(userId);
 
+  const buckets = ensureBucketsForUser(db, userId);
+
   return {
     user,
     portfolio: {
@@ -838,6 +940,7 @@ export function getUserState(userId: string) {
       monthlyBaseSpend: Number(p.monthly_base_spend),
       monthlySavedAmount: Number(p.monthly_saved_amount),
       tradingCash: Number(p.trading_cash),
+      nudgeMuted: Boolean(p.nudge_muted),
     },
     telemetry: {
       appOpensToday: Number(p.app_opens_today),
@@ -854,6 +957,7 @@ export function getUserState(userId: string) {
     aiLogs,
     bankAccounts: bankAccounts.map((b) => ({ ...b, isPrimary: Boolean(b.isPrimary) })),
     tickets,
+    buckets,
     stats: getDbStats(),
   };
 }
@@ -948,15 +1052,22 @@ export function insertTransaction(
     equityPctUsed: number;
     type: string;
     timestamp: string;
+    status?: string;
+    reasonCode?: string | null;
+    paymentMethod?: string;
+    utr?: string | null;
+    debited?: boolean;
+    ageMinutes?: number;
   }
 ) {
   const db = getDb();
+  const utrVal = tx.utr ?? `4352${String(Date.now()).slice(-8)}`;
   db.prepare(
     `INSERT OR REPLACE INTO transactions (
       id, user_id, merchant, category, bill_amount, swept_amount,
       gold_added, equity_added, gold_pct_used, equity_pct_used, tx_type,
-      timestamp_label, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      timestamp_label, created_at, status, reason_code, payment_method, utr, debited, age_minutes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     tx.id,
     userId,
@@ -970,7 +1081,13 @@ export function insertTransaction(
     tx.equityPctUsed,
     tx.type,
     tx.timestamp,
-    Date.now()
+    Date.now(),
+    tx.status || 'success',
+    tx.reasonCode ?? null,
+    tx.paymentMethod || 'UPI',
+    utrVal,
+    tx.debited ? 1 : 0,
+    tx.ageMinutes ?? 1
   );
 }
 
@@ -1092,6 +1209,10 @@ export function resetUserState(userId: string) {
     db.prepare(`DELETE FROM ai_logs WHERE user_id = ?`).run(userId);
     db.prepare(`DELETE FROM bank_accounts WHERE user_id = ?`).run(userId);
     db.prepare(`DELETE FROM support_tickets WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM nudges WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM transfers WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM goal_buckets WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM simulations WHERE user_id = ?`).run(userId);
     db.prepare(`DELETE FROM portfolios WHERE user_id = ?`).run(userId);
 
     seedUserRecords(db, {
@@ -1105,6 +1226,7 @@ export function resetUserState(userId: string) {
       equityValue: 970,
       trustDays: 68,
     });
+    seedDemoAiRecordsForUser(db, userId);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -2184,4 +2306,554 @@ export function addFriendToLeaderboard(userId: string, friendUserId: string) {
     ).run(friendUserId, userId, now);
   }
   return getLeaderboardState(userId, 'month');
+}
+
+// ============================================================================
+// AI Features 1, 2, 3 Persistence & Computation Helpers
+// ============================================================================
+
+const DEFAULT_BUCKET_META: Array<{ id: 'emergency' | 'gold' | 'nifty'; label: string; initialBalance: number }> = [
+  { id: 'emergency', label: 'Emergency Cushion', initialBalance: 1200 },
+  { id: 'gold', label: 'Digital Gold Reserve', initialBalance: 2400 },
+  { id: 'nifty', label: 'Nifty 50 Micro-Goal', initialBalance: 950 },
+];
+
+function ensureBucketsForUser(db: DatabaseSync, userId: string) {
+  const now = Date.now();
+  const ins = db.prepare(
+    `INSERT OR IGNORE INTO goal_buckets (user_id, bucket_id, label, balance, updated_at)
+     VALUES (?, ?, ?, ?, ?)`
+  );
+  for (const b of DEFAULT_BUCKET_META) {
+    ins.run(userId, b.id, b.label, b.initialBalance, now);
+  }
+  return db
+    .prepare(
+      `SELECT bucket_id AS bucketId, label, balance
+       FROM goal_buckets
+       WHERE user_id = ?
+       ORDER BY CASE bucket_id WHEN 'emergency' THEN 1 WHEN 'gold' THEN 2 ELSE 3 END`
+    )
+    .all(userId) as Array<{ bucketId: 'emergency' | 'gold' | 'nifty'; label: string; balance: number }>;
+}
+
+function seedDemoAiRecordsForUser(db: DatabaseSync, userId: string) {
+  ensureBucketsForUser(db, userId);
+
+  const hasStuck = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM transactions WHERE user_id = ? AND COALESCE(status, 'success') != 'success'`
+    )
+    .get(userId) as { cnt: number };
+
+  if (hasStuck.cnt === 0) {
+    const now = Date.now();
+    const insTx = db.prepare(
+      `INSERT OR IGNORE INTO transactions (
+        id, user_id, merchant, category, bill_amount, swept_amount,
+        gold_added, equity_added, gold_pct_used, equity_pct_used, tx_type,
+        timestamp_label, created_at, status, reason_code, payment_method, utr, debited, age_minutes
+      ) VALUES (?, ?, ?, ?, ?, 0, 0, 0, 80, 20, 'upi-only', ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    insTx.run(
+      `tx-stuck-1-${userId}`,
+      userId,
+      'Swiggy Instamart',
+      'Food & Tea',
+      640,
+      '6 mins ago',
+      now - 6 * 60 * 1000,
+      'pending',
+      'debit-but-no-credit',
+      'UPI • SBI 4821',
+      '435218990412',
+      1,
+      6
+    );
+    insTx.run(
+      `tx-stuck-2-${userId}`,
+      userId,
+      'Amazon Shopping',
+      'Shopping',
+      1299,
+      '14 mins ago',
+      now - 14 * 60 * 1000,
+      'processing_too_long',
+      'timeout',
+      'UPI • HDFC 9104',
+      '435218991105',
+      1,
+      14
+    );
+    insTx.run(
+      `tx-fail-1-${userId}`,
+      userId,
+      'BSES Electricity',
+      'Bills',
+      1850,
+      '42 mins ago',
+      now - 42 * 60 * 1000,
+      'failed',
+      'bank_down',
+      'UPI • SBI 4821',
+      '435218988210',
+      0,
+      42
+    );
+    insTx.run(
+      `tx-fail-2-${userId}`,
+      userId,
+      'Myntra Studio',
+      'Shopping',
+      2450,
+      '3 hrs ago',
+      now - 180 * 60 * 1000,
+      'failed',
+      'daily_limit',
+      'UPI • SBI 4821',
+      '435218977801',
+      0,
+      180
+    );
+    insTx.run(
+      `tx-fail-3-${userId}`,
+      userId,
+      'Namma Metro Card',
+      'Commute',
+      300,
+      '4 hrs ago',
+      now - 260 * 60 * 1000,
+      'failed',
+      'wrong_upi_pin',
+      'UPI • HDFC 9104',
+      '435218965019',
+      0,
+      260
+    );
+  }
+}
+
+function ensureDemoAiRecords(db: DatabaseSync) {
+  const coreIds = ['user-suraj', 'user-ananya', 'user-rohan'];
+  for (const uid of coreIds) {
+    const exists = db.prepare(`SELECT id FROM users WHERE id = ?`).get(uid) as { id: string } | undefined;
+    if (exists) {
+      seedDemoAiRecordsForUser(db, uid);
+    }
+  }
+}
+
+function normalizeSpendCategory(raw: string): 'Food' | 'Shopping' | 'Commute' | 'Bills' {
+  const lower = raw.toLowerCase();
+  if (/food|tea|chai|tiff|swiggy|zomato|grocer|kirana|cafe|rest/.test(lower)) return 'Food';
+  if (/shop|myntra|amazon|flipkart|mall|cloth/.test(lower)) return 'Shopping';
+  if (/commut|uber|ola|metro|cab|auto|petrol|fuel/.test(lower)) return 'Commute';
+  if (/bill|elect|wifi|broadband|recharge|bses|rent/.test(lower)) return 'Bills';
+  return 'Shopping';
+}
+
+const FOUR_WEEK_AVG_BASELINE: Record<'Food' | 'Shopping' | 'Commute' | 'Bills', number> = {
+  Food: 1150,
+  Shopping: 900,
+  Commute: 650,
+  Bills: 1600,
+};
+
+export function computeWeeklySpendMetrics(
+  userId: string,
+  pendingAmount = 0,
+  pendingCategory?: string
+) {
+  const db = getDb();
+  const spends = db
+    .prepare(`SELECT category, amount FROM daily_spends WHERE user_id = ?`)
+    .all(userId) as Array<{ category: string; amount: number }>;
+
+  const txRows = db
+    .prepare(
+      `SELECT category, bill_amount AS amount
+       FROM transactions
+       WHERE user_id = ? AND tx_type IN ('upi-sweep', 'upi-only') AND COALESCE(status, 'success') = 'success'
+       ORDER BY created_at DESC LIMIT 20`
+    )
+    .all(userId) as Array<{ category: string; amount: number }>;
+
+  const pRow = db
+    .prepare(
+      `SELECT monthly_spend_target AS spendTarget, monthly_save_target AS saveTarget,
+              COALESCE(nudge_muted, 0) AS nudgeMuted
+       FROM portfolios WHERE user_id = ?`
+    )
+    .get(userId) as { spendTarget: number; saveTarget: number; nudgeMuted: number } | undefined;
+
+  const totals: Record<'Food' | 'Shopping' | 'Commute' | 'Bills', number> = {
+    Food: 0,
+    Shopping: 0,
+    Commute: 0,
+    Bills: 0,
+  };
+
+  for (const s of spends) {
+    const cat = normalizeSpendCategory(s.category);
+    totals[cat] += Number(s.amount || 0);
+  }
+  for (const t of txRows.slice(0, 6)) {
+    const cat = normalizeSpendCategory(t.category);
+    totals[cat] += Math.round(Number(t.amount || 0) * 0.5);
+  }
+
+  // Ensure realistic weekly totals reflect active spending baseline + recent items
+  const effectiveFood = Math.max(totals.Food, 950);
+  const effectiveShopping = Math.max(totals.Shopping, 680);
+  const effectiveCommute = Math.max(totals.Commute, 520);
+  const effectiveBills = Math.max(totals.Bills, 1250);
+
+  totals.Food = effectiveFood;
+  totals.Shopping = effectiveShopping;
+  totals.Commute = effectiveCommute;
+  totals.Bills = effectiveBills;
+
+  if (pendingAmount > 0 && pendingCategory) {
+    const pCat = normalizeSpendCategory(pendingCategory);
+    totals[pCat] += Math.round(pendingAmount);
+  }
+
+  const categories: Array<{
+    category: 'Food' | 'Shopping' | 'Commute' | 'Bills';
+    currentWeek: number;
+    fourWeekAvg: number;
+    excess: number;
+    isNonEssential: boolean;
+  }> = (['Food', 'Shopping', 'Commute', 'Bills'] as const).map((cat) => {
+    const avg = FOUR_WEEK_AVG_BASELINE[cat];
+    const currentWeek = Math.round(totals[cat]);
+    const excess = Math.max(0, currentWeek - avg);
+    return {
+      category: cat,
+      currentWeek,
+      fourWeekAvg: avg,
+      excess,
+      isNonEssential: cat !== 'Bills',
+    };
+  });
+
+  const nonEssentialSorted = categories
+    .filter((c) => c.isNonEssential)
+    .sort((a, b) => b.excess - a.excess);
+
+  const topCat = nonEssentialSorted[0] || categories[0];
+  const weeklyTotal = categories.reduce((acc, c) => acc + c.currentWeek, 0);
+  const fourWeekWeeklyAvg = categories.reduce((acc, c) => acc + c.fourWeekAvg, 0);
+  const totalExcess = Math.max(topCat.excess, Math.max(0, weeklyTotal - fourWeekWeeklyAvg));
+  const isLargePayment = pendingAmount >= 400;
+  const shouldNudge = isLargePayment || totalExcess >= 250;
+
+  const rawShift =
+    isLargePayment && totalExcess <= 0
+      ? Math.max(100, Math.min(500, Math.round((pendingAmount * 0.2) / 50) * 50))
+      : Math.max(100, Math.min(600, Math.round((Math.max(totalExcess, 600) * 0.33) / 50) * 50));
+
+  return {
+    muted: Boolean(pRow?.nudgeMuted),
+    shouldNudge,
+    triggerType: (isLargePayment
+      ? 'checkout_large_payment'
+      : totalExcess >= 250
+      ? 'weekly_overspend'
+      : 'calm_check') as 'checkout_large_payment' | 'weekly_overspend' | 'calm_check',
+    topExcessCategory: topCat.category,
+    excessAmount: totalExcess > 0 ? totalExcess : 600,
+    weeklyTotal,
+    fourWeekWeeklyAvg,
+    pendingAmount: Math.round(pendingAmount),
+    categoryTotals: categories,
+    precomputedShiftAmount: rawShift || 200,
+    defaultBucket: (topCat.category === 'Shopping' ? 'gold' : 'emergency') as
+      | 'emergency'
+      | 'gold'
+      | 'nifty',
+    userGoals: {
+      monthlySpendTarget: Number(pRow?.spendTarget ?? 18000),
+      monthlySaveTarget: Number(pRow?.saveTarget ?? 3500),
+    },
+  };
+}
+
+export function recordNudgeShown(input: {
+  userId: string;
+  triggerContext: string;
+  merchant?: string;
+  category: string;
+  excessAmount: number;
+  suggestedShiftAmount: number;
+  targetBucket: 'emergency' | 'gold' | 'nifty';
+  headline: string;
+  reason: string;
+}) {
+  const db = getDb();
+  const id = `ndg-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  db.prepare(
+    `INSERT INTO nudges (
+      id, user_id, trigger_context, merchant, category, excess_amount,
+      suggested_shift_amount, target_bucket, headline, reason, status, opted_amount,
+      created_at_label, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'shown', 0, ?, ?)`
+  ).run(
+    id,
+    input.userId,
+    input.triggerContext,
+    input.merchant || '',
+    input.category,
+    input.excessAmount,
+    input.suggestedShiftAmount,
+    input.targetBucket,
+    input.headline,
+    input.reason,
+    nowTimeLabel(),
+    Date.now()
+  );
+  return id;
+}
+
+export function getNudgeHistory(userId: string) {
+  const db = getDb();
+  const buckets = ensureBucketsForUser(db, userId);
+  const p = db
+    .prepare(`SELECT COALESCE(nudge_muted, 0) AS muted FROM portfolios WHERE user_id = ?`)
+    .get(userId) as { muted: number } | undefined;
+
+  const nudges = db
+    .prepare(
+      `SELECT id, trigger_context AS triggerContext, merchant, category,
+              excess_amount AS excessAmount, suggested_shift_amount AS suggestedShiftAmount,
+              target_bucket AS targetBucket, headline, reason, status,
+              opted_amount AS optedAmount, created_at_label AS createdAtLabel
+       FROM nudges
+       WHERE user_id = ?
+       ORDER BY created_at DESC
+       LIMIT 30`
+    )
+    .all(userId);
+
+  const transfers = db
+    .prepare(
+      `SELECT id, nudge_id AS nudgeId, from_source AS fromSource,
+              target_bucket AS targetBucket, amount, note,
+              created_at_label AS createdAtLabel
+       FROM transfers
+       WHERE user_id = ?
+       ORDER BY created_at DESC
+       LIMIT 30`
+    )
+    .all(userId);
+
+  return {
+    muted: Boolean(p?.muted),
+    buckets,
+    nudges,
+    transfers,
+  };
+}
+
+export function decideNudge(input: {
+  userId: string;
+  nudgeId: string;
+  action: 'approve' | 'not_now' | 'dont_show_again';
+  shiftAmount?: number;
+  targetBucket?: 'emergency' | 'gold' | 'nifty';
+  confirmed?: boolean;
+}) {
+  const db = getDb();
+  const now = Date.now();
+  const label = nowTimeLabel();
+  const nudgeRow = db
+    .prepare(`SELECT * FROM nudges WHERE id = ? AND user_id = ?`)
+    .get(input.nudgeId, input.userId) as Record<string, unknown> | undefined;
+
+  if (input.action === 'dont_show_again') {
+    db.prepare(`UPDATE portfolios SET nudge_muted = 1, updated_at = ? WHERE user_id = ?`).run(
+      now,
+      input.userId
+    );
+    if (nudgeRow) {
+      db.prepare(`UPDATE nudges SET status = 'dismissed' WHERE id = ?`).run(input.nudgeId);
+    }
+    return { ok: true, approved: false, ...getNudgeHistory(input.userId), state: getUserState(input.userId) };
+  }
+
+  if (input.action === 'not_now') {
+    if (nudgeRow) {
+      db.prepare(`UPDATE nudges SET status = 'not_now' WHERE id = ?`).run(input.nudgeId);
+    }
+    return { ok: true, approved: false, ...getNudgeHistory(input.userId), state: getUserState(input.userId) };
+  }
+
+  // Strictly require explicit user confirmation on approve
+  if (input.action === 'approve' && input.confirmed !== true) {
+    return { ok: false, error: 'Explicit user confirmation required before moving money.' };
+  }
+
+  const amount = Math.max(
+    50,
+    Math.min(5000, Math.round(Number(input.shiftAmount ?? nudgeRow?.suggested_shift_amount ?? 200)))
+  );
+  const bucket = (input.targetBucket ||
+    (nudgeRow?.target_bucket as 'emergency' | 'gold' | 'nifty') ||
+    'emergency') as 'emergency' | 'gold' | 'nifty';
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    ensureBucketsForUser(db, input.userId);
+    if (nudgeRow) {
+      db.prepare(
+        `UPDATE nudges SET status = 'approved', opted_amount = ?, target_bucket = ? WHERE id = ?`
+      ).run(amount, bucket, input.nudgeId);
+    }
+
+    const txId = `trf-${now}-${Math.floor(Math.random() * 1000)}`;
+    db.prepare(
+      `INSERT INTO transfers (id, user_id, nudge_id, from_source, target_bucket, amount, note, created_at_label, created_at)
+       VALUES (?, ?, ?, 'UPI Wallet Balance', ?, ?, ?, ?, ?)`
+    ).run(
+      txId,
+      input.userId,
+      input.nudgeId || null,
+      bucket,
+      amount,
+      `Pause-before-spend shift into ${bucket} bucket`,
+      label,
+      now
+    );
+
+    db.prepare(
+      `UPDATE goal_buckets SET balance = balance + ?, updated_at = ?
+       WHERE user_id = ? AND bucket_id = ?`
+    ).run(amount, now, input.userId, bucket);
+
+    // Sync portfolio vault totals cleanly when user moves money into Gold/Nifty/Emergency
+    if (bucket === 'nifty') {
+      db.prepare(
+        `UPDATE portfolios
+         SET principal = principal + ?, equity_value = equity_value + ?,
+             monthly_saved_amount = monthly_saved_amount + ?,
+             last_action_label = ?, updated_at = ?
+         WHERE user_id = ?`
+      ).run(amount, amount, amount, `Nudge Shift ₹${amount} → Nifty`, now, input.userId);
+    } else {
+      db.prepare(
+        `UPDATE portfolios
+         SET principal = principal + ?, gold_value = gold_value + ?,
+             monthly_saved_amount = monthly_saved_amount + ?,
+             last_action_label = ?, updated_at = ?
+         WHERE user_id = ?`
+      ).run(
+        amount,
+        amount,
+        amount,
+        `Nudge Shift ₹${amount} → ${bucket === 'emergency' ? 'Emergency' : 'Gold'}`,
+        now,
+        input.userId
+      );
+    }
+
+    insertAiLog(input.userId, {
+      id: `log-ndg-${now}`,
+      time: label,
+      trigger: `Nudge Shift +₹${amount}`,
+      summary: `User explicitly approved ₹${amount} shift into ${bucket} bucket after Pause-Before-Spend check.`,
+      anxietyScore: 18,
+      splitLabel: bucket.toUpperCase(),
+      source: 'local-engine',
+    });
+
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return {
+    ok: true,
+    approved: true,
+    amount,
+    targetBucket: bucket,
+    ...getNudgeHistory(input.userId),
+    state: getUserState(input.userId),
+  };
+}
+
+export function setNudgeMuted(userId: string, muted: boolean) {
+  const db = getDb();
+  db.prepare(`UPDATE portfolios SET nudge_muted = ?, updated_at = ? WHERE user_id = ?`).run(
+    muted ? 1 : 0,
+    Date.now(),
+    userId
+  );
+  return { ok: true, muted };
+}
+
+export function saveWhatIfSimulation(input: {
+  userId: string;
+  promptText: string;
+  goalName: string;
+  weeklyAmount: number;
+  months: number;
+  goldPct: number;
+  equityPct: number;
+  expectedReturnPct: number;
+  totalSaved: number;
+  extraEarned: number;
+  weeksEarlier: number;
+  summary: string;
+  tip: string;
+  language: string;
+}) {
+  const db = getDb();
+  const id = `sim-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const now = Date.now();
+  const label = nowTimeLabel();
+  db.prepare(
+    `INSERT INTO simulations (
+      id, user_id, prompt_text, goal_name, weekly_amount, months, gold_pct, equity_pct,
+      expected_return_pct, total_saved, extra_earned, weeks_earlier, summary, tip,
+      language, created_at_label, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.userId,
+    input.promptText.slice(0, 300),
+    input.goalName.slice(0, 60),
+    input.weeklyAmount,
+    input.months,
+    input.goldPct,
+    input.equityPct,
+    input.expectedReturnPct,
+    input.totalSaved,
+    input.extraEarned,
+    input.weeksEarlier,
+    input.summary,
+    input.tip,
+    input.language || 'en',
+    label,
+    now
+  );
+  return { id, createdAtLabel: label };
+}
+
+export function listWhatIfSimulations(userId: string) {
+  const db = getDb();
+  return db
+    .prepare(
+      `SELECT id, prompt_text AS promptText, goal_name AS goalName,
+              weekly_amount AS weeklyAmount, months, gold_pct AS goldPct,
+              equity_pct AS equityPct, expected_return_pct AS expectedReturnPct,
+              total_saved AS totalSaved, extra_earned AS extraEarned,
+              weeks_earlier AS weeksEarlier, summary, tip, language,
+              created_at_label AS createdAtLabel
+       FROM simulations
+       WHERE user_id = ?
+       ORDER BY created_at DESC
+       LIMIT 15`
+    )
+    .all(userId);
 }

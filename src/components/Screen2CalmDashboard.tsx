@@ -8,15 +8,18 @@ import {
   CheckCircle2,
   RefreshCw,
   ArrowUpRight,
+  PauseCircle,
+  ShieldAlert,
+  Calculator,
 } from 'lucide-react';
 import { AnimatedRupee, AnimatedSplitBar } from '../motion/MotionPrimitives';
 import {
   MOTION_DURATIONS,
   MOTION_EASINGS,
-  buttonMotionProps,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { MarketRegime, PortfolioLevel } from '../types';
 
 interface Props {
@@ -35,6 +38,11 @@ interface Props {
   level: PortfolioLevel;
   onToggleMarketCrash: () => void;
   onOpenPanicShield: () => void;
+  onOpenNudgeCheck?: () => void;
+  onOpenFailureExplainer?: () => void;
+  onOpenWhatIfSimulator?: () => void;
+  weeklyOverspendRs?: number;
+  issueTxCount?: number;
 }
 
 export const Screen2CalmDashboard: React.FC<Props> = ({
@@ -53,6 +61,11 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
   level,
   onToggleMarketCrash,
   onOpenPanicShield,
+  onOpenNudgeCheck,
+  onOpenFailureExplainer,
+  onOpenWhatIfSimulator,
+  weeklyOverspendRs = 0,
+  issueTxCount = 0,
 }) => {
   const prefersReduced = useReducedMotion();
   const isCrash = marketRegime === 'crash';
@@ -210,29 +223,25 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
       </motion.div>
 
       {/* Simulate -4% Market Dip Button */}
-      <motion.button
-        {...buttonMotionProps}
-        variants={fadeUpCardVariants}
-        type="button"
-        onClick={onToggleMarketCrash}
-        className={`w-full rounded-2xl py-2.5 px-3.5 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-xs border ${
-          isCrash
-            ? 'bg-[#10B981] hover:bg-emerald-600 text-white border-emerald-500'
-            : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
-        }`}
-      >
-        {isCrash ? (
-          <>
-            <RefreshCw className="h-4 w-4" />
-            Market Cooled Down (Restore Calm Regime)
-          </>
-        ) : (
-          <>
-            <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
-            Simulate -4% Market Dip
-          </>
-        )}
-      </motion.button>
+      <motion.div variants={fadeUpCardVariants}>
+        <Button
+          variant={isCrash ? 'primary' : 'danger'}
+          size="lg"
+          fullWidth
+          onClick={onToggleMarketCrash}
+          leftIcon={
+            isCrash ? (
+              <RefreshCw className="w-4 h-4" />
+            ) : (
+              <AlertTriangle className="w-4 h-4" />
+            )
+          }
+        >
+          {isCrash
+            ? 'Market Cooled Down (Restore Calm Regime)'
+            : 'Simulate -4% Market Dip'}
+        </Button>
+      </motion.div>
 
       {/* AI Volatility Shield Status (Special Moment: Shield scales in with expanding glow ring) */}
       <AnimatePresence mode="wait">
@@ -299,14 +308,15 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               <span className="font-bold">90% Safe : 10% Growth</span> until volatility cools down.
             </p>
 
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
               onClick={onOpenPanicShield}
-              className="w-full rounded-xl bg-[#0F172A] py-2 text-[11px] font-bold text-white hover:bg-[#06231B] cursor-pointer"
+              className="mt-4"
             >
               Open Panic-Shield Co-Pilot →
-            </motion.button>
+            </Button>
           </motion.div>
         ) : (
           <motion.div
@@ -388,6 +398,76 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
           </div>
         </div>
       </motion.div>
+
+      {/* AI Insights Quick Hub (Feature 1, 2, 3) */}
+      {(onOpenNudgeCheck || onOpenFailureExplainer || onOpenWhatIfSimulator) && (
+        <motion.div
+          variants={fadeUpCardVariants}
+          className="rounded-[20px] bg-white p-3.5 shadow-[0_4px_18px_-4px_rgba(0,41,112,0.08)] border border-emerald-200/80 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
+              AI Insights
+            </h4>
+            {weeklyOverspendRs > 0 && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-extrabold text-amber-800 tabular-nums">
+                +₹{weeklyOverspendRs} vs avg
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {onOpenNudgeCheck && (
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={onOpenNudgeCheck}
+                leftIcon={<PauseCircle className="w-4 h-4 text-[#10B981]" />}
+                className="!justify-between !text-left !h-auto !py-2 !bg-[#F6F5F0]"
+              >
+                <span className="text-xs font-bold text-[#0F172A]">
+                  Pause Before Spend Nudge
+                </span>
+                <span className="text-[10px] font-extrabold text-[#059669]">Check →</span>
+              </Button>
+            )}
+
+            {onOpenFailureExplainer && (
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={onOpenFailureExplainer}
+                leftIcon={<ShieldAlert className="w-4 h-4 text-amber-600" />}
+                className="!justify-between !text-left !h-auto !py-2 !bg-[#F6F5F0]"
+              >
+                <span className="text-xs font-bold text-[#0F172A]">
+                  Stuck / Failed Explainer ({issueTxCount})
+                </span>
+                <span className="text-[10px] font-extrabold text-amber-700">Explain →</span>
+              </Button>
+            )}
+
+            {onOpenWhatIfSimulator && (
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
+                onClick={onOpenWhatIfSimulator}
+                leftIcon={<Calculator className="w-4 h-4" />}
+              >
+                Open What-If Simulator
+              </Button>
+            )}
+          </div>
+
+          <p className="text-[9px] text-center text-slate-400">
+            Educational guidance, not financial advice.
+          </p>
+        </motion.div>
+      )}
     </motion.div>
   );
 };

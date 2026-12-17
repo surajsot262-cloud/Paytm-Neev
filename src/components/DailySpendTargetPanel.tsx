@@ -14,11 +14,10 @@ import {
 import { AnimatedRupee } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
-  MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
 } from '../motion/tokens';
 import { DailySpendItem } from '../types';
+import { Button } from './ui/Button';
 
 interface Props {
   dailySpends: DailySpendItem[];
@@ -220,27 +219,16 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                 </span>
               )}
             </h3>
-            <div className="flex rounded-lg bg-white p-0.5 border border-slate-200/80">
+            <div className="grid grid-cols-2 gap-1.5">
               {(['days', 'category'] as const).map((tab) => (
-                <button
+                <Button
                   key={tab}
-                  type="button"
+                  variant={chartView === tab ? 'primary' : 'secondary'}
+                  size="sm"
                   onClick={() => setChartView(tab)}
-                  className={`relative rounded-md px-2 py-0.5 text-[10px] font-bold cursor-pointer transition ${
-                    chartView === tab ? 'text-[#06231B]' : 'text-slate-500'
-                  }`}
                 >
-                  {chartView === tab && (
-                    <motion.span
-                      layoutId="spendChartTabPill"
-                      transition={MOTION_SPRING}
-                      className="absolute inset-0 rounded-md bg-[#10B981]"
-                    />
-                  )}
-                  <span className="relative z-10">
-                    {tab === 'days' ? 'By Day' : 'By Category'}
-                  </span>
-                </button>
+                  {tab === 'days' ? 'By Day' : 'By Category'}
+                </Button>
               ))}
             </div>
           </div>
@@ -422,11 +410,11 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
               className="rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-bold text-slate-900 tabular-nums focus:border-[#10B981] focus:outline-none"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as DailySpendItem['category'])}
-              className="flex-1 rounded-xl border border-slate-200 bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#10B981] focus:outline-none"
+              className="flex-1 min-h-[44px] rounded-xl border border-slate-200 bg-[#F6F5F0] px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#10B981] focus:outline-none"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -434,14 +422,14 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                 </option>
               ))}
             </select>
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               type="submit"
-              className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-3 py-1.5 text-xs font-extrabold text-[#06231B] flex items-center gap-1 cursor-pointer shadow-xs"
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
             >
-              <Plus className="h-3.5 w-3.5" />
               Add Spend
-            </motion.button>
+            </Button>
           </div>
           {formError && (
             <p className="text-[11px] font-semibold text-rose-600">{formError}</p>
@@ -478,14 +466,16 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                     <span className="font-extrabold text-[#0F172A] tabular-nums">
                       ₹{item.amount.toLocaleString('en-IN')}
                     </span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
                       onClick={() => onRemoveDailySpend(item.id)}
                       aria-label={`Remove ${item.title}`}
-                      className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </motion.div>
               ))}

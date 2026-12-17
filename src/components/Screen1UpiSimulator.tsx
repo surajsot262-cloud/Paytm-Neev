@@ -29,10 +29,10 @@ import {
 import {
   MOTION_EASINGS,
   MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
   staggerContainerVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { BankAccount, MarketRegime, SplitGroup, SweepTransaction, UpiMerchantPreset } from '../types';
 import { playPaymentProcessingSound, unlockSpeechAndSound } from '../utils/voiceSpeech';
 
@@ -201,6 +201,13 @@ interface Props {
   onOpenSplitGroups: () => void;
   splitOnPayEnabled: boolean;
   onToggleSplitOnPay: () => void;
+  nudgeMuted?: boolean;
+  onTriggerPauseNudge?: (opts: {
+    amount: number;
+    merchant: string;
+    category: string;
+    proceed: () => void;
+  }) => void;
 }
 
 const RANGE_PRESETS = [50, 100, 200, 500];
@@ -225,6 +232,8 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
   onOpenSplitGroups,
   splitOnPayEnabled,
   onToggleSplitOnPay,
+  nudgeMuted = false,
+  onTriggerPauseNudge,
 }) => {
   const prefersReduced = useReducedMotion();
   const [payMode, setPayMode] = useState<PayMethodMode>('merchant');
@@ -243,7 +252,6 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
 
   // Merchant mode (defaults to ₹0 until user types an amount or taps a preset/QR)
   const [selectedPreset, setSelectedPreset] = useState<UpiMerchantPreset>(UPI_PRESETS[0]);
-  const [pulseId, setPulseId] = useState<string | null>(null);
   const [customBill, setCustomBill] = useState<string>('');
   const [scannedRecipient, setScannedRecipient] = useState<{
     merchant: string;
@@ -601,34 +609,48 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
       }
     }
 
-    unlockSpeechAndSound();
-    playPaymentProcessingSound();
+    const executeNow = () => {
+      unlockSpeechAndSound();
+      playPaymentProcessingSound();
 
-    onExecutePayment({
-      merchant: activeMerchant,
-      recipientUpi: activeUpiId,
-      recipientUserId: payMode === 'mobile' ? resolvedMobile?.userId : undefined,
-      billAmount: activeBill,
-      roundUpAmount: activeRoundUp,
-      enableRoundUp: roundUpEnabled,
-    });
-    setShowScannedPayPage(false);
-    setIsEditingHeroAmount(false);
+      onExecutePayment({
+        merchant: activeMerchant,
+        recipientUpi: activeUpiId,
+        recipientUserId: payMode === 'mobile' ? resolvedMobile?.userId : undefined,
+        billAmount: activeBill,
+        roundUpAmount: activeRoundUp,
+        enableRoundUp: roundUpEnabled,
+      });
+      setShowScannedPayPage(false);
+      setIsEditingHeroAmount(false);
 
-    const nowId = Date.now();
-    setLastPaidBanner({
-      id: nowId,
-      merchant: activeMerchant,
-      totalPaid: totalToPay,
-      swept: roundUpEnabled ? activeRoundUp : 0,
-      goldAdded: roundUpEnabled ? goldPreview : 0,
-      equityAdded: roundUpEnabled ? equityPreview : 0,
-    });
+      const nowId = Date.now();
+      setLastPaidBanner({
+        id: nowId,
+        merchant: activeMerchant,
+        totalPaid: totalToPay,
+        swept: roundUpEnabled ? activeRoundUp : 0,
+        goldAdded: roundUpEnabled ? goldPreview : 0,
+        equityAdded: roundUpEnabled ? equityPreview : 0,
+      });
 
-    if (roundUpEnabled && activeRoundUp > 0 && !prefersReduced) {
-      setFloatingCoin({ id: nowId, amount: activeRoundUp });
-      window.setTimeout(() => setFloatingCoin(null), 950);
+      if (roundUpEnabled && activeRoundUp > 0 && !prefersReduced) {
+        setFloatingCoin({ id: nowId, amount: activeRoundUp });
+        window.setTimeout(() => setFloatingCoin(null), 950);
+      }
+    };
+
+    if (!nudgeMuted && activeBill >= 400 && onTriggerPauseNudge) {
+      onTriggerPauseNudge({
+        amount: activeBill,
+        merchant: activeMerchant,
+        category: scannedRecipient ? 'Shopping' : selectedPreset.category,
+        proceed: executeNow,
+      });
+      return;
     }
+
+    executeNow();
   };
 
   return (
@@ -657,63 +679,63 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
       {/* KoshWealth Compact Command Pill Bar */}
       <motion.div
         variants={fadeUpCardVariants}
-        className="rounded-full bg-[#0F172A] p-1.5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.35)] border border-emerald-500/20 grid grid-cols-4 gap-1"
+        className="rounded-2xl bg-[#0F172A] p-1.5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.35)] border border-emerald-500/20 grid grid-cols-4 gap-1.5"
       >
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
+          leftIcon={<ScanLine className="w-4 h-4" />}
           onClick={() => setShowQrScanner(true)}
-          className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-full bg-[#10B981] text-[#06231B] cursor-pointer shadow-xs"
+          className="!px-1.5"
         >
-          <ScanLine className="h-3.5 w-3.5 shrink-0" />
-          <span className="text-[10px] font-extrabold leading-tight truncate">Scan</span>
-        </motion.button>
+          Scan
+        </Button>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant={payMode === 'mobile' ? 'primary' : 'ghost'}
+          size="sm"
+          leftIcon={<Smartphone className="w-4 h-4" />}
           onClick={() => {
             setPayMode('mobile');
             setPayError(null);
             setScannedRecipient(null);
           }}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-full cursor-pointer transition ${
+          className={
             payMode === 'mobile'
-              ? 'bg-white text-[#0F172A] shadow-xs'
-              : 'text-emerald-100/85 hover:bg-white/10'
-          }`}
+              ? '!px-1.5'
+              : '!px-1.5 !text-emerald-100 hover:!bg-white/10'
+          }
         >
-          <Smartphone className={`h-3.5 w-3.5 shrink-0 ${payMode === 'mobile' ? 'text-[#059669]' : 'text-[#34D399]'}`} />
-          <span className="text-[10px] font-extrabold leading-tight truncate">Mobile</span>
-        </motion.button>
+          Mobile
+        </Button>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant={payMode === 'bank' ? 'primary' : 'ghost'}
+          size="sm"
+          leftIcon={<Landmark className="w-4 h-4" />}
           onClick={() => {
             setPayMode('bank');
             setPayError(null);
             setScannedRecipient(null);
           }}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-full cursor-pointer transition ${
+          className={
             payMode === 'bank'
-              ? 'bg-white text-[#0F172A] shadow-xs'
-              : 'text-emerald-100/85 hover:bg-white/10'
-          }`}
+              ? '!px-1.5'
+              : '!px-1.5 !text-emerald-100 hover:!bg-white/10'
+          }
         >
-          <Landmark className={`h-3.5 w-3.5 shrink-0 ${payMode === 'bank' ? 'text-[#059669]' : 'text-[#34D399]'}`} />
-          <span className="text-[10px] font-extrabold leading-tight truncate">Bank</span>
-        </motion.button>
+          Bank
+        </Button>
 
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<QrCode className="w-4 h-4 text-amber-300" />}
           onClick={onOpenProfileQr}
-          className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-full text-emerald-100/85 hover:bg-white/10 cursor-pointer transition"
+          className="!px-1.5 !text-emerald-100 hover:!bg-white/10"
         >
-          <QrCode className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          <span className="text-[10px] font-extrabold leading-tight truncate">My ID</span>
-        </motion.button>
+          My ID
+        </Button>
       </motion.div>
 
       {/* Active Recipient Header (Obsidian-Forest Terminal) */}
@@ -752,54 +774,41 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
 
         {/* Mode: Merchant */}
         {payMode === 'merchant' && (
-          <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-0.5 px-0.5">
+          <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1 pt-0.5 px-0.5">
             {UPI_PRESETS.map((preset) => {
               const isActive =
                 !scannedRecipient &&
                 selectedPreset.id === preset.id &&
                 activeBill === preset.billAmount;
-              const shouldPulse = pulseId === preset.id && !prefersReduced;
               const chipRoundUp = computeRoundUpForRange(preset.billAmount, roundUpRange);
               return (
-                <motion.button
+                <Button
                   key={preset.id}
-                  type="button"
-                  animate={{ scale: isActive ? 1.03 : 1 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={MOTION_SPRING}
+                  variant={isActive ? 'primary' : 'ghost'}
+                  size="sm"
                   onClick={() => {
                     setSelectedPreset(preset);
                     setScannedRecipient(null);
                     setCustomBill(String(preset.billAmount));
                     setPayError(null);
-                    setPulseId(preset.id);
-                    window.setTimeout(() => setPulseId(null), 500);
                   }}
-                  className={`relative shrink-0 rounded-xl px-2.5 py-1.5 text-left cursor-pointer border ${
+                  className={`shrink-0 !h-auto !min-h-[44px] !py-1.5 !px-3 !flex-col !items-start !gap-0.5 text-left ${
                     isActive
-                      ? 'bg-[#10B981] text-[#06231B] border-emerald-200 font-bold shadow-sm'
-                      : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
+                      ? ''
+                      : '!bg-white/10 !text-white !border-white/15 hover:!bg-white/20'
                   }`}
                 >
-                  {shouldPulse && (
-                    <motion.span
-                      initial={{ opacity: 0.85, scale: 0.95 }}
-                      animate={{ opacity: 0, scale: 1.2 }}
-                      transition={{ duration: 0.45, ease: MOTION_EASINGS.entrance }}
-                      className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-emerald-200"
-                    />
-                  )}
-                  <div className="text-[11px] leading-tight">
+                  <span className="text-[11px] leading-tight">
                     {preset.emoji} {preset.merchant.split(',')[0].split(' ')[0]}
-                  </div>
-                  <div
+                  </span>
+                  <span
                     className={`text-[10px] tabular-nums ${
                       isActive ? 'text-[#06231B]' : 'text-emerald-200'
                     }`}
                   >
                     ₹{preset.billAmount} → +₹{chipRoundUp}
-                  </div>
-                </motion.button>
+                  </span>
+                </Button>
               );
             })}
           </div>
@@ -808,28 +817,31 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
         {/* Mode: Pay by Mobile Number -> Auto-displays Verified Bank Account & Name */}
         {payMode === 'mobile' && (
           <div className="mt-3 space-y-2">
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-              {MOBILE_CONTACTS.map((c) => (
-                <button
-                  key={c.phone}
-                  type="button"
-                  onClick={() => {
-                    setMobileInput(c.phone);
-                    setCustomBill(String(c.defaultAmt));
-                  }}
-                  className={`shrink-0 rounded-xl px-2.5 py-1 text-[10px] font-bold border cursor-pointer ${
-                    mobileInput.replace(/\D/g, '').slice(-10) ===
-                    c.phone.replace(/\D/g, '').slice(-10)
-                      ? 'bg-[#10B981] text-[#06231B] border-emerald-200'
-                      : 'bg-white/10 text-white border-white/15'
-                  }`}
-                >
-                  {c.name} • ₹{c.defaultAmt}
-                </button>
-              ))}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+              {MOBILE_CONTACTS.map((c) => {
+                const selectedContact =
+                  mobileInput.replace(/\D/g, '').slice(-10) ===
+                  c.phone.replace(/\D/g, '').slice(-10);
+                return (
+                  <Button
+                    key={c.phone}
+                    variant={selectedContact ? 'primary' : 'ghost'}
+                    size="sm"
+                    onClick={() => {
+                      setMobileInput(c.phone);
+                      setCustomBill(String(c.defaultAmt));
+                    }}
+                    className={`shrink-0 ${
+                      selectedContact ? '' : '!bg-white/10 !text-white !border-white/15 hover:!bg-white/20'
+                    }`}
+                  >
+                    {c.name} • ₹{c.defaultAmt}
+                  </Button>
+                );
+              })}
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2 relative flex items-center">
                 <input
                   type="text"
@@ -840,48 +852,55 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                     setShowMobileSearchList(true);
                   }}
                   placeholder="Search mobile no, name, or bank..."
-                  className="w-full rounded-xl bg-white/15 border border-white/25 pl-2.5 pr-7 py-1.5 text-xs font-mono text-white placeholder:text-emerald-200/70 placeholder:font-sans focus:outline-none focus:border-[#10B981]"
+                  className="w-full h-11 sm:h-9 rounded-xl bg-white/15 border border-white/25 pl-3 pr-9 text-xs font-mono text-white placeholder:text-emerald-200/70 placeholder:font-sans focus:outline-none focus:border-[#10B981]"
                 />
                 {mobileInput && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
                     onClick={() => {
                       setMobileInput('');
                       setShowMobileSearchList(true);
                     }}
                     title="Clear search"
-                    className="absolute right-2 text-emerald-200 hover:text-white cursor-pointer"
+                    aria-label="Clear search"
+                    className="absolute right-0.5 !text-emerald-200 hover:!bg-white/10"
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                    <X className="w-4 h-4" />
+                  </Button>
                 )}
               </div>
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
                 onClick={() => setShowMobileSearchList((v) => !v)}
-                className="rounded-xl bg-[#10B981] hover:bg-[#059669] px-2 py-1.5 text-[10px] font-extrabold text-[#06231B] cursor-pointer"
               >
                 {showMobileSearchList ? 'Hide List' : 'Find Real A/c'}
-              </button>
+              </Button>
             </div>
 
             {/* Real SQLite Mobile + Bank Account Search Results */}
             {showMobileSearchList && mobileSearchResults.length > 0 && (
-              <div className="rounded-xl bg-white text-slate-900 border border-emerald-200 shadow-lg max-h-40 overflow-y-auto divide-y divide-stone-100">
-                <div className="px-2.5 py-1 bg-[#F6F5F0] text-[9px] font-extrabold uppercase tracking-wider text-[#0F172A] flex items-center justify-between">
+              <div className="rounded-xl bg-white text-slate-900 border border-emerald-200 shadow-lg max-h-44 overflow-y-auto divide-y divide-stone-100">
+                <div className="px-2.5 py-1.5 bg-[#F6F5F0] text-[9px] font-extrabold uppercase tracking-wider text-[#0F172A] flex items-center justify-between">
                   <span>Matching Real Bank Accounts ({mobileSearchResults.length})</span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setPayMode('merchant')}
-                    className="text-[#059669] hover:underline cursor-pointer"
+                    className="text-[#059669]"
                   >
                     ← Merchants
-                  </button>
+                  </Button>
                 </div>
                 {mobileSearchResults.map((hit) => (
-                  <button
+                  <Button
                     key={hit.id}
-                    type="button"
+                    variant="ghost"
+                    size="md"
+                    fullWidth
                     onClick={() => {
                       setMobileInput(hit.phone.replace('+91 ', ''));
                       setResolvedMobile({
@@ -895,9 +914,9 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                       });
                       setShowMobileSearchList(false);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-emerald-50/70 flex items-center justify-between gap-2 cursor-pointer"
+                    className="!h-auto !min-h-[48px] !rounded-none !px-2.5 !py-2 !justify-between text-left hover:!bg-emerald-50/70"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 text-left">
                       <p className="text-[11px] font-extrabold text-[#0F172A] truncate">
                         {hit.name}{' '}
                         <span className="font-mono font-semibold text-slate-500">{hit.phone}</span>
@@ -909,7 +928,7 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                     <span className="shrink-0 rounded-full bg-emerald-100 text-emerald-700 px-1.5 py-0.5 text-[9px] font-extrabold">
                       Real A/c
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -973,13 +992,14 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 placeholder="Account Holder Name"
                 className="col-span-2 rounded-xl bg-white/15 border border-white/25 px-2.5 py-1.5 text-[11px] text-white placeholder:text-emerald-200/70 focus:outline-none focus:border-[#10B981]"
               />
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setPayMode('merchant')}
-                className="rounded-xl bg-white/10 hover:bg-white/20 px-2 py-1.5 text-[10px] font-bold text-emerald-200 cursor-pointer"
+                className="!bg-white/10 !text-emerald-200 hover:!bg-white/20"
               >
                 ← Merchants
-              </button>
+              </Button>
             </div>
 
             {isBankVerified && (
@@ -1001,7 +1021,7 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
         variants={fadeUpCardVariants}
         className="rounded-[24px] bg-white p-3.5 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] border border-stone-200/80 space-y-3"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="space-y-3">
           <div>
             <span className="text-[11px] font-semibold text-slate-500">
               Amount to Pay (tap ₹{activeBill} to edit)
@@ -1028,25 +1048,27 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   />
                 </div>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={activateHeroAmountEdit}
                   title="Tap to edit amount"
-                  className="group inline-flex items-baseline gap-1 rounded-xl px-1.5 py-0.5 -ml-1.5 hover:bg-[#F6F5F0] border border-transparent hover:border-[#10B981]/40 transition-colors cursor-text text-left"
+                  className="!px-2 !-ml-2"
                 >
-                  <span className="text-2xl font-extrabold text-[#0F172A] tabular-nums group-hover:text-[#059669] transition-colors">
+                  <span className="text-2xl font-extrabold text-[#0F172A] tabular-nums">
                     <AnimatedRupee value={activeBill} durationMs={380} />
                   </span>
-                </button>
+                </Button>
               )}
               <span className="text-[11px] text-slate-400">via KoshWealth Rail</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              variant={roundUpEnabled ? 'primary' : 'danger'}
+              size="sm"
+              fullWidth
               onClick={() => setRoundUpEnabled((prev) => !prev)}
               aria-pressed={roundUpEnabled}
               title={
@@ -1054,46 +1076,34 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   ? 'Saving Round-Off is ON — tap to turn OFF and pay exact amount'
                   : 'Saving Round-Off is OFF — tap to turn ON'
               }
-              className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold border flex items-center gap-1 cursor-pointer transition-colors ${
-                roundUpEnabled
-                  ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
-                  : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-              }`}
             >
-              <span>Round-Off: {roundUpEnabled ? 'ON' : 'OFF'}</span>
-            </motion.button>
+              Round: {roundUpEnabled ? 'ON' : 'OFF'}
+            </Button>
 
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
+            <Button
+              variant={showBillEditor ? 'primary' : 'secondary'}
+              size="sm"
+              fullWidth
+              leftIcon={<Pencil className="w-4 h-4" />}
               onClick={() => {
                 setShowBillEditor((v) => !v);
                 activateHeroAmountEdit();
               }}
-              className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold border flex items-center gap-1 cursor-pointer ${
-                showBillEditor
-                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                  : 'bg-[#F6F5F0] text-[#0F172A] border-stone-200 hover:bg-emerald-50'
-              }`}
             >
-              <Pencil className="h-3 w-3 text-[#059669]" />
               Change
-            </motion.button>
+            </Button>
 
-            <motion.button
-              {...buttonMotionProps}
-              type="button"
-              onClick={() => setShowRangeControls((v) => !v)}
+            <Button
+              variant={showRangeControls && roundUpEnabled ? 'primary' : 'secondary'}
+              size="sm"
+              fullWidth
               disabled={!roundUpEnabled}
-              className={`rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold border flex items-center gap-1 cursor-pointer tabular-nums disabled:opacity-45 ${
-                showRangeControls && roundUpEnabled
-                  ? 'bg-[#10B981] text-[#06231B] border-emerald-300'
-                  : 'bg-[#F6F5F0] text-[#0F172A] border-stone-200 hover:bg-emerald-50'
-              }`}
+              leftIcon={<SlidersHorizontal className="w-4 h-4" />}
+              onClick={() => setShowRangeControls((v) => !v)}
+              className="tabular-nums"
             >
-              <SlidersHorizontal className="h-3 w-3" />
               Range ₹{roundUpRange}
-            </motion.button>
+            </Button>
           </div>
         </div>
 
@@ -1126,20 +1136,17 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {[20, 32, 45, 75, 183].map((amt) => (
-                  <button
+                  <Button
                     key={amt}
-                    type="button"
+                    variant={activeBill === amt ? 'primary' : 'secondary'}
+                    size="sm"
                     onClick={() => setCustomBill(String(amt))}
-                    className={`rounded-lg px-2 py-0.5 text-[10px] font-bold border cursor-pointer tabular-nums ${
-                      activeBill === amt
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-white text-[#0F172A] border-stone-200 hover:bg-emerald-50'
-                    }`}
+                    className="tabular-nums"
                   >
                     Pay ₹{amt}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </motion.div>
@@ -1165,21 +1172,18 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-2">
                 {RANGE_PRESETS.map((r) => (
-                  <motion.button
-                    {...buttonMotionProps}
+                  <Button
                     key={r}
-                    type="button"
+                    variant={roundUpRange === r ? 'primary' : 'secondary'}
+                    size="sm"
+                    fullWidth
                     onClick={() => onChangeRoundUpRange(r)}
-                    className={`rounded-xl py-1 text-[11px] font-extrabold border cursor-pointer tabular-nums ${
-                      roundUpRange === r
-                        ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-2xs'
-                        : 'bg-white text-[#0F172A] border-stone-200 hover:bg-emerald-50'
-                    }`}
+                    className="tabular-nums"
                   >
                     ₹{r}
-                  </motion.button>
+                  </Button>
                 ))}
               </div>
 
@@ -1239,29 +1243,21 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
             </div>
 
             {/* Clear ON | OFF Segmented Buttons */}
-            <div className="inline-flex rounded-xl bg-white/90 p-0.5 border border-stone-200 shrink-0">
-              <button
-                type="button"
+            <div className="grid grid-cols-2 gap-1.5 shrink-0">
+              <Button
+                variant={roundUpEnabled ? 'primary' : 'secondary'}
+                size="sm"
                 onClick={() => setRoundUpEnabled(true)}
-                className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold transition-colors cursor-pointer ${
-                  roundUpEnabled
-                    ? 'bg-emerald-500 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-[#0F172A]'
-                }`}
               >
                 ON
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant={!roundUpEnabled ? 'danger' : 'secondary'}
+                size="sm"
                 onClick={() => setRoundUpEnabled(false)}
-                className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold transition-colors cursor-pointer ${
-                  !roundUpEnabled
-                    ? 'bg-rose-500 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-rose-600'
-                }`}
               >
                 OFF
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1296,13 +1292,14 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 : 'State Bank of India •••• 4821'}
             </strong>
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onOpenProfileQr}
-            className="font-extrabold text-[#059669] hover:text-[#0F172A] cursor-pointer"
+            className="text-[#059669]"
           >
             Add / Switch
-          </button>
+          </Button>
         </div>
 
         {/* Friend Split & Auto-Group Action Bar */}
@@ -1342,61 +1339,58 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {activeAutoSplitGroup && (
-              <button
-                type="button"
+              <Button
+                variant={splitOnPayEnabled ? 'primary' : 'secondary'}
+                size="sm"
                 onClick={onToggleSplitOnPay}
-                className={`rounded-lg px-2 py-1 text-[10px] font-extrabold cursor-pointer ${
-                  splitOnPayEnabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-white border border-slate-300 text-slate-700'
-                }`}
               >
                 {splitOnPayEnabled ? 'ON' : 'OFF'}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Users className="w-4 h-4" />}
               onClick={onOpenSplitGroups}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#0F172A] text-white px-2.5 py-1 text-[10px] font-extrabold hover:bg-[#1E293B] cursor-pointer"
             >
-              <Users className="h-3 w-3 text-[#34D399]" />
               {activeAutoSplitGroup ? 'Groups' : 'Split'}
-            </button>
+            </Button>
           </div>
         </div>
 
         {payError && <p className="text-[11px] font-bold text-rose-600">{payError}</p>}
 
-        {/* Primary Pay Button */}
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
-          onClick={handlePay}
-          disabled={isSimulating7Days}
-          className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#132A23] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] disabled:opacity-60 py-3 px-4 text-sm font-extrabold text-white shadow-md shadow-emerald-950/20 flex items-center justify-center gap-2 cursor-pointer tabular-nums"
-        >
-          <span>
+        {/* Primary Pay Button + 7-Day Sweep */}
+        <div className="space-y-3 mt-4">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isSimulating7Days}
+            rightIcon={<ArrowRight className="w-4 h-4" />}
+            onClick={handlePay}
+            className="tabular-nums"
+          >
             Pay <AnimatedRupee value={totalToPay} durationMs={300} />
             {!roundUpEnabled && activeBill > 0 ? ' (Bill Only • Round-Off OFF)' : ''}
-          </span>
-          <ArrowRight className="h-4 w-4 text-[#34D399]" />
-        </motion.button>
+          </Button>
 
-        {/* Simulate 7 Days of UPI Spends Button */}
-        <motion.button
-          {...buttonMotionProps}
-          type="button"
-          onClick={onSimulate7Days}
-          disabled={isSimulating7Days}
-          className="w-full rounded-2xl border border-stone-200 bg-[#F6F5F0] hover:bg-emerald-50 disabled:opacity-75 py-2.5 px-3 text-xs font-extrabold text-[#0F172A] flex items-center justify-center gap-1.5 cursor-pointer tabular-nums"
-        >
-          <Zap className="h-3.5 w-3.5 text-[#059669]" />
-          {isSimulating7Days
-            ? `Streaming 7-Day Micro-Sweeps (${sim7DayStep}/7)...`
-            : 'Simulate 7 Days of UPI Spends (+₹168)'}
-        </motion.button>
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
+            loading={isSimulating7Days}
+            leftIcon={<Zap className="w-4 h-4" />}
+            onClick={onSimulate7Days}
+            className="tabular-nums"
+          >
+            {isSimulating7Days
+              ? `Streaming 7-Day Micro-Sweeps (${sim7DayStep}/7)...`
+              : 'Simulate 7 Days of UPI Spends (+₹168)'}
+          </Button>
+        </div>
       </motion.div>
 
       {/* Live Payment Confirmation Toast */}
@@ -1429,14 +1423,14 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   )}
                 </div>
               </div>
-              <motion.button
-                {...buttonMotionProps}
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={onGoToDashboard}
-                className="shrink-0 rounded-xl bg-[#10B981] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-600 cursor-pointer"
+                className="shrink-0"
               >
                 View Vault
-              </motion.button>
+              </Button>
             </div>
           </motion.div>
         )}
@@ -1452,47 +1446,61 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
             <TrendingUp className="h-3.5 w-3.5 text-[#059669]" />
             Recent Auto-Sweeps
           </h4>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onOpenHistory}
-            className="text-[10px] font-extrabold text-[#059669] hover:text-[#0F172A] cursor-pointer tabular-nums"
+            className="text-[#059669] tabular-nums"
           >
             Payment History ({recentSweeps.length}) →
-          </button>
+          </Button>
         </div>
 
-        <div className="space-y-2 max-h-36 overflow-y-auto pr-0.5">
+        <div className="space-y-2 max-h-40 overflow-y-auto pr-0.5">
           <AnimatePresence initial={false}>
             {recentSweeps.slice(0, 7).map((tx) => {
               const isJustAdded = tx.id === newestTxId;
+              const isIssue = tx.status && tx.status !== 'success';
               return (
-                <motion.button
+                <Button
                   key={tx.id}
-                  type="button"
+                  variant={isJustAdded ? 'primary' : 'secondary'}
+                  size="md"
+                  fullWidth
                   onClick={() => onInspectTransaction(tx)}
-                  layout
-                  initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -12 }}
-                  animate={{
-                    opacity: 1,
-                    x: 0,
-                    backgroundColor: isJustAdded ? '#d1fae5' : '#F6F5F0',
-                  }}
-                  transition={{ duration: 0.35, ease: MOTION_EASINGS.entrance }}
-                  className="w-full text-left flex items-center justify-between rounded-xl px-2.5 py-2 border border-stone-200/70 hover:border-[#10B981] cursor-pointer"
+                  className={`!h-auto !min-h-[48px] !px-3 !py-2 !justify-between text-left ${
+                    isIssue ? '!bg-amber-50/80 !border-amber-200' : ''
+                  }`}
                 >
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">{tx.merchant}</p>
-                    <p className="text-[10px] text-slate-500 tabular-nums">
-                      Bill ₹{tx.billAmount} • {tx.goldPctUsed}:{tx.equityPctUsed} • {tx.timestamp}
+                  <div className="min-w-0 text-left">
+                    <p className="text-xs font-bold truncate">{tx.merchant}</p>
+                    <p className="text-[10px] opacity-75 tabular-nums">
+                      Bill ₹{tx.billAmount} •{' '}
+                      {isIssue
+                        ? `${(tx.status || 'failed').replace(/_/g, ' ')} • ${tx.timestamp}`
+                        : `${tx.goldPctUsed}:${tx.equityPctUsed} • ${tx.timestamp}`}
                     </p>
                   </div>
-                  <div className="text-right tabular-nums">
-                    <p className="text-xs font-extrabold text-[#059669]">+₹{tx.sweptAmount}</p>
-                    <p className="text-[10px] text-slate-400">
-                      ₹{tx.goldAdded}G / ₹{tx.equityAdded}E
-                    </p>
+                  <div className="text-right tabular-nums shrink-0">
+                    {isIssue ? (
+                      <>
+                        <p className="text-[11px] font-extrabold text-amber-800">
+                          Explain this →
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          {tx.debited ? 'Debited' : 'Failed'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs font-extrabold">+₹{tx.sweptAmount}</p>
+                        <p className="text-[10px] opacity-70">
+                          ₹{tx.goldAdded}G / ₹{tx.equityAdded}E
+                        </p>
+                      </>
+                    )}
                   </div>
-                </motion.button>
+                </Button>
               );
             })}
           </AnimatePresence>
@@ -1527,14 +1535,16 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                       : 'Demo / Upload'}
                   </span>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
                   onClick={() => setShowQrScanner(false)}
                   aria-label="Close QR Scanner"
-                  className="rounded-full p-1 text-white/75 hover:bg-white/15 cursor-pointer"
+                  className="!text-white hover:!bg-white/15"
                 >
-                  <X className="h-4 w-4" />
-                </button>
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
 
               <div className="p-5 space-y-4">
@@ -1606,20 +1616,21 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   <p className="text-[10px] text-center text-emerald-200/75 font-semibold pt-1">
                     Or tap a live UPI QR to simulate scan:
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {QR_SCAN_SAMPLES.map((sample) => (
-                      <motion.button
-                        {...buttonMotionProps}
+                      <Button
                         key={sample.label}
-                        type="button"
+                        variant="secondary"
+                        size="md"
+                        fullWidth
                         onClick={() =>
                           applyScannedResult(sample.merchant, sample.upiId, sample.amount)
                         }
-                        className="w-full rounded-xl bg-white/10 hover:bg-[#10B981] hover:text-[#06231B] border border-white/15 px-3 py-2 text-xs font-bold flex items-center justify-between cursor-pointer transition"
+                        className="!justify-between !bg-white/10 !text-white !border-white/15 hover:!bg-[#10B981] hover:!text-[#06231B]"
                       >
                         <span>📷 {sample.label}</span>
                         <span className="tabular-nums font-extrabold">₹{sample.amount}</span>
-                      </motion.button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -1641,15 +1652,15 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
           >
             <div className="w-full max-w-sm rounded-[28px] bg-[#F6F5F0] text-slate-900 shadow-2xl border border-stone-200 overflow-hidden flex flex-col">
               {/* Header */}
-              <div className="bg-gradient-to-r from-[#0F172A] to-[#064E3B] px-4 py-3.5 text-white flex items-center justify-between">
-                <button
-                  type="button"
+              <div className="bg-gradient-to-r from-[#0F172A] to-[#064E3B] px-4 py-3 text-white flex items-center justify-between">
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowScannedPayPage(false)}
-                  className="text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                  className="!text-white hover:!bg-white/15"
                 >
-                  <span>←</span>
-                  <span>Paying via QR Scan</span>
-                </button>
+                  ← Paying via QR Scan
+                </Button>
                 <span className="rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200 flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3" /> Verified QR
                 </span>
@@ -1693,23 +1704,20 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                       className="w-36 text-center text-4xl font-black text-[#0F172A] tabular-nums bg-transparent border-b-2 border-[#10B981] pb-1 placeholder:text-[#0F172A]/45 focus:outline-none"
                     />
                   </div>
-                  <div className="flex justify-center gap-1.5 pt-1">
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
                     {[20, 50, 100, 183, 250].map((amt) => (
-                      <button
+                      <Button
                         key={amt}
-                        type="button"
+                        variant={activeBill === amt ? 'primary' : 'secondary'}
+                        size="sm"
                         onClick={() => {
                           setCustomBill(String(amt));
                           setPayError(null);
                         }}
-                        className={`rounded-lg px-2 py-0.5 text-[10px] font-extrabold border cursor-pointer tabular-nums ${
-                          activeBill === amt
-                            ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                            : 'bg-[#F6F5F0] text-[#0F172A] border-stone-200'
-                        }`}
+                        className="tabular-nums"
                       >
                         ₹{amt}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -1735,42 +1743,36 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                           : 'No extra amount will be deducted for saving'}
                       </p>
                     </div>
-                    <div className="inline-flex rounded-xl bg-[#F6F5F0] p-0.5 border border-stone-200 shrink-0">
-                      <button
-                        type="button"
+                    <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                      <Button
+                        variant={roundUpEnabled ? 'primary' : 'secondary'}
+                        size="sm"
                         onClick={() => setRoundUpEnabled(true)}
-                        className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold cursor-pointer ${
-                          roundUpEnabled ? 'bg-emerald-500 text-white' : 'text-slate-500'
-                        }`}
                       >
                         ON
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant={!roundUpEnabled ? 'danger' : 'secondary'}
+                        size="sm"
                         onClick={() => setRoundUpEnabled(false)}
-                        className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold cursor-pointer ${
-                          !roundUpEnabled ? 'bg-rose-500 text-white' : 'text-slate-500'
-                        }`}
                       >
                         OFF
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {roundUpEnabled && (
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-4 gap-2">
                       {RANGE_PRESETS.map((r) => (
-                        <button
+                        <Button
                           key={r}
-                          type="button"
+                          variant={roundUpRange === r ? 'primary' : 'secondary'}
+                          size="sm"
+                          fullWidth
                           onClick={() => onChangeRoundUpRange(r)}
-                          className={`rounded-lg py-1 text-[10px] font-extrabold border cursor-pointer tabular-nums ${
-                            roundUpRange === r
-                              ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                              : 'bg-[#F6F5F0] text-[#0F172A] border-stone-200'
-                          }`}
+                          className="tabular-nums"
                         >
                           ₹{r}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
@@ -1784,33 +1786,33 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                       ? `${primaryBank.bankName} ${primaryBank.accountNumberMasked}`
                       : 'State Bank of India •••• 4821'}
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setShowScannedPayPage(false);
                       setIsEditingHeroAmount(false);
                       onOpenProfileQr();
                     }}
-                    className="font-extrabold text-[#059669] cursor-pointer"
+                    className="text-[#059669]"
                   >
                     Switch
-                  </button>
+                  </Button>
                 </div>
 
                 {payError && <p className="text-[11px] font-bold text-rose-600">{payError}</p>}
 
-                <motion.button
-                  {...buttonMotionProps}
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
                   onClick={handlePay}
-                  className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] to-[#064E3B] hover:from-[#1E293B] hover:to-[#047857] py-3.5 text-sm font-extrabold text-white shadow-md flex items-center justify-center gap-2 cursor-pointer tabular-nums"
+                  className="mt-4 tabular-nums"
                 >
-                  <span>
-                    Pay <AnimatedRupee value={totalToPay} durationMs={260} />
-                    {!roundUpEnabled && activeBill > 0 ? ' (No Round-Off)' : ''}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-[#34D399]" />
-                </motion.button>
+                  Pay <AnimatedRupee value={totalToPay} durationMs={260} />
+                  {!roundUpEnabled && activeBill > 0 ? ' (No Round-Off)' : ''}
+                </Button>
               </div>
             </div>
           </motion.div>

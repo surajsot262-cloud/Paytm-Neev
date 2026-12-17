@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Search, X, ArrowUpRight, ArrowDownLeft, TrendingUp } from 'lucide-react';
+import { History, Search, X, ArrowUpRight, ArrowDownLeft, TrendingUp, AlertTriangle } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
 import {
-  MOTION_SPRING,
-  buttonMotionProps,
   fadeUpCardVariants,
   modalBackdropVariants,
   modalPanelVariants,
 } from '../motion/tokens';
+import { Button } from './ui/Button';
 import { SweepTransaction } from '../types';
 
 interface Props {
@@ -17,6 +16,7 @@ interface Props {
   onClose?: () => void;
   transactions: SweepTransaction[];
   onSelectTransaction?: (tx: SweepTransaction) => void;
+  onExplainFailure?: (tx: SweepTransaction) => void;
 }
 
 export const PaymentHistoryModal: React.FC<Props> = ({
@@ -25,16 +25,20 @@ export const PaymentHistoryModal: React.FC<Props> = ({
   onClose,
   transactions,
   onSelectTransaction,
+  onExplainFailure,
 }) => {
-  const [filter, setFilter] = useState<'all' | SweepTransaction['type']>('all');
+  const [filter, setFilter] = useState<'all' | 'issues' | SweepTransaction['type']>('all');
   const [query, setQuery] = useState('');
 
   const filtered = transactions.filter((tx) => {
-    const matchesType = filter === 'all' || tx.type === filter;
+    const isIssue = tx.status && tx.status !== 'success';
+    const matchesType =
+      filter === 'all' ? true : filter === 'issues' ? Boolean(isIssue) : tx.type === filter;
     const matchesQuery =
       !query.trim() ||
       tx.merchant.toLowerCase().includes(query.toLowerCase()) ||
-      tx.category.toLowerCase().includes(query.toLowerCase());
+      tx.category.toLowerCase().includes(query.toLowerCase()) ||
+      (tx.reasonCode || '').toLowerCase().includes(query.toLowerCase());
     return matchesType && matchesQuery;
   });
 
@@ -62,14 +66,16 @@ export const PaymentHistoryModal: React.FC<Props> = ({
         </div>
 
         {!inline && onClose && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             onClick={onClose}
             aria-label="Close Payment History"
-            className="rounded-full p-1.5 text-white/80 hover:bg-white/15 cursor-pointer"
+            className="!text-white hover:!bg-white/15"
           >
-            <X className="h-5 w-5" />
-          </button>
+            <X className="h-4 w-4" />
+          </Button>
         )}
       </div>
 
@@ -106,35 +112,24 @@ export const PaymentHistoryModal: React.FC<Props> = ({
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               { id: 'all', label: 'All' },
+              { id: 'issues', label: 'Stuck / Failed' },
               { id: 'upi-sweep', label: 'UPI Sweeps' },
               { id: 'stock-trade', label: 'Stocks' },
               { id: 'profit-exit', label: 'Withdrawals' },
             ] as const
           ).map((tab) => (
-            <motion.button
-              {...buttonMotionProps}
+            <Button
               key={tab.id}
-              type="button"
+              variant={filter === tab.id ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setFilter(tab.id)}
-              className={`relative rounded-xl px-2.5 py-1 text-[11px] font-bold cursor-pointer transition ${
-                filter === tab.id
-                  ? 'text-white'
-                  : 'bg-[#F6F5F0] text-slate-600 hover:bg-slate-200/70'
-              }`}
             >
-              {filter === tab.id && (
-                <motion.span
-                  layoutId={inline ? 'historyFilterPillInline' : 'historyFilterPill'}
-                  transition={MOTION_SPRING}
-                  className="absolute inset-0 rounded-xl bg-[#0F172A]"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </motion.button>
+              {tab.label}
+            </Button>
           ))}
         </div>
       </div>
@@ -146,60 +141,107 @@ export const PaymentHistoryModal: React.FC<Props> = ({
             No matching transactions found.
           </p>
         ) : (
-          filtered.map((tx) => (
-            <motion.button
-              key={tx.id}
-              type="button"
-              onClick={() => onSelectTransaction?.(tx)}
-              layout
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="w-full text-left flex items-center justify-between rounded-2xl bg-[#F6F5F0] hover:bg-emerald-50 border border-slate-200/70 hover:border-[#10B981] px-3.5 py-2.5 cursor-pointer transition"
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    tx.type === 'stock-trade'
-                      ? 'bg-cyan-100 text-[#0F172A]'
-                      : tx.type === 'profit-exit'
-                      ? 'bg-emerald-100 text-[#10B981]'
-                      : 'bg-white text-[#0F172A] border border-slate-200'
-                  }`}
+          filtered.map((tx) => {
+            const txStatus = tx.status || 'success';
+            const isIssue = txStatus !== 'success';
+            return (
+              <div
+                key={tx.id}
+                className={`w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 transition ${
+                  isIssue
+                    ? 'bg-amber-50/70 border-amber-200'
+                    : 'bg-[#F6F5F0] border-slate-200/70 hover:border-[#10B981]'
+                }`}
+              >
+                <Button
+                  variant="ghost"
+                  size="md"
+                  fullWidth
+                  onClick={() =>
+                    isIssue && onExplainFailure ? onExplainFailure(tx) : onSelectTransaction?.(tx)
+                  }
+                  className="!justify-between !text-left !h-auto !p-0 hover:!bg-transparent"
                 >
-                  {tx.type === 'stock-trade' ? (
-                    <TrendingUp className="h-4 w-4" />
-                  ) : tx.type === 'profit-exit' ? (
-                    <ArrowDownLeft className="h-4 w-4" />
-                  ) : (
-                    <ArrowUpRight className="h-4 w-4" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-xs font-extrabold text-slate-900">{tx.merchant}</p>
-                  <p className="text-[10px] text-slate-500 tabular-nums">
-                    {tx.category} • {tx.timestamp}
-                    {tx.sweptAmount > 0 && ` • Split ${tx.goldPctUsed}:${tx.equityPctUsed}`}
-                  </p>
-                </div>
-              </div>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isIssue
+                          ? 'bg-amber-100 text-amber-700'
+                          : tx.type === 'stock-trade'
+                          ? 'bg-cyan-100 text-[#0F172A]'
+                          : tx.type === 'profit-exit'
+                          ? 'bg-emerald-100 text-[#10B981]'
+                          : 'bg-white text-[#0F172A] border border-slate-200'
+                      }`}
+                    >
+                      {isIssue ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : tx.type === 'stock-trade' ? (
+                        <TrendingUp className="h-4 w-4" />
+                      ) : tx.type === 'profit-exit' ? (
+                        <ArrowDownLeft className="h-4 w-4" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs font-extrabold text-slate-900 truncate">{tx.merchant}</p>
+                        {isIssue && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
+                              txStatus === 'failed'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-200 text-amber-900'
+                            }`}
+                          >
+                            {txStatus.replace(/_/g, ' ')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-slate-500 tabular-nums truncate">
+                        {tx.category} • {tx.timestamp}
+                        {tx.reasonCode && ` • ${tx.reasonCode.replace(/_/g, ' ')}`}
+                        {tx.sweptAmount > 0 && ` • Split ${tx.goldPctUsed}:${tx.equityPctUsed}`}
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="text-right tabular-nums">
-                <p className="text-xs font-extrabold text-[#0F172A]">
-                  ₹{Math.round(tx.billAmount).toLocaleString('en-IN')}
-                </p>
-                {tx.sweptAmount > 0 ? (
-                  <p className="text-[10px] font-extrabold text-[#10B981]">
-                    +₹{tx.sweptAmount} swept (₹{tx.goldAdded}G / ₹{tx.equityAdded}E)
-                  </p>
-                ) : (
-                  <p className="text-[10px] text-slate-400">
-                    {tx.type === 'stock-trade' ? 'NSE Order' : 'View Receipt →'}
-                  </p>
+                  <div className="text-right tabular-nums shrink-0">
+                    <p className="text-xs font-extrabold text-[#0F172A]">
+                      ₹{Math.round(tx.billAmount).toLocaleString('en-IN')}
+                    </p>
+                    {tx.sweptAmount > 0 ? (
+                      <p className="text-[10px] font-extrabold text-[#10B981]">
+                        +₹{tx.sweptAmount} swept (₹{tx.goldAdded}G / ₹{tx.equityAdded}E)
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-slate-400">
+                        {isIssue
+                          ? tx.debited
+                            ? 'Debited • Pending'
+                            : 'Needs check'
+                          : tx.type === 'stock-trade'
+                          ? 'NSE Order'
+                          : 'View Receipt →'}
+                      </p>
+                    )}
+                  </div>
+                </Button>
+
+                {isIssue && onExplainFailure && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onExplainFailure(tx)}
+                    className="shrink-0 sm:ml-2"
+                  >
+                    Explain this
+                  </Button>
                 )}
               </div>
-            </motion.button>
-          ))
+            );
+          })
         )}
       </div>
     </div>

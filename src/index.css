@@ -23,6 +23,118 @@
   }
 }
 
+/* =========================================================
+   KoshWealth Multi-Template Visual Surfaces
+   ========================================================= */
+
+.kw-shell {
+  min-height: 100dvh;
+  transition: background 0.35s ease, color 0.25s ease;
+}
+
+/* Template 1: Obsidian Luxe (Default Signature Wealth Craft) */
+.kw-shell[data-template="editorial"] {
+  background:
+    radial-gradient(circle at 14% 10%, rgba(16, 185, 129, 0.13) 0%, transparent 38%),
+    radial-gradient(circle at 86% 14%, rgba(245, 158, 11, 0.11) 0%, transparent 36%),
+    linear-gradient(180deg, #F8F7F3 0%, #ECE9E0 100%);
+}
+
+/* Template 2: CRED Noir (Ultra-Dark Studio Glass) */
+.kw-shell[data-template="noir"] {
+  background:
+    radial-gradient(circle at 15% 12%, rgba(16, 185, 129, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 85% 18%, rgba(251, 191, 36, 0.10) 0%, transparent 35%),
+    linear-gradient(180deg, #070A10 0%, #0B1018 55%, #080C13 100%);
+  color: #F1F5F9;
+}
+
+.kw-shell[data-template="noir"] .bg-white,
+.kw-shell[data-template="noir"] .bg-white\/95,
+.kw-shell[data-template="noir"] .bg-white\/90 {
+  background-color: rgba(17, 24, 39, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #F1F5F9;
+}
+
+.kw-shell[data-template="noir"] .bg-\[\#F6F5F0\] {
+  background-color: #131B2B !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #E2E8F0;
+}
+
+.kw-shell[data-template="noir"] .text-\[\#0F172A\],
+.kw-shell[data-template="noir"] .text-slate-900,
+.kw-shell[data-template="noir"] .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+.kw-shell[data-template="noir"] .text-slate-700,
+.kw-shell[data-template="noir"] .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
+.kw-shell[data-template="noir"] .text-slate-500,
+.kw-shell[data-template="noir"] .text-slate-400 {
+  color: #94A3B8 !important;
+}
+
+.kw-shell[data-template="noir"] .border-stone-200,
+.kw-shell[data-template="noir"] .border-stone-200\/85,
+.kw-shell[data-template="noir"] .border-stone-200\/80,
+.kw-shell[data-template="noir"] .border-stone-200\/90,
+.kw-shell[data-template="noir"] .border-slate-200,
+.kw-shell[data-template="noir"] .border-slate-200\/85 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.kw-shell[data-template="noir"] .divide-stone-100 > :not(:last-child),
+.kw-shell[data-template="noir"] .divide-slate-100 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Keep light badge/mint pills crisp text inside Noir mode */
+.kw-shell[data-template="noir"] .bg-\[\#10B981\],
+.kw-shell[data-template="noir"] .bg-emerald-500,
+.kw-shell[data-template="noir"] .bg-amber-400,
+.kw-shell[data-template="noir"] .bg-\[\#F59E0B\] {
+  color: #06231B !important;
+}
+
+.kw-shell[data-template="noir"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #A7F3D0 !important;
+}
+
+.kw-shell[data-template="noir"] .bg-amber-50,
+.kw-shell[data-template="noir"] .bg-amber-50\/70,
+.kw-shell[data-template="noir"] .bg-amber-50\/60 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  color: #FDE68A !important;
+}
+
+/* Template 3: Swiss Paper Minimal (Crisp Editorial Print Grid) */
+.kw-shell[data-template="swiss"] {
+  background-color: #FAF8F4;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.kw-shell[data-template="swiss"] .shadow-sm,
+.kw-shell[data-template="swiss"] .shadow-md {
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Template 4: Royal Sovereign (Private Wealth Plum & Gold) */
+.kw-shell[data-template="royal"] {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(109, 40, 217, 0.11) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, rgba(217, 119, 6, 0.13) 0%, transparent 42%),
+    linear-gradient(180deg, #FFFDF8 0%, #F5EFE2 100%);
+}
+
 /* Prevent iOS Safari auto-zoom when tapping form controls on phones */
 @media (max-width: 767px) {
   input,
