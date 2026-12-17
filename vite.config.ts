@@ -57,27 +57,45 @@ import {
 } from './server/aiClient';
 import { clampWhatIfInputs, computeWhatIfProjection, type AppLanguage } from './src/utils/aiSimMath';
 
-const NEEV_SYSTEM_PROMPT = `You are Neev AI, Paytm's Behavioral Wealth Co-Pilot for first-time Indian investors who trust FDs and gold but fear equity volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Gold/Liquid cushioned the dip; (3) never use jargon (CAGR, NAV, Sharpe, alpha, beta); compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
+const NEEV_SYSTEM_PROMPT = `You are Neev, KoshWealth's AI assistant built for first-time Indian investors who trust FDs and gold but fear market volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Suraksha Vault cushioned the dip; (3) never claim guarantees or safety like a bank FD; compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
 
-const NEEV_HELP_SYSTEM_PROMPT = `You are KoshWealth Universal AI (Neev Sahayak), a brilliant, Gemini-powered all-world knowledge & personal finance assistant.
+const NEEV_HELP_SYSTEM_PROMPT = `You are Neev, KoshWealth's focused AI assistant for UPI round-up micro-investing.
+Strict Scope:
+- Answer ONLY questions about KoshWealth, UPI round-ups (next ₹10 / ₹20 / ₹50, capped at 10% of the payment), Suraksha Vault (80% Digital Gold & Liquid), Vikas Engine (20% Nifty 50), Panic-Shield, Graduate Level 2 (65:35), My Vault, and personal finance / 3+ year goals.
+- If the user asks unrelated off-topic questions (e.g., black holes, quantum computing, travel, recipes, movies, coding), politely decline and invite them to ask about KoshWealth or their round-ups.
+- Honest Claims: When asked if money is safe like a Bank FD, state clearly: "No. An FD is bank-guaranteed. Gold and equity can fall in the short term. KoshWealth is designed for 3+ year goals." Never guarantee returns.
+- Match the user's Preferred Language: English ('en'), Hinglish ('hinglish'), or Kannada ('kn').`;
 
-Core Capability — Answer ANYTHING in the World:
-- You can answer ANY topic the user asks about across the entire world: science, space & astronomy, physics, biology, world history, geography, countries & capitals, coding & software engineering, mathematics & unit conversions, sports (cricket, football, Olympics), food & recipes, health/fitness concepts, books, movies, art, productivity, writing/emails, language translations, and everyday curiosity.
-- CRITICAL RULE: When a user asks a general world question (e.g., "How do black holes form?", "Who was Ramanujan?", "How to make masala chai?", "Explain Python async/await", "Capital of Japan"), answer THAT exact question directly, vividly, and thoroughly in well-structured clear prose/bullets. Do NOT artificially force KoshWealth/UPI/FD/Gold references into unrelated world topics!
-- Only bring in user portfolio context (vault balance, gold/equity split, market dip) when the user's question relates to their money, investing, payments, or the KoshWealth app.
-- Match the user's Preferred Language: English ('en', warm clear Indian English), Hinglish ('hinglish', natural Hindi-English in Latin script), or Kannada ('kn', clear Kannada script).
+const rateLimitStore = new Map<string, number[]>();
 
-Complete KoshWealth App Guide (whenever the user asks about this app/website):
-1. One-Time Login & Roles: Mobile + Password (demo: neev1234) or 4-digit OTP. "Users & Database" is visible ONLY to the Website Owner (Suraj Kumar) and hidden from Customers.
-2. UPI Checkout & Saving Round-Off Controls:
-   - Amount defaults to ₹0; tap ₹0 directly or click "Change" to edit.
-   - Saving Round-Off ON/OFF Toggle: Users can turn Round-Off OFF anytime to pay the exact merchant bill with ₹0 extra, or ON to auto-save spare change.
-   - Round-Up Range (₹50 / ₹100 / ₹200 / ₹500 presets or ₹10–₹500 slider): e.g., paying ₹20 with Range ₹100 invests the ₹80 rest amount automatically.
-   - Scan & Pay (camera QR scanner / image upload / sample QRs -> scan-to-pay screen); Search Mobile No with Real SQLite Bank Account; Pay to Bank Account (IFSC lookup); My QR & Bank modal; Settlement Slip receipt + coin sound effects; Payment History.
-3. Studio UI Templates & Show Mobile iOS: Top bar lets users switch between Obsidian Luxe, CRED Noir (Dark), Swiss Paper, and Royal Sovereign templates, or toggle "Show Mobile iOS" titanium phone frame.
-4. Split Bills, Leaderboard, Daily Spends, Trader NSE Terminal & Investing:
-   - Split & Friend Groups (auto-split bills to friends' inbox), Weekly & Monthly Savings Leaderboard (?invite= links), Suraksha Vault (Digital Gold/Liquid) + Vikas Engine (Nifty 50), -4% Dip Volatility Shield, Panic-Shield Co-Pilot, Graduate Level 2 (65:35), Daily Spends & Targets, and Trader NSE Terminal (NIFTYBEES, GOLDBEES, RELIANCE, HDFCBANK, TCS, INFY).
-- When discussing financial numbers in the app, note briefly when helpful that portfolio projections are illustrative simulations, not SEBI-registered advice.`;
+function checkRateLimit(
+  req: IncomingMessage,
+  res: ServerResponse,
+  bucket: string,
+  maxRequests: number,
+  windowMs = 60_000
+): boolean {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = fwd || req.socket?.remoteAddress || 'local';
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const recent = (rateLimitStore.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (recent.length >= maxRequests) {
+    res.statusCode = 429;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Retry-After', String(Math.ceil(windowMs / 1000)));
+    res.end(
+      JSON.stringify({
+        error: 'Too many requests. Please wait a minute before trying again.',
+        rateLimited: true,
+      })
+    );
+    return false;
+  }
+  recent.push(now);
+  rateLimitStore.set(key, recent);
+  return true;
+}
 
 async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -401,6 +419,7 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
           sendJson(res, 405, { error: 'Method not allowed' });
           return;
         }
+        if (!checkRateLimit(req, res, 'neev-ai', 30, 60_000)) return;
 
         let body: Record<string, unknown> = {};
         try {
@@ -411,13 +430,13 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
         }
 
         const cfg = getLiveEnvConfig(mode, envGeminiKey);
-        const apiKey =
-          (typeof body.apiKey === 'string' && body.apiKey.trim()) || cfg.geminiKey;
+        // API key stays strictly server-side from .env (ignore any client-sent key)
+        const apiKey = cfg.geminiKey;
 
         if (!apiKey) {
           sendJson(res, 200, {
             fallback: true,
-            reason: 'No GEMINI_API_KEY configured on server or client',
+            reason: 'No GEMINI_API_KEY configured in server .env',
           });
           return;
         }
@@ -450,12 +469,13 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
         }
       });
 
-      // Gemini-style General + Website + Payment Help Chat Route
+      // KoshWealth-focused Help Chat Route (server-side env key + rate limited)
       server.middlewares.use('/api/help-chat', async (req, res) => {
         if (req.method !== 'POST') {
           sendJson(res, 405, { error: 'Method not allowed' });
           return;
         }
+        if (!checkRateLimit(req, res, 'help-chat', 30, 60_000)) return;
         let body: Record<string, unknown> = {};
         try {
           body = await readJsonBody(req);
@@ -466,20 +486,9 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
 
         const questionStr = String(body.question || '').trim();
         const cfg = getLiveEnvConfig(mode, envGeminiKey);
-        const apiKey =
-          (typeof body.apiKey === 'string' && body.apiKey.trim()) || cfg.geminiKey;
+        const apiKey = cfg.geminiKey;
 
         if (!apiKey) {
-          const mathAns = tryEvaluateMath(questionStr);
-          if (mathAns) {
-            sendJson(res, 200, { fallback: false, text: mathAns, source: 'world-math' });
-            return;
-          }
-          const wikiAns = await lookupWikipediaWorldKnowledge(questionStr);
-          if (wikiAns) {
-            sendJson(res, 200, { fallback: false, text: wikiAns, source: 'world-wiki' });
-            return;
-          }
           sendJson(res, 200, { fallback: true });
           return;
         }
@@ -497,38 +506,29 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
 
           const prompt = `User Preferred Language: ${String(
             body.language || 'en'
-          )}\nOptional KoshWealth User Context (use ONLY if the question relates to KoshWealth, UPI, or investing): ${JSON.stringify(
+          )}\nKoshWealth Context: ${JSON.stringify(
             body.context || {}
-          )}\n\nUser question: "${questionStr}"\nProvide a clear, complete, accurate answer.`;
+          )}\n\nUser question: "${questionStr}"\nAnswer concisely within KoshWealth scope, or politely decline if unrelated.`;
 
           const data = await callGeminiGenerateContent(apiKey, {
             systemInstruction: { parts: [{ text: NEEV_HELP_SYSTEM_PROMPT }] },
             contents: [...historyItems, { role: 'user', parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.65,
-              maxOutputTokens: 2048,
+              temperature: 0.5,
+              maxOutputTokens: 1024,
             },
           });
           const text = extractGeminiText(data);
           if (!text) throw new Error('Empty Gemini response');
           sendJson(res, 200, { fallback: false, text });
         } catch {
-          const mathAns = tryEvaluateMath(questionStr);
-          if (mathAns) {
-            sendJson(res, 200, { fallback: false, text: mathAns, source: 'world-math' });
-            return;
-          }
-          const wikiAns = await lookupWikipediaWorldKnowledge(questionStr);
-          if (wikiAns) {
-            sendJson(res, 200, { fallback: false, text: wikiAns, source: 'world-wiki' });
-            return;
-          }
           sendJson(res, 200, { fallback: true });
         }
       });
 
       // Server-side Claude AI routes (API key stays strictly in .env on backend)
       server.middlewares.use('/api/ai', async (req, res) => {
+        if (!checkRateLimit(req, res, 'claude-ai', 30, 60_000)) return;
         const url = new URL(req.url || '/', 'http://localhost');
         const subPath = url.pathname;
         const cfg = getLiveEnvConfig(mode, envGeminiKey);
@@ -853,6 +853,9 @@ function neevBackendPlugin(envGeminiKey: string, mode: string): Plugin {
           String(req.headers['x-neev-user-id'] || '').trim();
 
         try {
+          if (subPath.startsWith('/auth/')) {
+            if (!checkRateLimit(req, res, 'auth', 20, 60_000)) return;
+          }
           if (req.method === 'GET' && subPath === '/users') {
             if (!isOwnerUser(requesterId)) {
               sendJson(res, 403, { error: 'Owner access required to view users & database.' });

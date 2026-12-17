@@ -8,7 +8,7 @@ import {
   TelemetryState,
 } from '../types';
 
-export const NEEV_AI_SYSTEM_PROMPT = `You are Neev AI, KoshWealth's Behavioral Wealth Co-Pilot built for first-time Indian investors who trust FDs and gold but fear equity volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Gold/Liquid cushioned the dip; (3) never use jargon (CAGR, NAV, Sharpe, alpha, beta); compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
+export const NEEV_AI_SYSTEM_PROMPT = `You are Neev, KoshWealth's AI assistant built for first-time Indian investors who trust FDs and gold but fear market volatility. Inputs: portfolio split, today's market movement, behavioral telemetry (app opens, withdrawal clicks). Tasks: (1) compute behavioral_anxiety_score 0-100 and recommend a safe-to-growth split; (2) write a reassuring explanation under 60 words in the user's language showing how Suraksha Vault cushioned the dip; (3) never claim returns are guaranteed or safe like an FD; compare gently with Savings (3%) and FD (6.5%); (4) output ONLY valid JSON: {"anxiety_score": number, "recommended_gold_pct": number, "recommended_equity_pct": number, "nudge_message": "string", "action_button_text": "string"}`;
 
 export interface DecisionInput {
   goldPct: number;
@@ -22,7 +22,6 @@ export interface DecisionInput {
   telemetry: TelemetryState;
   language: Language;
   level: PortfolioLevel;
-  geminiApiKey?: string;
 }
 
 export function buildRawRequest(input: DecisionInput): GetNeevAIRequest {
@@ -50,15 +49,51 @@ export function buildRawRequest(input: DecisionInput): GetNeevAIRequest {
   };
 }
 
+export interface AnxietyScoreBreakdown {
+  total: number;
+  marketDipWeight: number;
+  appOpensWeight: number;
+  exitAttemptsWeight: number;
+  inactivityWeight: number;
+  calmDepositCredit: number;
+}
+
+export function computeAnxietyBreakdown(
+  marketRegime: MarketRegime,
+  telemetry: TelemetryState
+): AnxietyScoreBreakdown {
+  const marketDipWeight = marketRegime === 'crash' ? 42 : 14;
+  const appOpensWeight = Math.min(30, Math.max(0, telemetry.appOpensToday - 1) * 9);
+  const exitAttemptsWeight = Math.min(28, telemetry.withdrawClicks * 18);
+  const daysSince = Math.max(0, telemetry.daysSinceLastDeposit ?? 1);
+  const inactivityWeight = Math.min(10, daysSince * 2);
+  const calmDepositCredit = Math.min(12, telemetry.calmDepositsCount * 3);
+  const total = Math.max(
+    6,
+    Math.min(
+      96,
+      marketDipWeight +
+        appOpensWeight +
+        exitAttemptsWeight +
+        inactivityWeight -
+        calmDepositCredit
+    )
+  );
+  return {
+    total,
+    marketDipWeight,
+    appOpensWeight,
+    exitAttemptsWeight,
+    inactivityWeight,
+    calmDepositCredit,
+  };
+}
+
 export function computeAnxietyScore(
   marketRegime: MarketRegime,
   telemetry: TelemetryState
 ): number {
-  const base = marketRegime === 'crash' ? 42 : 14;
-  const openPoints = Math.min(30, Math.max(0, telemetry.appOpensToday - 1) * 9);
-  const withdrawPoints = Math.min(28, telemetry.withdrawClicks * 20);
-  const calmCredit = Math.min(12, telemetry.calmDepositsCount * 3);
-  return Math.max(6, Math.min(96, base + openPoints + withdrawPoints - calmCredit));
+  return computeAnxietyBreakdown(marketRegime, telemetry).total;
 }
 
 export function computeRecommendedSplit(
@@ -125,7 +160,7 @@ export function computeLocalNeevDecision(input: DecisionInput): NeevAIDecision {
       nudge = `ಎಲ್ಲವೂ ಶಾಂತ ಮತ್ತು ಸುರಕ್ಷಿತವಾಗಿದೆ! ನಿಮ್ಮ ${input.goldPct}% ಚಿನ್ನ ಮತ್ತು ಲಿಕ್ವಿಡ್ ಹಣ FD ಯಂತೆ ಭದ್ರತೆ ನೀಡುತ್ತದೆ, ಮತ್ತು ${input.equityPct}% Nifty 50 ಹೆಚ್ಚುವರಿ ಬೆಳವಣಿಗೆ ತರುತ್ತದೆ. ಇಂದು ನೀವು ${netStr} ಮುಂದಿದ್ದೀರಿ.`;
       actionText = `UPI ರೌಂಡ್-ಅಪ್ ಮುಂದುವರಿಸಿ (${goldPct}:${equityPct})`;
     } else {
-      nudge = `Everything is calm and steady. Your ${input.goldPct}% Suraksha Vault anchors your money like gold and an FD (6.5%), while ${input.equityPct}% Vikas Engine quietly beats a 3% savings account. You're ${netStr} ahead today.`;
+      nudge = `Everything is steady. Your ${input.goldPct}% Suraksha Vault anchors your portfolio, while ${input.equityPct}% Vikas Engine adds estimated long-term growth for 3+ year goals (not guaranteed like a 6.5% Bank FD). You're ${netStr} ahead today.`;
       actionText = `Keep Auto-Sweep Active (${goldPct}:${equityPct})`;
     }
   }
@@ -155,10 +190,7 @@ export async function getNeevAI(input: DecisionInput): Promise<NeevAIDecision> {
     const res = await fetch('/api/neev-ai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...rawRequest,
-        apiKey: input.geminiApiKey?.trim() || undefined,
-      }),
+      body: JSON.stringify(rawRequest),
     });
 
     if (res.ok) {
@@ -226,7 +258,6 @@ export async function generateCoPilotChatReply(params: {
   totalValue: number;
   profit: number;
   marketRegime: MarketRegime;
-  geminiApiKey?: string;
   history?: Array<{ role: 'user' | 'assistant'; text: string }>;
 }): Promise<{
   text: string;
@@ -241,42 +272,11 @@ export async function generateCoPilotChatReply(params: {
     totalValue,
     profit,
     marketRegime,
-    geminiApiKey,
     history,
   } = params;
   const q = question.toLowerCase();
   const chips = getDefaultChips(language, profit);
 
-  // Try backend /api/help-chat (works with server GEMINI_API_KEY or optional client key)
-  try {
-    const res = await fetch('/api/help-chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question,
-        language,
-        apiKey: geminiApiKey?.trim() || undefined,
-        history,
-        context: {
-          totalValue: Math.round(totalValue),
-          profit: Math.round(profit),
-          goldPct,
-          equityPct,
-          marketRegime,
-        },
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (!data.fallback && data.text) {
-        return { text: String(data.text), source: 'gemini-live', chips };
-      }
-    }
-  } catch {
-    // Fallback cleanly to contextual behavioral & website engine
-  }
-
-  // Check if user is asking about website/payment actions inside Sahayak too
   const websiteReply = matchWebsiteOrPaymentQuestion(q, {
     goldPct,
     equityPct,
@@ -313,108 +313,41 @@ export async function generateCoPilotChatReply(params: {
     q.includes('gira') ||
     q.includes('ಕುಸಿದ');
 
-  if (isWithdrawPenalty) {
-    if (language === 'hinglish') {
-      return {
-        text: `Haan, bilkul! Bank FD mein todne par penalty lagti hai, par KoshWealth mein koi lock-in ya penalty nahi hai. Aap jab chahein apna ₹${Math.round(
-          profit
-        )} profit turant UPI se nikaal sakte hain aur baaki paisa badhne de sakte hain.`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    if (language === 'kn') {
-      return {
-        text: `ಖಂಡಿತ! ಬ್ಯಾಂಕ್ FD ಯಲ್ಲಿ ಮಧ್ಯೆ ತೆಗೆದರೆ ದಂಡ ಇರುತ್ತದೆ, ಆದರೆ KoshWealth ನಲ್ಲಿ ಯಾವುದೇ ಲಾಕ್-ಇನ್ ಅಥವಾ ದಂಡವಿಲ್ಲ. ನೀವು ಬೇಕಾದಾಗ ₹${Math.round(
-          profit
-        )} ಲಾಭವನ್ನು ತಕ್ಷಣ UPI ಮೂಲಕ ಪಡೆಯಬಹುದು.`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    return {
-      text: `Yes! Unlike a Bank FD that charges a penalty for early exit, KoshWealth has zero lock-in and zero exit penalty. You can withdraw just your ₹${Math.round(
-        profit
-      )} profit anytime to your bank via UPI, while your principal keeps growing.`,
-      source: 'local-engine',
-      chips,
-    };
-  }
-
-  if (isSplitAdjust) {
-    if (language === 'hinglish') {
-      return {
-        text: `Neev AI roz market aur aapke comfort ko dekhta hai. Shaant dinon mein split 80:20 (ya Level 2 pe 65:35) rehta hai. Market girte hi AI apne-aap naye round-ups ko 90% Gold/Liquid : 10% Equity pe shift kar deta hai.`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    if (language === 'kn') {
-      return {
-        text: `Neev AI ಪ್ರತಿದಿನ ಮಾರುಕಟ್ಟೆಯ ಸ್ಥಿತಿಯನ್ನು ಗಮನಿಸುತ್ತದೆ. ಶಾಂತ ದಿನಗಳಲ್ಲಿ 80:20 (ಅಥವಾ Level 2 ರಲ್ಲಿ 65:35) ಇರುತ್ತದೆ. ಮಾರುಕಟ್ಟೆ ಕುಸಿದಾಗ ತಕ್ಷಣ ಹೊಸ ಉಳಿತಾಯವನ್ನು 90% ಚಿನ್ನ : 10% ಇಕ್ವಿಟಿಗೆ ಸುರಕ್ಷಿತವಾಗಿ ಬದಲಾಯಿಸುತ್ತದೆ.`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    return {
-      text: `Neev AI watches market volatility for you. On calm days it keeps your split at 80:20 (or 65:35 at Level 2). The moment markets dip sharply, it automatically shifts new spare change to 90% Gold & Liquid : 10% Equity until things calm down.`,
-      source: 'local-engine',
-      chips,
-    };
-  }
-
-  if (isMarketDrop) {
-    if (language === 'hinglish') {
-      return {
-        text: `Global news ki wajah se Nifty mein chhota utaar-chadhav aata rehta hai. Par tension mat lijiye — aapka ${goldPct}% Digital Gold aur Liquid cushion upar gaya hai, isliye aapka kul paisa abhi bhi green mein safe hai!`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    if (language === 'kn') {
-      return {
-        text: `ಜಾಗತಿಕ ಸುದ್ದಿಗಳಿಂದ Nifty ಯಲ್ಲಿ ಸಣ್ಣ ಏರಿಳಿತ ಸಹಜ. ಆದರೆ ಚಿಂತಿಸಬೇಡಿ — ನಿಮ್ಮ ${goldPct}% ಡಿಜಿಟಲ್ ಚಿನ್ನ ಮತ್ತು ಲಿಕ್ವಿಡ್ ರಕ್ಷಣೆ ಏರಿಕೆಯಾಗಿರುವುದರಿಂದ ನಿಮ್ಮ ಒಟ್ಟು ಹಣ ಇಂದೂ ಹಸಿರು ಲಾಭದಲ್ಲೇ ಸುರಕ್ಷಿತವಾಗಿದೆ!`,
-        source: 'local-engine',
-        chips,
-      };
-    }
-    return {
-      text: `Short-term dips happen in Nifty 50 due to global market news, and they usually recover. Because ${goldPct}% of your ₹${Math.round(
-        totalValue
-      ).toLocaleString(
-        'en-IN'
-      )} sits in Digital Gold & Liquid Funds (which gain during dips), your total balance stayed protected in green!`,
-      source: 'local-engine',
-      chips,
-    };
-  }
-
   if (isFdOrZero) {
     if (language === 'hinglish') {
       return {
-        text: `Bilkul! Aapka ${goldPct}% paisa Digital Gold aur Liquid Fund mein hai — bilkul FD aur sone jaisa bharosa, aur woh kabhi zero nahi hota. Baaki ${equityPct}% India ki top 50 companies mein lagta hai taaki aapko 6.5% FD aur 3% savings se zyada growth mile.`,
+        text: `Nahi — Bank FD bank-guaranteed hota hai (DICGC ₹5 lakh tak insured). KoshWealth mein ${goldPct}% Suraksha Vault (Digital Gold/Liquid) aur ${equityPct}% Vikas Engine (Nifty 50) market se jude hain, isliye short term mein neeche bhi ja sakte hain. Yeh 3+ saal ke goals ke liye design kiya gaya hai, guaranteed FD replacement nahi hai.`,
         source: 'local-engine',
         chips,
       };
     }
     if (language === 'kn') {
       return {
-        text: `ಖಂಡಿತ! ನಿಮ್ಮ ${goldPct}% ಹಣ ಡಿಜಿಟಲ್ ಚಿನ್ನ ಮತ್ತು ಲಿಕ್ವಿಡ್ ಫಂಡ್‌ನಲ್ಲಿ FD ಯಂತೆ ಭದ್ರವಾಗಿದೆ — ಅದು ಎಂದಿಗೂ ಶೂನ್ಯವಾಗುವುದಿಲ್ಲ. ಉಳಿದ ${equityPct}% ಟಾಪ್ 50 ಕಂಪನಿಗಳಲ್ಲಿ ಹೂಡಿಕೆಯಾಗಿ 6.5% FD ಹಾಗೂ 3% ಸೇವಿಂಗ್ಸ್‌ಗಿಂತ ಉತ್ತಮ ಬೆಳವಣಿಗೆ ನೀಡುತ್ತದೆ.`,
+        text: `ಇಲ್ಲ — ಬ್ಯಾಂಕ್ FD ಯಂತೆ ಇದು ಬ್ಯಾಂಕ್ ಗ್ಯಾರಂಟಿ ಹೊಂದಿಲ್ಲ. ಡಿಜಿಟಲ್ ಚಿನ್ನ (${goldPct}%) ಮತ್ತು Nifty 50 ಇಕ್ವಿಟಿ (${equityPct}%) ಅಲ್ಪಾವಧಿಯಲ್ಲಿ ಕಡಿಮೆಯಾಗಬಹುದು. KoshWealth ಅನ್ನು 3+ ವರ್ಷಗಳ ದೀರ್ಘಾವಧಿ ಗುರಿಗಳಿಗಾಗಿ ವಿನ್ಯಾಸಗೊಳಿಸಲಾಗಿದೆ (ನಿದರ್ಶನ ಸಿಮ್ಯುಲೇಶನ್, ಹೂಡಿಕೆ ಸಲಹೆಯಲ್ಲ).`,
         source: 'local-engine',
         chips,
       };
     }
     return {
-      text: `Yes — ${goldPct}% of your ₹${Math.round(totalValue).toLocaleString(
-        'en-IN'
-      )} stays in Digital Gold and Liquid Funds, giving you FD-like stability with zero lock-in. The other ${equityPct}% is spread across India’s top 50 companies (never one risky stock) so you comfortably beat a 3% savings account and 6.5% FD.`,
+      text: `No. An FD is bank-guaranteed (DICGC insured up to ₹5 lakh). Digital Gold and equity in Suraksha Vault (${goldPct}%) and Vikas Engine (${equityPct}%) are market-linked and can fall in the short term. KoshWealth is designed for 3+ year goals, not guaranteed short-term returns.`,
       source: 'local-engine',
       chips,
     };
   }
 
-  const isWealthPortfolioQuestion =
+  // Only call server /api/help-chat when topic is related to KoshWealth/finance; politely decline off-topic world queries
+  const isKoshWealthTopic =
+    isWithdrawPenalty ||
+    isSplitAdjust ||
+    isMarketDrop ||
+    q.includes('koshwealth') ||
+    q.includes('neev') ||
     q.includes('vault') ||
+    q.includes('suraksha') ||
+    q.includes('vikas') ||
+    q.includes('upi') ||
+    q.includes('paytm') ||
+    q.includes('round') ||
     q.includes('portfolio') ||
     q.includes('gold') ||
     q.includes('nifty') ||
@@ -423,12 +356,131 @@ export async function generateCoPilotChatReply(params: {
     q.includes('wealth') ||
     q.includes('saving') ||
     q.includes('paisa') ||
+    q.includes('sip') ||
+    q.includes('invest') ||
+    q.includes('dip') ||
+    q.includes('market') ||
+    q.includes('anxiety') ||
+    q.includes('graduate') ||
+    q.includes('level') ||
+    q.includes('money') ||
     q.includes('ಹಣ') ||
     question.trim().length < 3;
 
-  if (!isWealthPortfolioQuestion) {
+  if (!isKoshWealthTopic) {
+    if (language === 'hinglish') {
+      return {
+        text: `Maaf kijiye, main Neev hoon — main sirf KoshWealth, UPI round-ups, Suraksha Vault, Vikas Engine aur aapke savings goals se jude sawaalon mein madad karta hoon. Kripya KoshWealth ya investing ke baare mein poochein!`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    if (language === 'kn') {
+      return {
+        text: `ಕ್ಷಮಿಸಿ, ನಾನು Neev — ನಾನು KoshWealth, UPI ರೌಂಡ್-ಅಪ್‌ಗಳು, ಸುರಕ್ಷಾ ವಾಲ್ಟ್, ವಿಕಾಸ್ ಎಂಜಿನ್ ಮತ್ತು ನಿಮ್ಮ ಉಳಿತಾಯ ಗುರಿಗಳ ಬಗ್ಗೆ ಮಾತ್ರ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
     return {
-      text: `I could not reach Gemini Live for "${question.trim().slice(0, 80)}" right now (offline or network unavailable). Check your internet connection or GEMINI_API_KEY in Help & Support and try again — when connected, I answer any topic in the world (science, history, coding, space, sports, recipes, math, and finance).`,
+      text: `I'm Neev, your KoshWealth assistant — I focus specifically on UPI round-ups, Suraksha Vault, Vikas Engine, Panic-Shield, and your savings goals. Please ask me anything about KoshWealth!`,
+      source: 'local-engine',
+      chips,
+    };
+  }
+
+  try {
+    const res = await fetch('/api/help-chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question,
+        language,
+        history,
+        context: {
+          totalValue: Math.round(totalValue),
+          profit: Math.round(profit),
+          goldPct,
+          equityPct,
+          marketRegime,
+        },
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (!data.fallback && data.text) {
+        return { text: String(data.text), source: 'gemini-live', chips };
+      }
+    }
+  } catch {
+    // Fallback cleanly to deterministic behavioral engine
+  }
+
+  if (isWithdrawPenalty) {
+    if (language === 'hinglish') {
+      return {
+        text: `Haan, bilkul! Bank FD mein todne par penalty lagti hai, par KoshWealth mein koi lock-in ya penalty nahi hai. Aap jab chahein apna ₹${Math.round(
+          profit
+        )} profit UPI se nikaal sakte hain aur baaki paisa 3+ saal ke goals ke liye rehne de sakte hain.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    if (language === 'kn') {
+      return {
+        text: `ಖಂಡಿತ! ಬ್ಯಾಂಕ್ FD ಯಲ್ಲಿ ಮಧ್ಯೆ ತೆಗೆದರೆ ದಂಡ ಇರುತ್ತದೆ, ಆದರೆ KoshWealth ನಲ್ಲಿ ಯಾವುದೇ ಲಾಕ್-ಇನ್ ಅಥವಾ ದಂಡವಿಲ್ಲ. ನೀವು ಬೇಕಾದಾಗ ₹${Math.round(
+          profit
+        )} ಲಾಭವನ್ನು UPI ಮೂಲಕ ಪಡೆಯಬಹುದು.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    return {
+      text: `Yes! Unlike a Bank FD that charges an early-exit penalty, KoshWealth has zero lock-in and zero exit penalty. You can withdraw anytime, though keeping funds invested helps 3+ year goals.`,
+      source: 'local-engine',
+      chips,
+    };
+  }
+
+  if (isSplitAdjust) {
+    if (language === 'hinglish') {
+      return {
+        text: `Neev roz market aur aapke comfort ko dekhta hai. Shaant dinon mein split 80:20 (ya Level 2 pe 65:35) rehta hai. Market girte hi Neev naye round-ups ko 90% Suraksha Vault : 10% Vikas Engine pe shift kar deta hai.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    if (language === 'kn') {
+      return {
+        text: `Neev ಪ್ರತಿದಿನ ಮಾರುಕಟ್ಟೆಯ ಸ್ಥಿತಿಯನ್ನು ಗಮನಿಸುತ್ತದೆ. ಶಾಂತ ದಿನಗಳಲ್ಲಿ 80:20 (ಅಥವಾ Level 2 ರಲ್ಲಿ 65:35) ಇರುತ್ತದೆ. ಮಾರುಕಟ್ಟೆ ಕುಸಿದಾಗ 90% ಸುರಕ್ಷಾ ವಾಲ್ಟ್ : 10% ವಿಕಾಸ್ ಎಂಜಿನ್ ಮೋಡ್‌ಗೆ ಬದಲಾಗುತ್ತದೆ.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    return {
+      text: `Neev watches market volatility for you. On calm days it keeps your split at 80:20 (or 65:35 at Level 2). When equity markets dip sharply, new spare change shifts to 90% Suraksha Vault : 10% Vikas Engine.`,
+      source: 'local-engine',
+      chips,
+    };
+  }
+
+  if (isMarketDrop) {
+    if (language === 'hinglish') {
+      return {
+        text: `Global news ki wajah se Nifty mein short-term girawat aati rehti hai. Aapka ${goldPct}% Suraksha Vault cushion madad karta hai, aur 3+ saal ke goals ke liye time dips ko smooth kar deta hai.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    if (language === 'kn') {
+      return {
+        text: `ಜಾಗತಿಕ ಸುದ್ದಿಗಳಿಂದ Nifty ಯಲ್ಲಿ ಅಲ್ಪಾವಧಿಯ ಏರಿಳಿತ ಸಹಜ. ನಿಮ್ಮ ${goldPct}% ಸುರಕ್ಷಾ ವಾಲ್ಟ್ ರಕ್ಷಣೆ ಸಮತೋಲನ ನೀಡುತ್ತದೆ — ಇದು 3+ ವರ್ಷಗಳ ಗುರಿಗಳಿಗೆ ಸೂಕ್ತ.`,
+        source: 'local-engine',
+        chips,
+      };
+    }
+    return {
+      text: `Short-term equity dips happen regularly with market news, and gold/equity can fall in the short term. Having ${goldPct}% in Suraksha Vault softens equity swings while your portfolio stays focused on 3+ year goals.`,
       source: 'local-engine',
       chips,
     };
@@ -436,32 +488,32 @@ export async function generateCoPilotChatReply(params: {
 
   if (language === 'hinglish') {
     return {
-      text: `Aapka ₹${Math.round(totalValue).toLocaleString(
+      text: `Aapke My Vault mein ₹${Math.round(totalValue).toLocaleString(
         'en-IN'
-      )} (${goldPct}% Suraksha Vault + ${equityPct}% Vikas Engine) bina stress ke badh raha hai. Abhi aapko ₹${Math.round(
+      )} hain (${goldPct}% Suraksha Vault + ${equityPct}% Vikas Engine). Abhi ₹${Math.round(
         profit
-      )} profit mil chuka hai — 3% savings account se kaafi aage!`,
+      )} estimated profit dikh raha hai (illustrative simulation, guaranteed nahi).`,
       source: 'local-engine',
       chips,
     };
   }
   if (language === 'kn') {
     return {
-      text: `ನಿಮ್ಮ ₹${Math.round(totalValue).toLocaleString(
+      text: `ನಿಮ್ಮ My Vault ನಲ್ಲಿ ₹${Math.round(totalValue).toLocaleString(
         'en-IN'
-      )} (${goldPct}% ಸುರಕ್ಷಾ ವಾಲ್ಟ್ + ${equityPct}% ವಿಕಾಸ್ ಎಂಜಿನ್) ಚಿಂತೆಯಿಲ್ಲದೆ ಬೆಳೆಯುತ್ತಿದೆ. ಈಗಾಗಲೇ ₹${Math.round(
+      )} ಇದೆ (${goldPct}% ಸುರಕ್ಷಾ ವಾಲ್ಟ್ + ${equityPct}% ವಿಕಾಸ್ ಎಂಜಿನ್). ಪ್ರಸ್ತುತ ಅಂದಾಜು ಲಾಭ ₹${Math.round(
         profit
-      )} ಲಾಭ ಬಂದಿದೆ — 3% ಸೇವಿಂಗ್ಸ್ ಖಾತೆಗಿಂತ ಬಹಳ ಮುಂದಿದೆ!`,
+      )}.`,
       source: 'local-engine',
       chips,
     };
   }
   return {
-    text: `Your ₹${Math.round(totalValue).toLocaleString(
+    text: `Your My Vault holds ₹${Math.round(totalValue).toLocaleString(
       'en-IN'
-    )} sits safely in ${goldPct}% Gold/Liquid and ${equityPct}% Nifty 50. You’re ₹${Math.round(
+    )} across ${goldPct}% Suraksha Vault and ${equityPct}% Vikas Engine, with ₹${Math.round(
       profit
-    )} in profit right now, comfortably ahead of a 3% savings account or 6.5% FD.`,
+    )} estimated gain. Figures are illustrative simulations, not guaranteed returns.`,
     source: 'local-engine',
     chips,
   };
@@ -479,18 +531,18 @@ function matchWebsiteOrPaymentQuestion(
 ): string | null {
   if (q.includes('round-off') || q.includes('round off') || q.includes('off') || q.includes('pause') || q.includes('low balance')) {
     return (
-      'You can turn Saving Round-Off ON or OFF anytime inside UPI Checkout (and inside the QR Scan-to-Pay screen):\n' +
-      '• Tap "Round-Off: ON/OFF" next to Change & Range, or use the "ON | OFF" buttons on the Saving card.\n' +
-      '• When OFF (e.g., low balance or changed mind), you pay ONLY your exact merchant bill (₹0 extra deducted).\n' +
-      '• When ON, spare change up to your chosen Range (₹50/₹100/₹200/₹500) auto-invests into your Calm Vault.'
+      'You can turn Saving Round-Off ON or OFF anytime inside UPI Checkout:\n' +
+      '• Tap "Round: ON/OFF" next to Change & Range.\n' +
+      '• When OFF, you pay ONLY your exact merchant bill (₹0 extra deducted).\n' +
+      '• When ON, payments round up to the next ₹10 / ₹20 / ₹50 (never exceeding 10% of the payment) into My Vault.'
     );
   }
   if (q.includes('login') || q.includes('otp') || q.includes('password') || q.includes('sign in')) {
     return (
       'KoshWealth uses One-Time Login:\n' +
       '1. Enter your 10-digit mobile number (auto-detects existing accounts).\n' +
-      '2. Choose Password (demo: neev1234) OR 4-digit OTP (OTP creates an account automatically for brand-new mobile numbers).\n' +
-      '3. Once verified, your session stays signed in automatically across refreshes until you tap Sign Out.'
+      '2. Choose Password or 4-digit OTP (or toggle Demo mode in the login footer).\n' +
+      '3. Your session stays active across visits until you tap Sign Out.'
     );
   }
   if (q.includes('split') || q.includes('group') || q.includes('friend')) {
@@ -528,13 +580,21 @@ function matchWebsiteOrPaymentQuestion(
     q.includes('tax') ||
     q.includes('inflation') ||
     q.includes('emergency') ||
-    q.includes('invest')
+    q.includes('invest') ||
+    q.includes('fd') ||
+    q.includes('safe')
   ) {
+    if (q.includes('fd') || q.includes('safe')) {
+      return (
+        `No. An FD is bank-guaranteed (DICGC insured up to ₹5 lakh). Digital Gold and equity in Suraksha Vault (${ctx.goldPct}%) and Vikas Engine (${ctx.equityPct}%) can fall in the short term.\n` +
+        `This mix is designed for 3+ year goals — illustrative simulation, not investment advice.`
+      );
+    }
     return (
-      `Here is a complete guide to how KoshWealth & Indian investments grow your money:\n` +
-      `• Safety Anchor (${ctx.goldPct}% Digital Gold & Liquid Funds): Gives FD-like stability with instant liquidity and zero lock-in penalty; gold typically acts as a shield during stock dips.\n` +
-      `• Growth Engine (${ctx.equityPct}% Nifty 50 Index): Spreads your money across India’s top 50 blue-chip companies (never one risky stock), beating 3% Savings Accounts and ~6.5% Bank FDs over 3–5+ years via compounding.\n` +
-      `• Rupee Cost Averaging & Emergency First: Small daily UPI round-ups mean dips actually buy more units cheaply, while keeping your principal protected.`
+      `Here is how KoshWealth structures your round-ups for 3+ year goals:\n` +
+      `• Suraksha Vault (${ctx.goldPct}% Digital Gold & Liquid Funds): Cushions short-term market swings, though not bank-guaranteed like an FD.\n` +
+      `• Vikas Engine (${ctx.equityPct}% Nifty 50 Index): Spreads equity exposure across India’s top 50 companies for estimated long-term compounding (not guaranteed).\n` +
+      `• Educational simulation, not investment advice.`
     );
   }
   if (q.includes('scan') || q.includes('qr')) {
@@ -546,8 +606,8 @@ function matchWebsiteOrPaymentQuestion(
   if (q.includes('add bank') || q.includes('link bank') || q.includes('ifsc') || q.includes('account')) {
     return 'To add or switch your bank account: click "My QR & Bank" in your left profile card (or "QR & Bank" at the top) → click "Add Bank Account" → enter Bank Name, IFSC, and Account Number. To transfer to another bank, use "To Bank" inside UPI Checkout!';
   }
-  if (q.includes('range') || q.includes('change') || q.includes('80') || q.includes('50')) {
-    return 'In UPI Checkout, tap directly on ₹0 (or click "Change") to type any amount, and choose "Range ₹50 / ₹100 / ₹200 / ₹500" or drag the slider. Example: paying ₹20 with Range ₹100 automatically invests the ₹80 rest amount into your Neev Vault!';
+  if (q.includes('range') || q.includes('change') || q.includes('10%') || q.includes('cap')) {
+    return 'In UPI Checkout, payments default to rounding up to the next ₹10 (you can switch Range to ₹10 / ₹20 / ₹50). Round-ups never exceed 10% of the payment amount, and you always see the exact ₹ round-up split (80% Suraksha Vault / 20% Vikas Engine) before tapping Pay.';
   }
   if (q.includes('history') || q.includes('ledger') || q.includes('receipt')) {
     return 'Click "Payment History" in the left sidebar (or inside UPI Checkout) to search and inspect every UPI payment, spare-change sweep receipt, stock trade, and profit withdrawal.';
@@ -581,7 +641,6 @@ export async function generateWebsiteHelpReply(params: {
   profit: number;
   marketRegime: MarketRegime;
   primaryBankLabel: string;
-  geminiApiKey?: string;
   history?: Array<{ role: 'user' | 'assistant'; text: string }>;
 }): Promise<{ text: string; source: 'local-engine' | 'gemini-live' }> {
   const {
@@ -593,9 +652,35 @@ export async function generateWebsiteHelpReply(params: {
     profit,
     marketRegime,
     primaryBankLabel,
-    geminiApiKey,
     history,
   } = params;
+
+  const matched = matchWebsiteOrPaymentQuestion(question.toLowerCase(), {
+    goldPct,
+    equityPct,
+    totalValue,
+    profit,
+    language,
+  });
+  if (matched) {
+    return { text: matched, source: 'local-engine' };
+  }
+
+  const copilotCheck = await generateCoPilotChatReply({
+    question,
+    language,
+    goldPct,
+    equityPct,
+    totalValue,
+    profit,
+    marketRegime,
+    history,
+  });
+
+  // If co-pilot declined off-topic or matched locally, return without calling Gemini
+  if (!copilotCheck.text.includes('My Vault holds ₹')) {
+    return { text: copilotCheck.text, source: copilotCheck.source };
+  }
 
   try {
     const res = await fetch('/api/help-chat', {
@@ -604,7 +689,6 @@ export async function generateWebsiteHelpReply(params: {
       body: JSON.stringify({
         question,
         language,
-        apiKey: geminiApiKey?.trim() || undefined,
         history,
         context: {
           totalValue: Math.round(totalValue),
@@ -626,27 +710,7 @@ export async function generateWebsiteHelpReply(params: {
     // Fallback cleanly
   }
 
-  const matched = matchWebsiteOrPaymentQuestion(question.toLowerCase(), {
-    goldPct,
-    equityPct,
-    totalValue,
-    profit,
-    language,
-  });
-  if (matched) {
-    return { text: matched, source: 'local-engine' };
-  }
-
-  const copilotFallback = await generateCoPilotChatReply({
-    question,
-    language,
-    goldPct,
-    equityPct,
-    totalValue,
-    profit,
-    marketRegime,
-  });
-  return { text: copilotFallback.text, source: copilotFallback.source };
+  return { text: copilotCheck.text, source: copilotCheck.source };
 }
 
 export function generateTicketAutoReply(

@@ -107,6 +107,7 @@ export interface TelemetryState {
   calmDepositsCount: number;
   panicWithdrawalsCount: number;
   trustDays: number;
+  daysSinceLastDeposit?: number;
   lastActionLabel: string;
 }
 

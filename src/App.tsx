@@ -48,6 +48,13 @@ import { TransactionDetailsView, type ReceiptData } from './components/Transacti
 import { SmartSpendNudgeSheet } from './components/SmartSpendNudgeSheet';
 import { FailedTxExplainerModal } from './components/FailedTxExplainerModal';
 import { WhatIfSimulatorPanel } from './components/WhatIfSimulatorPanel';
+import { PaytmIntegrationPage } from './components/PaytmIntegrationPage';
+import {
+  DEFAULT_DEMO_LEADERBOARD,
+  DEFAULT_DEMO_SPLITS,
+  INITIAL_VAULT_TELEMETRY,
+  useVaultStore,
+} from './store/vaultStore';
 import {
   INITIAL_DAILY_SPENDS,
   INITIAL_PORTFOLIO,
@@ -131,7 +138,7 @@ const SCREEN_HEADERS: Record<SidebarScreenId, { title: string; subtitle: string 
     subtitle: 'Round up daily UPI payments automatically into Gold/Liquid + Nifty 50',
   },
   dashboard: {
-    title: 'Calm Wealth Vault',
+    title: 'My Vault',
     subtitle: 'Track cushioned growth & test the -4% Market Dip Volatility Shield',
   },
   insights: {
@@ -167,16 +174,20 @@ const SCREEN_HEADERS: Record<SidebarScreenId, { title: string; subtitle: string 
     subtitle: 'Searchable ledger of UPI round-ups, stock trades & profit exits',
   },
   telemetry: {
-    title: 'KoshWealth AI Engine Telemetry',
-    subtitle: 'Live behavioral inputs, anxiety score, raw request & JSON output',
+    title: 'Neev AI Telemetry',
+    subtitle: 'Live behavioral inputs, anxiety score formula & AI decision stream',
   },
   database: {
-    title: 'Users & SQLite WAL Database',
+    title: 'Users & Database',
     subtitle: 'Multi-user persistence, search pagination & 500-user scale testing',
   },
+  paytm: {
+    title: 'How It Plugs Into Paytm',
+    subtitle: 'Post-payment webhook architecture, AUM model & illustrative behavioral impact',
+  },
   help: {
-    title: 'Help Center, Tickets & Gemini AI',
-    subtitle: 'Raise support tickets or ask our Gemini-powered assistant anything',
+    title: 'Help Center, Tickets & Neev AI',
+    subtitle: 'Raise support tickets or ask Neev anything about KoshWealth',
   },
 };
 
@@ -295,7 +306,7 @@ export function App() {
   const [isAiEvaluating, setIsAiEvaluating] = useState<boolean>(false);
 
   const [language, setLanguage] = useState<Language>('en');
-  const [roundUpRange, setRoundUpRange] = useState<number>(50);
+  const [roundUpRange, setRoundUpRange] = useState<number>(10);
   const [activeUserId, setActiveUserId] = useState<string>('user-suraj');
   const [activeUserRole, setActiveUserRole] = useState<'owner' | 'customer'>(() =>
     authSession?.role === 'owner' || authSession?.userId === 'user-suraj' ? 'owner' : 'customer'
@@ -345,18 +356,10 @@ export function App() {
       // ignore storage errors
     }
   };
-  const [splitState, setSplitState] = useState<SplitStatePayload>({
-    friends: [],
-    groups: [],
-    sentSplits: [],
-    incomingRequests: [],
-  });
+  const [splitState, setSplitState] = useState<SplitStatePayload>(DEFAULT_DEMO_SPLITS);
   const [splitOnPayEnabled, setSplitOnPayEnabled] = useState<boolean>(true);
   const [leaderboardPeriod, setLeaderboardPeriod] = useState<'week' | 'month'>('month');
-  const [leaderboard, setLeaderboard] = useState<LeaderboardPayload>({
-    entries: [],
-    invites: [],
-  });
+  const [leaderboard, setLeaderboard] = useState<LeaderboardPayload>(DEFAULT_DEMO_LEADERBOARD);
   const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(() => {
     try {
       const code = new URLSearchParams(window.location.search).get('invite');
@@ -373,16 +376,31 @@ export function App() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [dbUsersCount, setDbUsersCount] = useState<number>(3);
   const [dbHydrated, setDbHydrated] = useState<boolean>(false);
-  const [marketRegime, setMarketRegime] = useState<MarketRegime>('calm');
-  const [level, setLevel] = useState<PortfolioLevel>(1);
-
-  const [principal, setPrincipal] = useState<number>(INITIAL_PORTFOLIO.principal);
-  const [goldValue, setGoldValue] = useState<number>(INITIAL_PORTFOLIO.goldLiquidValue);
-  const [equityValue, setEquityValue] = useState<number>(INITIAL_PORTFOLIO.equityValue);
-  const [crashDelta, setCrashDelta] = useState<{ gold: number; equity: number }>({
-    gold: 0,
-    equity: 0,
-  });
+  const {
+    principal,
+    setPrincipal,
+    goldValue,
+    setGoldValue,
+    equityValue,
+    setEquityValue,
+    currentValue: totalBalance,
+    netGain: monthlyGain,
+    allTimeProfit: profit,
+    level,
+    setLevel,
+    level2Unlocked,
+    marketRegime,
+    setMarketRegime,
+    crashDelta,
+    setCrashDelta,
+    telemetry,
+    setTelemetry,
+    activeSplit,
+    todayNetChange,
+    todayNiftyImpactRs,
+    todayGoldImpactRs,
+    resetVault,
+  } = useVaultStore();
 
   const [recentSweeps, setRecentSweeps] = useState<SweepTransaction[]>(INITIAL_SWEEPS);
 
@@ -409,21 +427,11 @@ export function App() {
     },
   ]);
 
-  const [telemetry, setTelemetry] = useState<TelemetryState>({
-    appOpensToday: 1,
-    withdrawClicks: 0,
-    calmDepositsCount: 0,
-    panicWithdrawalsCount: 0,
-    trustDays: 68,
-    lastActionLabel: 'Session started',
-  });
-
-  const [geminiApiKey, setGeminiApiKey] = useState<string>('');
   const [showInterventionModal, setShowInterventionModal] = useState<boolean>(false);
   const [isHowToUseOpen, setIsHowToUseOpen] = useState<boolean>(false);
   const [isThinking, setIsThinking] = useState<boolean>(false);
 
-  // Floating Neev Sahayak Chatbot State
+  // Floating Neev Chatbot State
   const [isSahayakOpen, setIsSahayakOpen] = useState<boolean>(false);
   const [hasUnreadNudge, setHasUnreadNudge] = useState<boolean>(false);
 
@@ -442,38 +450,11 @@ export function App() {
     {
       id: 'welcome-msg',
       role: 'assistant',
-      text: 'Namaste! I am Neev Sahayak, your calm wealth helper. 80% of your vault is anchored in Digital Gold & Liquid Funds — ask me anything without jargon!',
+      text: 'Namaste! I am Neev, your calm wealth assistant. 80% of your vault is anchored in Digital Gold & Liquid Funds — ask me anything without jargon!',
       language: 'en',
       timestamp: formatTimeNow(),
     },
   ]);
-
-  const activeSplit = useMemo(() => {
-    if (marketRegime === 'crash') return { goldPct: 90, equityPct: 10 };
-    if (level === 2) return { goldPct: 65, equityPct: 35 };
-    return { goldPct: 80, equityPct: 20 };
-  }, [marketRegime, level]);
-
-  const totalBalance = Math.max(0, goldValue + equityValue);
-  const profit = Math.max(0, totalBalance - principal);
-  const level2Unlocked = telemetry.calmDepositsCount >= 3;
-
-  const todayNiftyImpactRs = marketRegime === 'crash' ? crashDelta.equity : 14;
-  const todayGoldImpactRs =
-    marketRegime === 'crash'
-      ? crashDelta.gold + INITIAL_PORTFOLIO.baseCalmGainToday
-      : 20;
-  const todayNetChange =
-    totalBalance <= 0 ? 0 : todayGoldImpactRs + todayNiftyImpactRs;
-
-  const monthlyGain =
-    totalBalance <= 0
-      ? 0
-      : INITIAL_PORTFOLIO.monthlyGain +
-        Math.max(
-          0,
-          totalBalance - (INITIAL_PORTFOLIO.principal + INITIAL_PORTFOLIO.profit)
-        );
 
   const [latestDecision, setLatestDecision] = useState<NeevAIDecision>(() =>
     computeLocalNeevDecision({
@@ -589,7 +570,9 @@ export function App() {
         );
         if (splitRes.ok) {
           const splitData = (await splitRes.json()) as SplitStatePayload;
-          setSplitState(splitData);
+          if (splitData.friends?.length || splitData.groups?.length || splitData.sentSplits?.length) {
+            setSplitState(splitData);
+          }
         }
       } catch {
         // ignore split hydration error
@@ -601,7 +584,9 @@ export function App() {
         );
         if (lbRes.ok) {
           const lbData = (await lbRes.json()) as LeaderboardPayload;
-          setLeaderboard(lbData);
+          if (lbData.entries?.length) {
+            setLeaderboard(lbData);
+          }
         }
       } catch {
         // ignore leaderboard hydration error
@@ -781,7 +766,6 @@ export function App() {
         telemetry: nextTelemetry,
         language: nextLang,
         level: nextLevel,
-        geminiApiKey,
       });
       setIsAiEvaluating(false);
 
@@ -794,7 +778,6 @@ export function App() {
     [
       appendLog,
       equityValue,
-      geminiApiKey,
       goldValue,
       language,
       level,
@@ -1038,12 +1021,12 @@ export function App() {
     }
 
     const { goldPct, equityPct } = activeSplit;
-    const goldAdd = Math.round((roundUpAmount * goldPct) / 100);
-    const equityAdd = roundUpAmount - goldAdd;
+    const goldAdd = Number(((roundUpAmount * goldPct) / 100).toFixed(1));
+    const equityAdd = Number((roundUpAmount - goldAdd).toFixed(1));
 
-    const nextGold = goldValue + goldAdd;
-    const nextEquity = equityValue + equityAdd;
-    const nextPrincipal = principal + roundUpAmount;
+    const nextGold = Number((goldValue + goldAdd).toFixed(1));
+    const nextEquity = Number((equityValue + equityAdd).toFixed(1));
+    const nextPrincipal = Number((principal + roundUpAmount).toFixed(1));
     const nextCalmCount = telemetry.calmDepositsCount + 1;
     const nextTrustDays = Math.min(90, telemetry.trustDays + 7);
 
@@ -1051,7 +1034,8 @@ export function App() {
       ...telemetry,
       calmDepositsCount: nextCalmCount,
       trustDays: nextTrustDays,
-      lastActionLabel: `Swept ₹${roundUpAmount} from ${merchant}`,
+      daysSinceLastDeposit: 0,
+      lastActionLabel: `Paid ₹${billAmount}, ₹${roundUpAmount} swept: ₹${goldAdd} to Gold, ₹${equityAdd} to Nifty`,
     };
 
     setGoldValue(nextGold);
@@ -1066,6 +1050,7 @@ export function App() {
               ...entry,
               weeklySaved: entry.weeklySaved + roundUpAmount,
               monthlySaved: entry.monthlySaved + roundUpAmount,
+              trustDays: nextTrustDays,
               totalVault: Math.round(nextGold + nextEquity),
             }
           : entry
@@ -1119,11 +1104,11 @@ export function App() {
 
     SEVEN_DAY_UPI_SWEEPS.forEach((item, idx) => {
       const timerId = window.setTimeout(() => {
-        const gAdd = Math.round((item.roundUpAmount * goldPct) / 100);
-        const eAdd = item.roundUpAmount - gAdd;
-        runningGold += gAdd;
-        runningEquity += eAdd;
-        runningPrincipal += item.roundUpAmount;
+        const gAdd = Number(((item.roundUpAmount * goldPct) / 100).toFixed(1));
+        const eAdd = Number((item.roundUpAmount - gAdd).toFixed(1));
+        runningGold = Number((runningGold + gAdd).toFixed(1));
+        runningEquity = Number((runningEquity + eAdd).toFixed(1));
+        runningPrincipal = Number((runningPrincipal + item.roundUpAmount).toFixed(1));
         runningCalm += 1;
         runningTrust = Math.min(90, runningTrust + 7);
 
@@ -1131,6 +1116,7 @@ export function App() {
           ...telemetry,
           calmDepositsCount: runningCalm,
           trustDays: runningTrust,
+          daysSinceLastDeposit: 0,
           lastActionLabel: `Day ${idx + 1}: +₹${item.roundUpAmount} swept`,
         };
 
@@ -1280,10 +1266,127 @@ export function App() {
     const decision = await evaluateAI({
       nextTelemetry,
       logTrigger: 'Panic-Shield Intercepted',
-      logSummary: `Intercepted "Withdraw All" tap (opens: ${nextTelemetry.appOpensToday}, clicks: ${nextTelemetry.withdrawClicks}). Neev Sahayak & Intervention Modal activated.`,
+      logSummary: `Intercepted "Withdraw All" tap (opens: ${nextTelemetry.appOpensToday}, clicks: ${nextTelemetry.withdrawClicks}). Neev & Intervention Modal activated.`,
     });
     setShowInterventionModal(true);
     pushSahayakContextNudge(decision, profit, language, false);
+  };
+
+  const handleStayInvested = () => {
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      withdrawClicks: 0,
+      lastActionLabel: 'Stayed invested via Panic-Shield',
+    };
+    setTelemetry(nextTelemetry);
+    setShowInterventionModal(false);
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `stay-${Date.now()}`,
+        role: 'assistant',
+        text:
+          language === 'kn'
+            ? 'ಚೆನ್ನಾಗಿದೆ! ನೀವು ಹೂಡಿಕೆಯಲ್ಲಿ ಉಳಿದಿರುವಿರಿ — ನಿಮ್ಮ 80% ಸುರಕ್ಷಾ ವಾಲ್ಟ್ ನಿಮ್ಮ ಹಣವನ್ನು ಸ್ಥಿರವಾಗಿ ಇರಿಸುತ್ತದೆ.'
+            : language === 'hinglish'
+            ? 'Bahut badhiya! Aapne panic sell nahi kiya — aapka Gold anchor aur Nifty 50 ab long-term growth ke liye kaam karta rahega.'
+            : 'Great choice staying invested. Your Suraksha Vault anchor stays steady while Nifty 50 recovers over time.',
+        language,
+        timestamp: formatTimeNow(),
+      },
+    ]);
+    void evaluateAI({
+      nextTelemetry,
+      logTrigger: 'Panic-Shield Choice: Stay Invested',
+      logSummary: `User chose "Stay invested" inside Panic-Shield friction modal. Trust streak (${telemetry.trustDays} days) preserved.`,
+    });
+  };
+
+  const handleWithdrawQuarter = () => {
+    if (totalBalance <= 0) return;
+    const withdrawnAmount = Math.round(totalBalance * 0.25);
+    const nextGold = Number((goldValue * 0.75).toFixed(1));
+    const nextEquity = Number((equityValue * 0.75).toFixed(1));
+    const nextPrincipal = Number((principal * 0.75).toFixed(1));
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      withdrawClicks: 0,
+      lastActionLabel: `Withdrew 25% (₹${withdrawnAmount.toLocaleString('en-IN')}) calmly`,
+    };
+
+    setGoldValue(nextGold);
+    setEquityValue(nextEquity);
+    setPrincipal(nextPrincipal);
+    setTelemetry(nextTelemetry);
+    setShowInterventionModal(false);
+
+    const quarterTx: SweepTransaction = {
+      id: `quarter-exit-${Date.now()}`,
+      merchant: '25% Partial Withdrawal to Bank',
+      category: 'Calm Partial Exit',
+      billAmount: withdrawnAmount,
+      sweptAmount: 0,
+      goldAdded: 0,
+      equityAdded: 0,
+      goldPctUsed: activeSplit.goldPct,
+      equityPctUsed: activeSplit.equityPct,
+      timestamp: 'Just now',
+      type: 'profit-exit',
+    };
+    setRecentSweeps((prev) => [quarterTx, ...prev]);
+    persistTx(quarterTx);
+
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `quarter-done-${Date.now()}`,
+        role: 'assistant',
+        text: `Processed ₹${withdrawnAmount.toLocaleString('en-IN')} (25% partial withdrawal) to your bank. 75% (₹${Math.round(
+          nextGold + nextEquity
+        ).toLocaleString('en-IN')}) remains invested for your goals.`,
+        language,
+        timestamp: formatTimeNow(),
+      },
+    ]);
+
+    void evaluateAI({
+      nextTelemetry,
+      nextGoldVal: nextGold,
+      nextEquityVal: nextEquity,
+      nextPrincipal,
+      logTrigger: 'Panic-Shield Choice: Withdraw 25%',
+      logSummary: `User chose "Withdraw only 25%" (₹${withdrawnAmount}), keeping 75% invested in My Vault.`,
+    });
+  };
+
+  const handleRemindLater = () => {
+    const nextTelemetry: TelemetryState = {
+      ...telemetry,
+      withdrawClicks: 0,
+      lastActionLabel: '24-hour cooling reminder scheduled',
+    };
+    setTelemetry(nextTelemetry);
+    setShowInterventionModal(false);
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `remind-${Date.now()}`,
+        role: 'assistant',
+        text:
+          language === 'kn'
+            ? '24 ಗಂಟೆಗಳ ರಿಮೈಂಡರ್ ಸೆಟ್ ಆಗಿದೆ. ಮಾರುಕಟ್ಟೆ ಶಾಂತವಾದ ನಂತರ ನಾವು ಮತ್ತೆ ಪರಿಶೀಲಿಸೋಣ.'
+            : language === 'hinglish'
+            ? '24 ghante ka calm reminder set ho gaya hai. Kal market stable hone par phir review karenge.'
+            : '24-hour cooling reminder set. Giving dips one night to settle helps avoid locking in temporary losses.',
+        language,
+        timestamp: formatTimeNow(),
+      },
+    ]);
+    void evaluateAI({
+      nextTelemetry,
+      logTrigger: 'Panic-Shield Choice: Remind in 24 Hours',
+      logSummary: 'User paused withdrawal decision for 24 hours instead of panic selling.',
+    });
   };
 
   const handleWithdrawProfitOnly = () => {
@@ -1384,8 +1487,8 @@ export function App() {
       nextGoldVal: 0,
       nextEquityVal: 0,
       nextPrincipal: 0,
-      logTrigger: 'Full Panic Withdrawal',
-      logSummary: 'User confirmed full withdrawal. Trust meter reset; ready to restart gently.',
+      logTrigger: 'Panic-Shield Choice: Withdraw Anyway (After 10s Wait)',
+      logSummary: 'User completed full withdrawal after the 10-second Panic-Shield countdown. Trust meter reset.',
     });
   };
 
@@ -1697,7 +1800,6 @@ export function App() {
       profit,
       marketRegime,
       primaryBankLabel: bankLabel,
-      geminiApiKey,
       history,
     });
   };
@@ -1707,12 +1809,7 @@ export function App() {
     timersRef.current = [];
     setIsSimulating7Days(false);
     setSim7DayStep(0);
-    setMarketRegime('calm');
-    setLevel(1);
-    setPrincipal(INITIAL_PORTFOLIO.principal);
-    setGoldValue(INITIAL_PORTFOLIO.goldLiquidValue);
-    setEquityValue(INITIAL_PORTFOLIO.equityValue);
-    setCrashDelta({ gold: 0, equity: 0 });
+    resetVault();
     setRecentSweeps(INITIAL_SWEEPS);
     setDailySpends(INITIAL_DAILY_SPENDS);
     setMonthlySpendTarget(18000);
@@ -1721,18 +1818,16 @@ export function App() {
     setMonthlySavedAmount(1850);
     setHoldings(INITIAL_STOCK_HOLDINGS);
     setTradingCash(25000);
+    setLeaderboard(DEFAULT_DEMO_LEADERBOARD);
+    setSplitState(DEFAULT_DEMO_SPLITS);
+    setRoundUpRange(10);
     setIsSahayakOpen(false);
     setHasUnreadNudge(false);
 
     const cleanTelemetry: TelemetryState = {
-      appOpensToday: 1,
-      withdrawClicks: 0,
-      calmDepositsCount: 0,
-      panicWithdrawalsCount: 0,
-      trustDays: 68,
+      ...INITIAL_VAULT_TELEMETRY,
       lastActionLabel: 'Demo reset',
     };
-    setTelemetry(cleanTelemetry);
     setShowInterventionModal(false);
     if (dbHydrated) {
       try {
@@ -1753,7 +1848,7 @@ export function App() {
       nextEquityVal: INITIAL_PORTFOLIO.equityValue,
       nextPrincipal: INITIAL_PORTFOLIO.principal,
       logTrigger: 'Demo Reset',
-      logSummary: 'Portfolio restored to ₹4,850 (80% Gold/Liquid : 20% Nifty 50).',
+      logSummary: 'My Vault restored to ₹4,850 (80% Gold/Liquid : 20% Nifty 50, 2 calm deposits, 14 trust days).',
     });
   };
 
@@ -1781,7 +1876,6 @@ export function App() {
       totalValue: totalBalance,
       profit,
       marketRegime,
-      geminiApiKey,
       history: recentHistory,
     });
 
@@ -1797,9 +1891,9 @@ export function App() {
     setIsThinking(false);
 
     appendLog(
-      `Sahayak Chat (${language.toUpperCase()})`,
+      `Neev Chat (${language.toUpperCase()})`,
       `Answered "${question.slice(0, 42)}${question.length > 42 ? '…' : ''}" via ${
-        reply.source === 'gemini-live' ? 'Gemini 3.5 Flash' : 'Vernacular Engine'
+        reply.source === 'gemini-live' ? 'Server AI' : 'Neev Engine'
       }.`,
       latestDecision
     );
@@ -1810,8 +1904,8 @@ export function App() {
       setIsSahayakOpen(false);
       switchPhoneTab('dashboard');
       appendLog(
-        'Sahayak Action: Keep Growing',
-        'User chose [Keep Growing] inside Neev Sahayak chat.',
+        'Neev Action: Keep Growing',
+        'User chose [Keep Growing] inside Neev chat.',
         latestDecision
       );
     } else if (chipId === 'withdraw-profit') {
@@ -1836,8 +1930,8 @@ export function App() {
 
   const navTabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'upi', label: 'UPI Pay', icon: <QrCode className="h-4 w-4" /> },
-    { id: 'dashboard', label: 'Calm Vault', icon: <TrendingUp className="h-4 w-4" /> },
-    { id: 'copilot', label: 'Panic Shield', icon: <ShieldAlert className="h-4 w-4" /> },
+    { id: 'dashboard', label: 'My Vault', icon: <TrendingUp className="h-4 w-4" /> },
+    { id: 'copilot', label: 'Panic-Shield', icon: <ShieldAlert className="h-4 w-4" /> },
     { id: 'graduate', label: 'Graduate', icon: <Award className="h-4 w-4" /> },
   ];
 
@@ -1963,101 +2057,107 @@ export function App() {
                 <h2 className="text-sm sm:text-base md:text-lg font-extrabold text-[#0F172A] leading-tight">
                   {currentHeader.title}
                 </h2>
-                <p className="text-[10px] sm:text-[11px] text-slate-500">{currentHeader.subtitle}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-600">{currentHeader.subtitle}</p>
               </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap w-full sm:w-auto pb-0.5 sm:pb-0">
-                <Button
-                  variant={showTemplatePicker ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => setShowTemplatePicker((v) => !v)}
-                  aria-pressed={showTemplatePicker}
-                  leftIcon={<Palette className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  {activeTemplateMeta.name}
-                </Button>
+              <div className="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-nowrap pb-0.5 sm:pb-0">
+                  <Button
+                    variant={showTemplatePicker ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setShowTemplatePicker((v) => !v)}
+                    aria-pressed={showTemplatePicker}
+                    leftIcon={<Palette className="w-4 h-4" />}
+                    className="shrink-0"
+                  >
+                    {activeTemplateMeta.name}
+                  </Button>
 
-                <Button
-                  variant={showIosMobile ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={() => {
-                    setShowIosMobile((prev) => {
-                      const next = !prev;
-                      if (next && !isPhoneStage) {
+                  <Button
+                    variant={showIosMobile ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => {
+                      setShowIosMobile((prev) => {
+                        const next = !prev;
+                        if (next && !isPhoneStage) {
+                          handleSelectSideScreen('upi');
+                        }
+                        return next;
+                      });
+                    }}
+                    aria-pressed={showIosMobile}
+                    leftIcon={<Smartphone className="w-4 h-4" />}
+                    className="shrink-0"
+                  >
+                    {showIosMobile ? 'iOS Mobile: ON' : 'Show Mobile iOS'}
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsProfileQrOpen(true)}
+                    leftIcon={<QrCodeIcon className="w-4 h-4" />}
+                    className="shrink-0"
+                  >
+                    QR &amp; Bank
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsHowToUseOpen(true)}
+                    leftIcon={<HelpCircle className="w-4 h-4" />}
+                    className="shrink-0"
+                  >
+                    How to Use
+                  </Button>
+                </div>
+
+                {(activeScreen === 'upi' || activeScreen === 'dashboard') && (
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:justify-end pb-0.5 sm:pb-0">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={isSimulating7Days}
+                      onClick={() => {
                         handleSelectSideScreen('upi');
+                        handleSimulate7Days();
+                      }}
+                      leftIcon={<Zap className="w-4 h-4" />}
+                      className="shrink-0"
+                    >
+                      {isSimulating7Days
+                        ? `Simulating (${sim7DayStep}/7)...`
+                        : 'Simulate 7 Days of UPI Spends'}
+                    </Button>
+
+                    <Button
+                      variant={marketRegime === 'crash' ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={handleToggleMarketCrash}
+                      leftIcon={
+                        marketRegime === 'crash' ? (
+                          <RefreshCw className="w-4 h-4" />
+                        ) : (
+                          <AlertTriangle className="w-4 h-4 text-amber-600" />
+                        )
                       }
-                      return next;
-                    });
-                  }}
-                  aria-pressed={showIosMobile}
-                  leftIcon={<Smartphone className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  {showIosMobile ? 'iOS Mobile: ON' : 'Show Mobile iOS'}
-                </Button>
+                      className="shrink-0"
+                    >
+                      {marketRegime === 'crash' ? 'Cool Down Market' : 'Simulate -4% Market Dip'}
+                    </Button>
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setIsProfileQrOpen(true)}
-                  leftIcon={<QrCodeIcon className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  QR &amp; Bank
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setIsHowToUseOpen(true)}
-                  leftIcon={<HelpCircle className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  How to Use
-                </Button>
-
-                <Button
-                  variant="primary"
-                  size="sm"
-                  loading={isSimulating7Days}
-                  onClick={() => {
-                    handleSelectSideScreen('upi');
-                    handleSimulate7Days();
-                  }}
-                  leftIcon={<Zap className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  {isSimulating7Days
-                    ? `Simulating (${sim7DayStep}/7)...`
-                    : 'Simulate 7 Days of UPI Spends'}
-                </Button>
-
-                <Button
-                  variant={marketRegime === 'crash' ? 'primary' : 'danger'}
-                  size="sm"
-                  onClick={handleToggleMarketCrash}
-                  leftIcon={
-                    marketRegime === 'crash' ? (
-                      <RefreshCw className="w-4 h-4" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4" />
-                    )
-                  }
-                  className="shrink-0"
-                >
-                  {marketRegime === 'crash' ? 'Cool Down Market' : 'Simulate -4% Market Dip'}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleResetDemo}
-                  leftIcon={<RotateCcw className="w-4 h-4" />}
-                  className="shrink-0"
-                >
-                  Reset
-                </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleResetDemo}
+                      leftIcon={<RotateCcw className="w-4 h-4" />}
+                      className="shrink-0"
+                    >
+                      Reset
+                    </Button>
+                  </div>
+                )}
               </div>
             </header>
 
@@ -2143,8 +2243,54 @@ export function App() {
                   transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
                   className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start"
                 >
-                  {/* Neo-Wallet Obsidian Terminal Frame or Mobile iOS Preview Frame */}
-                  <div className="xl:col-span-6 flex justify-center w-full">
+                  {/* Concise 3-Step Story Panel (Left Side on Desktop) */}
+                  <aside className="hidden xl:flex xl:col-span-3 flex-col gap-3">
+                    <div className="rounded-[24px] bg-white border border-stone-200/90 p-5 shadow-sm space-y-4">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                          How It Works
+                        </p>
+                        <h3 className="text-sm font-extrabold text-[#0F172A] mt-0.5">
+                          Spare Change to Calm Wealth
+                        </h3>
+                      </div>
+
+                      <div className="space-y-3 text-xs">
+                        <div className="rounded-xl bg-[#F6F5F0] border border-stone-200 p-3">
+                          <p className="font-extrabold text-[#0F172A]">1. Pay &amp; Round Up</p>
+                          <p className="text-slate-700 mt-1 leading-relaxed">
+                            Daily UPI payments round up cleanly (default ₹10, capped at 10% of the bill).
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl bg-[#F6F5F0] border border-stone-200 p-3">
+                          <p className="font-extrabold text-[#0F172A]">2. 80:20 Calm Anchor</p>
+                          <p className="text-slate-700 mt-1 leading-relaxed">
+                            80% builds your Suraksha Vault (Gold + Liquid) and 20% grows in Nifty 50 (Vikas Engine).
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl bg-[#F6F5F0] border border-stone-200 p-3">
+                          <p className="font-extrabold text-[#0F172A]">3. Panic-Shield &amp; Graduate</p>
+                          <p className="text-slate-700 mt-1 leading-relaxed">
+                            During market dips, Neev explains the cushion calmly so you reach Level 2 without panic-selling.
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        onClick={() => handleSelectSideScreen('paytm')}
+                      >
+                        How It Plugs Into Paytm →
+                      </Button>
+                    </div>
+                  </aside>
+
+                  {/* Centered Mobile Frame (Phone Stage) */}
+                  <div className="xl:col-span-5 flex justify-center w-full">
                     <motion.div
                       key={`phone-shake-${dipShakeTick}`}
                       animate={
@@ -2337,7 +2483,9 @@ export function App() {
                                     isThinking={isThinking}
                                     onSimulateAppCheck={handleSimulateAppCheck}
                                     onTriggerWithdrawAll={handleTriggerWithdrawAll}
-                                    onWithdrawProfitOnly={handleWithdrawProfitOnly}
+                                    onStayInvested={handleStayInvested}
+                                    onWithdrawQuarter={handleWithdrawQuarter}
+                                    onRemindLater={handleRemindLater}
                                     onConfirmFullWithdraw={handleConfirmFullWithdraw}
                                     onRestoreDemo={handleResetDemo}
                                     onSendChat={handleSendChat}
@@ -2377,9 +2525,10 @@ export function App() {
                             </AnimatePresence>
                           </div>
 
-                          {/* Persistent Floating Neev Sahayak AI Helper Chatbot */}
+                          {/* Persistent Floating Neev AI Assistant */}
                           <FloatingNeevSahayak
                             isOpen={isSahayakOpen}
+                            isHidden={activeTab === 'copilot'}
                             onToggleOpen={(open) => {
                               setIsSahayakOpen(open);
                               if (open) setHasUnreadNudge(false);
@@ -2474,8 +2623,8 @@ export function App() {
                     </motion.div>
                   </div>
 
-                  {/* Clean Bento Wealth Companion beside the Wallet Terminal */}
-                  <div className="xl:col-span-6 space-y-4">
+                  {/* Clean Bento Wealth Companion beside the Centered Terminal */}
+                  <div className="xl:col-span-4 space-y-4">
                     {/* Smart Vault Signature Card */}
                     <div
                       className={`rounded-[26px] bg-gradient-to-br ${activeTemplateMeta.heroGradient} p-5 text-white shadow-[0_20px_50px_-15px_rgba(6,78,59,0.4)] space-y-4 relative overflow-hidden`}
@@ -2487,7 +2636,7 @@ export function App() {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="rounded-lg bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                              KoshWealth Smart Vault
+                              KoshWealth My Vault
                             </span>
                             <span className="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                               {activeTemplateMeta.name}
@@ -2597,7 +2746,7 @@ export function App() {
                             setHasUnreadNudge(false);
                           }}
                         >
-                          Ask Neev Sahayak
+                          Ask Neev
                         </Button>
                       </div>
                     </div>
@@ -2636,7 +2785,7 @@ export function App() {
                           <Sparkles className="h-4 w-4 text-[#10B981]" />
                           AI Insights
                         </h4>
-                        <span className="text-[10px] font-bold text-slate-400">
+                        <span className="text-[10px] font-bold text-slate-600">
                           Educational guidance, not financial advice
                         </span>
                       </div>
@@ -3103,6 +3252,19 @@ export function App() {
                     Users &amp; Database management is restricted to the website owner account.
                   </p>
                 </motion.main>
+              ) : activeScreen === 'paytm' ? (
+                <motion.main
+                  key="stage-paytm"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASINGS.entrance }}
+                >
+                  <PaytmIntegrationPage
+                    onOpenCheckout={() => handleSelectSideScreen('upi')}
+                    onOpenVault={() => handleSelectSideScreen('dashboard')}
+                  />
+                </motion.main>
               ) : activeScreen === 'help' ? (
                 <motion.main
                   key="stage-help"
@@ -3114,8 +3276,6 @@ export function App() {
                   <HelpSupportPanel
                     language={language}
                     tickets={tickets}
-                    geminiApiKey={geminiApiKey}
-                    onChangeGeminiKey={setGeminiApiKey}
                     onAskHelpChat={handleAskHelpChat}
                     onCreateTicket={handleCreateTicket}
                     onToggleTicketStatus={handleToggleTicketStatus}
@@ -3140,13 +3300,11 @@ export function App() {
                     level={level}
                     language={language}
                     logs={logs}
-                    geminiApiKey={geminiApiKey}
-                    onChangeGeminiKey={setGeminiApiKey}
                     onRefreshAiNow={async () => {
                       await evaluateAI({
                         logTrigger: 'Manual AI Re-evaluation',
                         logSummary:
-                          'Re-evaluated behavioral score and asset split via Neev AI Engine Telemetry.',
+                          'Re-evaluated behavioral score and asset split via Neev AI Telemetry.',
                       });
                     }}
                     isCollapsed={false}

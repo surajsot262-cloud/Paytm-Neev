@@ -346,7 +346,7 @@ export const TraderTerminal: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#F6F5F0] p-3 border border-slate-200/70">
+            <div className="rounded-2xl bg-[#F6F5F0] p-3 border border-slate-200/70 space-y-1.5">
               <svg viewBox="0 0 340 100" className="w-full h-28 overflow-visible">
                 <motion.path
                   key={`${activeStock.symbol}-${marketRegime}`}
@@ -361,6 +361,9 @@ export const TraderTerminal: React.FC<Props> = ({
                   transition={{ duration: 0.75, ease: MOTION_EASINGS.entrance }}
                 />
               </svg>
+              <p className="text-[10px] text-center text-slate-600">
+                Illustrative simulation, not investment advice
+              </p>
             </div>
 
             {marketRegime === 'crash' && !activeStock.symbol.includes('GOLD') && (
@@ -547,7 +550,7 @@ export const TraderTerminal: React.FC<Props> = ({
               variant={side === 'BUY' ? 'primary' : 'danger'}
               size="md"
               fullWidth
-              className="mt-4"
+              className="mt-4 !whitespace-normal !h-auto !min-h-[44px] !py-2.5 !px-3 leading-snug text-center"
             >
               Place {side} Order ({activeStock.symbol})
             </Button>

@@ -35,6 +35,7 @@ import { Button } from './ui/Button';
 
 interface Props {
   isOpen: boolean;
+  isHidden?: boolean;
   onToggleOpen: (open: boolean) => void;
   language: Language;
   onChangeLanguage: (lang: Language) => void;
@@ -53,6 +54,7 @@ const LANG_PILLS: { id: Language; label: string }[] = [
 
 export const FloatingNeevSahayak: React.FC<Props> = ({
   isOpen,
+  isHidden = false,
   onToggleOpen,
   language,
   onChangeLanguage,
@@ -173,26 +175,26 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
 
   return (
     <>
-      {/* Persistent Bottom-Right Floating Neev Sahayak Button (pulse ring every 4s, stops when opened) */}
+      {/* Compact Bottom-Right Floating Neev Button (hidden when inline chat page is active) */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !isHidden && (
           <motion.div
             key="sahayak-fab"
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
             transition={MOTION_SPRING}
-            className="absolute bottom-[74px] right-3 z-30"
+            className="absolute bottom-[82px] right-3 z-30"
           >
             <Button
               variant="primary"
-              size="md"
+              size="sm"
               onClick={() => onToggleOpen(true)}
-              aria-label="Ask Neev AI"
+              aria-label="Ask Neev"
               leftIcon={<Bot className="w-4 h-4" />}
-              className="rounded-full shadow-lg relative"
+              className="rounded-full shadow-lg relative !px-3"
             >
-              Ask Neev AI
+              Ask Neev
               {hasUnreadNudge && (
                 <span className="h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white shrink-0" />
               )}
@@ -227,8 +229,8 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-extrabold leading-tight">Neev Sahayak Universal AI</h4>
-                    <p className="text-[9px] text-emerald-200">Ask Anything in the World • Voice &amp; Text</p>
+                    <h4 className="text-xs font-extrabold leading-tight">Neev</h4>
+                    <p className="text-[9px] text-emerald-200">KoshWealth AI Assistant • Voice &amp; Text</p>
                   </div>
                 </div>
 
@@ -299,7 +301,7 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                     size="sm"
                     iconOnly
                     onClick={() => onToggleOpen(false)}
-                    aria-label="Close Neev Sahayak"
+                    aria-label="Close Neev"
                     className="!text-white hover:!bg-white/15"
                   >
                     <X className="w-4 h-4" />
@@ -337,8 +339,8 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
 
               {/* One-Tap Suggested Questions (stagger in from left) */}
               <div className="px-3 pt-2.5 pb-1.5 border-b border-slate-100 bg-[#F6F5F0]/70">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Ask anything in the world or tap a quick prompt
+                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Ask about KoshWealth or tap a quick prompt
                 </p>
                 <motion.div
                   key={`sahayak-chips-${language}`}
@@ -347,12 +349,7 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                   animate="visible"
                   className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"
                 >
-                  {[
-                    ...QUICK_FEAR_PROMPTS[language],
-                    ...(language === 'en'
-                      ? ['How do black holes form?', 'Explain AI in simple words', 'Who won the 2011 World Cup?']
-                      : []),
-                  ].map((prompt) => (
+                  {QUICK_FEAR_PROMPTS[language].map((prompt) => (
                     <Button
                       key={prompt}
                       variant="secondary"
@@ -456,8 +453,8 @@ export const FloatingNeevSahayak: React.FC<Props> = ({
                             className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
                           />
                         ))}
-                        <span className="text-[10px] text-slate-400 ml-1">
-                          Neev Sahayak typing...
+                        <span className="text-[10px] text-slate-600 ml-1">
+                          Neev typing...
                         </span>
                       </div>
                       <SkeletonShimmer className="h-2 w-full rounded-full" />

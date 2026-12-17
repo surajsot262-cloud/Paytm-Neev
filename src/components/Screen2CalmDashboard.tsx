@@ -99,7 +99,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
           <div>
             <p className="text-[11px] font-semibold text-emerald-200 flex items-center gap-1">
               <Shield className="h-3.5 w-3.5 text-[#10B981]" />
-              Calm Wealth Vault • Level {level}
+              My Vault • Level {level}
             </p>
             <h2 className="text-3xl font-extrabold tracking-tight mt-0.5 tabular-nums">
               <AnimatedRupee value={totalBalance} />
@@ -119,7 +119,7 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
                 </>
               )}
             </span>
-            <p className="text-[10px] text-emerald-100/80 mt-1">
+            <p className="text-[10px] text-emerald-100/90 mt-1">
               All-time profit:{' '}
               <span className="font-bold text-emerald-300">
                 <AnimatedRupee value={profit} prefix="+₹" />
@@ -139,10 +139,10 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
 
         {/* Peace-of-Mind Growth Curve (Draws itself with pathLength / stroke-dashoffset) */}
         <div className="mt-3 rounded-2xl bg-white/10 backdrop-blur-sm p-2.5 border border-white/15">
-          <div className="flex items-center justify-between text-[10px] text-emerald-100 mb-1">
-            <span className="font-bold">Peace-of-Mind Growth Curve</span>
-            <span className="text-emerald-300 font-extrabold">
-              {isCrash ? 'Cushioned Green' : 'Outperforming FD'}
+          <div className="flex items-center justify-between text-[10px] text-emerald-100 mb-1 gap-1">
+            <span className="font-bold">Growth Trajectory (assumes 9.06% p.a.)</span>
+            <span className="text-amber-200 font-bold shrink-0">
+              {isCrash ? 'Cushioned Green' : 'Estimated, not guaranteed'}
             </span>
           </div>
 
@@ -208,9 +208,9 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
             />
           </svg>
 
-          <div className="flex items-center justify-between text-[9px] text-blue-100/85 mt-1">
+          <div className="flex items-center justify-between text-[9px] text-blue-100/90 mt-1">
             <span className="flex items-center gap-1">
-              <span className="h-1.5 w-3 rounded-full bg-[#10B981]" /> KoshWealth
+              <span className="h-1.5 w-3 rounded-full bg-[#10B981]" /> KoshWealth (assumes 9.06% p.a.)
             </span>
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-3 rounded-full bg-[#F59E0B]" /> 6.5% Bank FD
@@ -219,6 +219,9 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               <span className="h-1.5 w-3 rounded-full bg-slate-300/60" /> 3% Savings
             </span>
           </div>
+          <p className="text-[9px] text-emerald-100/80 text-center mt-1">
+            Illustrative simulation, not investment advice
+          </p>
         </div>
       </motion.div>
 
@@ -389,10 +392,12 @@ export const Screen2CalmDashboard: React.FC<Props> = ({
               </p>
               <p
                 className={`text-[10px] font-bold ${
-                  isCrash ? 'text-amber-600' : 'text-[#10B981]'
+                  isCrash ? 'text-amber-700' : 'text-[#047857]'
                 }`}
               >
-                {isCrash ? '-4.0% Dip (Cushioned)' : '+14.2% Long-Term'}
+                {isCrash
+                  ? '-4.0% Dip (Cushioned)'
+                  : 'Estimated, not guaranteed (assumes 9.06% p.a.)'}
               </p>
             </div>
           </div>

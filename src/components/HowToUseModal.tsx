@@ -53,18 +53,18 @@ const GUIDE_STEPS: GuideStep[] = [
   {
     screen: 'dashboard',
     badge: 'Step 2',
-    title: 'Calm Vault & -4% Market Dip Shield',
+    title: 'My Vault & -4% Market Dip Shield',
     description:
       'Click "Simulate -4% Market Dip" at the top. Gold/Liquid rises +0.6% to absorb the Nifty dip, keeping your balance green (+₹18) and shifting future sweeps to 90:10.',
-    cta: 'Open Calm Vault',
+    cta: 'Open My Vault',
     icon: <TrendingUp className="h-4 w-4" />,
   },
   {
     screen: 'copilot',
     badge: 'Step 3',
-    title: 'Panic-Shield & Floating Neev Sahayak',
+    title: 'Panic-Shield & Floating Neev AI',
     description:
-      'Toggle English / Hinglish / ಕನ್ನಡ and tap "Withdraw All Money" to see the AI Intervention Modal offer profit-only withdrawal—or chat via the bottom-right "Ask Neev AI" button.',
+      'Toggle English / Hinglish / ಕನ್ನಡ and tap "Withdraw All Money" to see the AI friction modal compare 5-year growth vs FD—or chat via the bottom-right "Neev" button.',
     cta: 'Try Panic-Shield',
     icon: <ShieldAlert className="h-4 w-4" />,
   },

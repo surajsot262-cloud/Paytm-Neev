@@ -17,13 +17,13 @@ export const UI_TEMPLATE_STORAGE_KEY = 'koshwealth_ui_template';
 export const UI_TEMPLATES: UiTemplateMeta[] = [
   {
     id: 'editorial',
-    name: 'Obsidian Luxe',
-    tagline: 'Signature emerald & obsidian wealth craft',
-    badge: 'Signature',
-    swatches: ['#0F172A', '#10B981', '#F6F5F0'],
+    name: 'Dark mode',
+    tagline: 'Deep emerald & charcoal KoshWealth finish',
+    badge: 'Default',
+    swatches: ['#0F172A', '#047857', '#F6F5F0'],
     heroGradient: 'from-[#0F172A] via-[#132A23] to-[#064E3B]',
-    accentBg: 'bg-[#10B981]',
-    accentText: 'text-[#06231B]',
+    accentBg: 'bg-[#047857]',
+    accentText: 'text-white',
     dockBg: 'bg-[#0F172A]',
   },
   {

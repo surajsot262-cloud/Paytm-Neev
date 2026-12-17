@@ -7,7 +7,6 @@ import {
   Ticket,
   CheckCircle2,
   Clock,
-  KeyRound,
   ArrowRight,
   AlertCircle,
   Volume2,
@@ -20,9 +19,7 @@ import {
 } from 'lucide-react';
 import { SkeletonShimmer, StreamingText } from '../motion/MotionPrimitives';
 import {
-  getSavedElevenLabsKey,
   playChatTone,
-  saveElevenLabsKey,
   speakChatMessage,
   startVoiceRecognition,
   stopSpeaking,
@@ -50,8 +47,6 @@ export interface HelpChatMsg {
 interface Props {
   language: Language;
   tickets: SupportTicket[];
-  geminiApiKey: string;
-  onChangeGeminiKey: (key: string) => void;
   onAskHelpChat: (
     question: string,
     history?: Array<{ role: 'user' | 'assistant'; text: string }>
@@ -71,27 +66,25 @@ interface Props {
 }
 
 const HELP_SUGGESTIONS = [
-  'How do black holes form?',
-  'Explain quantum computing simply',
-  'Top 5 places to visit in India',
-  'How does ₹20 payment invest my ₹80 rest amount?',
-  'How do I trade stocks in Trader mode?',
+  'How does UPI round-up to ₹10 work?',
+  'Is my money safe like an FD?',
+  'How does Panic-Shield protect me in a -4% dip?',
+  'How do I unlock Graduate Level 2 (65:35)?',
+  'Can I withdraw without penalty anytime?',
 ];
 
 const TICKET_CATEGORIES = [
   'UPI Payment / Round-Up Issue',
   'QR Scanner / Bank Account Link',
-  'Neev Vault & Gold Split',
-  'Stocks Trading Order',
-  'Daily Spends & Monthly Targets',
+  'Suraksha Vault & Vikas Engine',
+  'Stuck / Failed Payment Help',
+  'Panic-Shield Withdrawal',
   'Other Question / Bug Report',
 ];
 
 export const HelpSupportPanel: React.FC<Props> = ({
   language,
   tickets,
-  geminiApiKey,
-  onChangeGeminiKey,
   onAskHelpChat,
   onCreateTicket,
   onToggleTicketStatus,
@@ -101,7 +94,6 @@ export const HelpSupportPanel: React.FC<Props> = ({
   const prefersReduced = useReducedMotion();
   const [hasEnvKey, setHasEnvKey] = useState(false);
   const [hasElevenLabsEnvKey, setHasElevenLabsEnvKey] = useState(false);
-  const [elevenLabsKeyInput, setElevenLabsKeyInput] = useState(() => getSavedElevenLabsKey());
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -118,15 +110,14 @@ export const HelpSupportPanel: React.FC<Props> = ({
     {
       id: 'help-welcome',
       role: 'assistant',
-      text: 'Hi! I am KoshWealth Universal AI powered by Gemini. Ask me ANYTHING in the world — science, space, history, coding, cricket, recipes, math, world facts — or ask about KoshWealth UPI, stocks, splits & investing via Voice or Text!',
-      source: geminiApiKey.trim() ? 'gemini-live' : 'local-engine',
+      text: 'Hi! I am Neev, your KoshWealth help assistant. Ask me about UPI round-ups, Suraksha Vault, Vikas Engine, Panic-Shield, or raising a support ticket.',
+      source: 'local-engine',
       timestamp: 'Now',
     },
   ]);
   const [chatInput, setChatInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
   const [streamedId, setStreamedId] = useState<string | null>(null);
-  const [showKeyInput, setShowKeyInput] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // Ticket form state
@@ -311,9 +302,9 @@ export const HelpSupportPanel: React.FC<Props> = ({
             <LifeBuoy className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="text-base font-extrabold">Help Center, Tickets &amp; Gemini AI</h3>
+            <h3 className="text-base font-extrabold">Help Center, Tickets &amp; Neev</h3>
             <p className="text-xs text-emerald-100/85">
-              Ask our AI chatbox anything about payments or this website, or raise a support ticket
+              Ask Neev about KoshWealth payments and vault rules, or raise a support ticket
             </p>
           </div>
         </div>
@@ -323,8 +314,8 @@ export const HelpSupportPanel: React.FC<Props> = ({
           {[
             { label: 'UPI & Scanner', action: () => onJumpToScreen('upi') },
             { label: 'QR & Bank', action: onOpenQrBankModal },
-            { label: 'Daily Spends', action: () => onJumpToScreen('spends') },
-            { label: 'Stocks Trading', action: () => onJumpToScreen('trader') },
+            { label: 'My Vault', action: () => onJumpToScreen('dashboard') },
+            { label: 'Paytm Flow', action: () => onJumpToScreen('paytm') },
           ].map((btn) => (
             <Button
               key={btn.label}
@@ -352,16 +343,11 @@ export const HelpSupportPanel: React.FC<Props> = ({
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs font-extrabold text-[#0F172A] truncate">
-                  KoshWealth Universal AI Assistant
+                  Neev Help Assistant
                 </h4>
-                <p className="text-[10px] text-slate-500 truncate">
-                  {geminiApiKey.trim() || hasEnvKey
-                    ? 'Gemini Live Connected'
-                    : 'World Knowledge AI'}{' '}
-                  •{' '}
-                  {elevenLabsKeyInput.trim() || hasElevenLabsEnvKey
-                    ? 'ElevenLabs Voice ON'
-                    : 'Indian Voice + Text'}
+                <p className="text-[10px] text-slate-600 truncate">
+                  {hasEnvKey ? 'Server AI Connected' : 'KoshWealth Guide'} •{' '}
+                  {hasElevenLabsEnvKey ? 'ElevenLabs Voice ON' : 'Indian Voice + Text'}
                 </p>
               </div>
             </div>
@@ -414,15 +400,6 @@ export const HelpSupportPanel: React.FC<Props> = ({
               >
                 {voiceEnabled ? 'Sound ON' : 'Muted'}
               </Button>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<KeyRound className="w-4 h-4" />}
-                onClick={() => setShowKeyInput((v) => !v)}
-              >
-                {geminiApiKey.trim() || hasEnvKey ? 'Gemini ON' : 'Gemini Key'}
-              </Button>
             </div>
           </div>
 
@@ -453,46 +430,10 @@ export const HelpSupportPanel: React.FC<Props> = ({
             </div>
           )}
 
-          <AnimatePresence>
-            {showKeyInput && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="px-4 py-2.5 bg-emerald-50/80 border-b border-emerald-200 space-y-2"
-              >
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="password"
-                    value={geminiApiKey}
-                    onChange={(e) => onChangeGeminiKey(e.target.value)}
-                    placeholder="Paste GEMINI_API_KEY (optional if set in .env)"
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
-                  />
-                  <input
-                    type="password"
-                    value={elevenLabsKeyInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setElevenLabsKeyInput(val);
-                      saveElevenLabsKey(val);
-                    }}
-                    placeholder="Paste ELEVENLABS_API_KEY (optional if set in .env)"
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#10B981] focus:outline-none"
-                  />
-                </div>
-                <p className="text-[10px] text-emerald-900/80 font-semibold">
-                  You can also paste <code className="font-mono">ELEVENLABS_API_KEY=</code> directly in{' '}
-                  <code className="font-mono">.env</code> and hit Save — no restart required!
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Suggested Questions */}
           <div className="px-4 py-2.5 border-b border-slate-100 bg-white">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Ask anything in the world or about KoshWealth
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Ask Neev about KoshWealth
             </p>
             <motion.div
               variants={chipStaggerContainer}
@@ -535,8 +476,8 @@ export const HelpSupportPanel: React.FC<Props> = ({
                   >
                     {m.role === 'assistant' && (
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[9px] font-extrabold text-[#10B981] uppercase">
-                          {m.source === 'gemini-live' ? 'Gemini Live AI' : 'Neev AI Help'}
+                        <span className="text-[9px] font-extrabold text-[#047857] uppercase">
+                          {m.source === 'gemini-live' ? 'Neev AI (Server)' : 'Neev'}
                         </span>
                         <Button
                           variant={speakingMsgId === m.id ? 'danger' : 'secondary'}

@@ -21,6 +21,9 @@ import {
   Menu,
   X,
   Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Layers,
 } from 'lucide-react';
 import { AnimatedRupee } from '../motion/MotionPrimitives';
 import { MOTION_SPRING } from '../motion/tokens';
@@ -37,6 +40,7 @@ export type SidebarScreenId =
   | 'leaderboard'
   | 'trader'
   | 'history'
+  | 'paytm'
   | 'telemetry'
   | 'database'
   | 'help';
@@ -102,7 +106,7 @@ export const SideNav: React.FC<Props> = ({
   hasAutoSplitGroup,
   leaderboardRank,
 }) => {
-  const investorItems: NavItem[] = [
+  const mainNavItems: NavItem[] = [
     {
       id: 'upi',
       label: 'UPI Checkout',
@@ -111,9 +115,28 @@ export const SideNav: React.FC<Props> = ({
     },
     {
       id: 'dashboard',
-      label: 'Calm Vault',
-      subtitle: 'Growth & -4% dip shield',
+      label: 'My Vault',
+      subtitle: 'Suraksha Vault + Vikas Engine',
       icon: <TrendingUp className="h-4 w-4" />,
+    },
+    {
+      id: 'copilot',
+      label: 'Panic-Shield AI',
+      subtitle: 'Neev dip support',
+      icon: <ShieldAlert className="h-4 w-4" />,
+    },
+    {
+      id: 'graduate',
+      label: 'Graduate Level 2',
+      subtitle: '3+ yr goals & 65:35 unlock',
+      icon: <Award className="h-4 w-4" />,
+    },
+    {
+      id: 'history',
+      label: 'Payment History',
+      subtitle: 'All UPI & sweep logs',
+      icon: <History className="h-4 w-4" />,
+      badge: String(historyCount),
     },
     {
       id: 'insights',
@@ -122,25 +145,33 @@ export const SideNav: React.FC<Props> = ({
       icon: <Sparkles className="h-4 w-4" />,
     },
     {
-      id: 'copilot',
-      label: 'Panic-Shield AI',
-      subtitle: 'Vernacular co-pilot',
-      icon: <ShieldAlert className="h-4 w-4" />,
+      id: 'paytm',
+      label: 'How it plugs into Paytm',
+      subtitle: 'Webhook & Paytm Money flow',
+      icon: <Layers className="h-4 w-4" />,
     },
     {
-      id: 'graduate',
-      label: 'Graduate Level 2',
-      subtitle: '90-day trust & FD calc',
-      icon: <Award className="h-4 w-4" />,
+      id: 'help',
+      label: 'Help & Support',
+      subtitle: 'Tickets & Neev AI',
+      icon: <LifeBuoy className="h-4 w-4" />,
+      badge: openTicketsCount > 0 ? `${openTicketsCount}` : undefined,
     },
   ];
 
-  const workspaceItems: NavItem[] = [
+  const experimentalItems: NavItem[] = [
     {
-      id: 'spends',
-      label: 'Daily Spends',
-      subtitle: 'Live chart & targets',
-      icon: <Calculator className="h-4 w-4" />,
+      id: 'trader',
+      label: 'Stocks Trading',
+      subtitle: 'Trader NSE terminal',
+      icon: <CandlestickChart className="h-4 w-4" />,
+    },
+    {
+      id: 'leaderboard',
+      label: 'Leaderboard',
+      subtitle: 'Week & month savers',
+      icon: <Trophy className="h-4 w-4" />,
+      badge: leaderboardRank > 0 ? `#${leaderboardRank}` : undefined,
     },
     {
       id: 'split',
@@ -155,29 +186,15 @@ export const SideNav: React.FC<Props> = ({
           : undefined,
     },
     {
-      id: 'leaderboard',
-      label: 'Leaderboard',
-      subtitle: 'Week & month top savers',
-      icon: <Trophy className="h-4 w-4" />,
-      badge: leaderboardRank > 0 ? `#${leaderboardRank}` : undefined,
-    },
-    {
-      id: 'trader',
-      label: 'Stocks Trading',
-      subtitle: 'Trader NSE terminal',
-      icon: <CandlestickChart className="h-4 w-4" />,
-    },
-    {
-      id: 'history',
-      label: 'Payment History',
-      subtitle: 'All UPI & trade logs',
-      icon: <History className="h-4 w-4" />,
-      badge: String(historyCount),
+      id: 'spends',
+      label: 'Daily Spends',
+      subtitle: 'Spend chart & targets',
+      icon: <Calculator className="h-4 w-4" />,
     },
     {
       id: 'telemetry',
       label: 'AI Telemetry',
-      subtitle: 'Live JSON & Gemini',
+      subtitle: 'Live JSON & anxiety score',
       icon: <BrainCircuit className="h-4 w-4" />,
       badge: `${anxietyScore}`,
     },
@@ -186,22 +203,16 @@ export const SideNav: React.FC<Props> = ({
           {
             id: 'database' as const,
             label: 'Users & Database',
-            subtitle: 'Owner Admin • SQLite WAL',
+            subtitle: 'Owner Admin',
             icon: <Database className="h-4 w-4" />,
             badge: `${dbUsersCount}`,
           },
         ]
       : []),
-    {
-      id: 'help',
-      label: 'Help & Support',
-      subtitle: 'Tickets & Gemini Chat',
-      icon: <LifeBuoy className="h-4 w-4" />,
-      badge: openTicketsCount > 0 ? `${openTicketsCount}` : undefined,
-    },
   ];
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const renderButton = (
     item: NavItem,
@@ -392,24 +403,37 @@ export const SideNav: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Section 1: Investor Journey */}
+        {/* Core Journey & Vault Navigation */}
         <div className="space-y-1">
-          <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-            Investor (Calm Wealth)
+          <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+            KoshWealth Core Flow
           </p>
           <div className="grid grid-cols-1 gap-1">
-            {investorItems.map((item) => renderButton(item, pillScope, onDone))}
+            {mainNavItems.map((item) => renderButton(item, pillScope, onDone))}
           </div>
         </div>
 
-        {/* Section 2: Spends, Trader & Tools */}
-        <div className="space-y-1">
-          <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-            Spends, Trader &amp; AI
-          </p>
-          <div className="grid grid-cols-1 gap-1">
-            {workspaceItems.map((item) => renderButton(item, pillScope, onDone))}
-          </div>
+        {/* Collapsible Bottom Experimental Section */}
+        <div className="space-y-1.5 pt-2 border-t border-stone-200">
+          <Button
+            variant="ghost"
+            size="sm"
+            fullWidth
+            onClick={() => setMoreOpen((v) => !v)}
+            className="!justify-between !px-2 !text-slate-700"
+            rightIcon={
+              moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+            }
+          >
+            <span className="text-[11px] font-extrabold uppercase tracking-wider">
+              More (experimental)
+            </span>
+          </Button>
+          {moreOpen && (
+            <div className="grid grid-cols-1 gap-1">
+              {experimentalItems.map((item) => renderButton(item, pillScope, onDone))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -417,7 +441,7 @@ export const SideNav: React.FC<Props> = ({
       <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] to-[#064E3B] p-3 text-white">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-semibold text-emerald-200 uppercase tracking-wider">
-            Neev Vault Balance
+            My Vault Balance
           </p>
           <span className="text-[9px] font-bold text-emerald-100/90 truncate max-w-[90px]">
             {activeUserName}
@@ -435,7 +459,7 @@ export const SideNav: React.FC<Props> = ({
     </>
   );
 
-  const allQuickItems = [...investorItems, ...workspaceItems];
+  const allQuickItems = [...mainNavItems, ...experimentalItems];
 
   return (
     <>

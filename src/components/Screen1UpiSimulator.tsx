@@ -39,7 +39,10 @@ import { playPaymentProcessingSound, unlockSpeechAndSound } from '../utils/voice
 export function computeRoundUpForRange(billAmount: number, range: number): number {
   if (billAmount <= 0 || range <= 0) return 0;
   const remainder = billAmount % range;
-  return remainder === 0 ? 0 : range - remainder;
+  const rawRoundUp = remainder === 0 ? 0 : range - remainder;
+  // Cap round-up at 10% of payment amount so small purchases never over-save
+  const capAtTenPct = Math.floor(billAmount * 0.1);
+  return Math.min(rawRoundUp, capAtTenPct);
 }
 
 type PayMethodMode = 'merchant' | 'mobile' | 'bank';
@@ -210,7 +213,7 @@ interface Props {
   }) => void;
 }
 
-const RANGE_PRESETS = [50, 100, 200, 500];
+const RANGE_PRESETS = [10, 20, 50];
 
 export const Screen1UpiSimulator: React.FC<Props> = ({
   goldPct,
@@ -250,9 +253,9 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scanSuccessFlash, setScanSuccessFlash] = useState<string | null>(null);
 
-  // Merchant mode (defaults to ₹0 until user types an amount or taps a preset/QR)
+  // Merchant mode (pre-filled with ₹183 for demo clarity; user can edit anytime)
   const [selectedPreset, setSelectedPreset] = useState<UpiMerchantPreset>(UPI_PRESETS[0]);
-  const [customBill, setCustomBill] = useState<string>('');
+  const [customBill, setCustomBill] = useState<string>('183');
   const [scannedRecipient, setScannedRecipient] = useState<{
     merchant: string;
     upiId: string;
@@ -541,6 +544,7 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
   const [lastPaidBanner, setLastPaidBanner] = useState<{
     id: number;
     merchant: string;
+    billPaid: number;
     totalPaid: number;
     swept: number;
     goldAdded: number;
@@ -551,7 +555,12 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
   const hasValidCustom =
     customBill.trim() !== '' && !Number.isNaN(parsedCustom) && parsedCustom > 0;
   const activeBill = hasValidCustom ? Math.round(parsedCustom) : 0;
+  const rawRemainder =
+    activeBill > 0 && roundUpRange > 0 && activeBill % roundUpRange !== 0
+      ? roundUpRange - (activeBill % roundUpRange)
+      : 0;
   const activeRoundUp = computeRoundUpForRange(activeBill, roundUpRange);
+  const wasTenPctCapped = rawRemainder > activeRoundUp;
   const targetTotal = activeBill + activeRoundUp;
 
   const resolvedBankName = resolveBankFromIfsc(bankIfsc);
@@ -581,8 +590,8 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
       : selectedPreset.upiId;
 
   const totalToPay = roundUpEnabled ? activeBill + activeRoundUp : activeBill;
-  const goldPreview = Math.round((activeRoundUp * goldPct) / 100);
-  const equityPreview = activeRoundUp - goldPreview;
+  const goldPreview = Number(((activeRoundUp * goldPct) / 100).toFixed(1));
+  const equityPreview = Number((activeRoundUp - goldPreview).toFixed(1));
 
   const handlePay = () => {
     setPayError(null);
@@ -628,6 +637,7 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
       setLastPaidBanner({
         id: nowId,
         merchant: activeMerchant,
+        billPaid: activeBill,
         totalPaid: totalToPay,
         swept: roundUpEnabled ? activeRoundUp : 0,
         goldAdded: roundUpEnabled ? goldPreview : 0,
@@ -1167,12 +1177,12 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 <span className="font-extrabold text-[#0F172A]">
                   Round-Up Range Target
                 </span>
-                <span className="font-bold text-slate-600 tabular-nums">
-                  Next ₹{roundUpRange} → Total ₹{targetTotal}
+                <span className="font-bold text-slate-700 tabular-nums">
+                  Next ₹{roundUpRange} {wasTenPctCapped ? '(10% cap)' : ''} → Save ₹{activeRoundUp}
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {RANGE_PRESETS.map((r) => (
                   <Button
                     key={r}
@@ -1191,18 +1201,18 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 <input
                   type="range"
                   min={10}
-                  max={500}
+                  max={50}
                   step={10}
-                  value={roundUpRange}
+                  value={Math.min(50, Math.max(10, roundUpRange))}
                   onChange={(e) => onChangeRoundUpRange(Number(e.target.value))}
-                  className="w-full accent-[#10B981] cursor-pointer"
+                  className="w-full accent-[#047857] cursor-pointer"
                 />
-                <div className="flex justify-between text-[9px] font-semibold text-slate-400 tabular-nums">
+                <div className="flex justify-between text-[9px] font-semibold text-slate-600 tabular-nums">
                   <span>₹10</span>
                   <span>
-                    Paid ₹{activeBill} → Rest ₹{activeRoundUp} saved (Total ₹{targetTotal})
+                    Bill ₹{activeBill} → +₹{activeRoundUp} saved (Total ₹{targetTotal})
                   </span>
-                  <span>₹500</span>
+                  <span>₹50</span>
                 </div>
               </div>
             </motion.div>
@@ -1231,13 +1241,13 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   {!roundUpEnabled
                     ? 'Saving Round-Off is OFF (Pay bill only)'
                     : activeRoundUp > 0
-                    ? `Mint ₹${activeRoundUp} spare coins (₹${roundUpRange} range)`
+                    ? `Exact round-up: +₹${activeRoundUp} (next ₹${roundUpRange}${wasTenPctCapped ? ', max 10%' : ''})`
                     : `Exact ₹${roundUpRange} multiple (₹0 round-up)`}
                 </p>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-700 font-medium">
                   {roundUpEnabled
-                    ? `Split ${goldPct}% Gold/Liquid (₹${goldPreview}) + ${equityPct}% Nifty 50 (₹${equityPreview})`
-                    : `Changed mind or low balance? You will pay exact ₹${activeBill} with ₹0 extra`}
+                    ? `₹${goldPreview} to Suraksha Vault (${goldPct}%) • ₹${equityPreview} to Vikas Engine (${equityPct}%)`
+                    : `Pay exact ₹${activeBill} with ₹0 round-up`}
                 </p>
               </div>
             </div>
@@ -1368,13 +1378,19 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
             variant="primary"
             size="lg"
             fullWidth
-            disabled={isSimulating7Days}
+            disabled={isSimulating7Days || activeBill <= 0}
             rightIcon={<ArrowRight className="w-4 h-4" />}
             onClick={handlePay}
             className="tabular-nums"
           >
-            Pay <AnimatedRupee value={totalToPay} durationMs={300} />
-            {!roundUpEnabled && activeBill > 0 ? ' (Bill Only • Round-Off OFF)' : ''}
+            {activeBill <= 0 ? (
+              'Enter ₹ amount to Pay'
+            ) : (
+              <>
+                Pay <AnimatedRupee value={totalToPay} durationMs={300} />
+                {!roundUpEnabled ? ' (Bill Only)' : ` (₹${activeBill} + ₹${activeRoundUp})`}
+              </>
+            )}
           </Button>
 
           <Button
@@ -1409,18 +1425,15 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                 <AnimatedCheckmark className="h-4 w-4 text-[#10B981] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-extrabold text-emerald-950 tabular-nums">
-                    Paid ₹{lastPaidBanner.totalPaid} to {lastPaidBanner.merchant}
+                    {lastPaidBanner.swept > 0
+                      ? `Paid ₹${lastPaidBanner.billPaid}, ₹${lastPaidBanner.swept} swept: ₹${lastPaidBanner.goldAdded} to Gold, ₹${lastPaidBanner.equityAdded} to Nifty`
+                      : `Paid ₹${lastPaidBanner.billPaid} to ${lastPaidBanner.merchant}`}
                   </p>
-                  {lastPaidBanner.swept > 0 ? (
-                    <p className="text-[11px] text-emerald-800 mt-0.5 tabular-nums">
-                      Swept <span className="font-bold">₹{lastPaidBanner.swept}</span> → ₹
-                      {lastPaidBanner.goldAdded} Gold + ₹{lastPaidBanner.equityAdded} Nifty 50
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-slate-600 mt-0.5">
-                      No spare-change sweep on this payment.
-                    </p>
-                  )}
+                  <p className="text-[11px] text-emerald-800 mt-0.5">
+                    {lastPaidBanner.swept > 0
+                      ? `${lastPaidBanner.merchant} • My Vault updated live`
+                      : 'No spare-change sweep on this payment.'}
+                  </p>
                 </div>
               </div>
               <Button
@@ -1761,7 +1774,7 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                     </div>
                   </div>
                   {roundUpEnabled && (
-                    <div className="grid grid-cols-4 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       {RANGE_PRESETS.map((r) => (
                         <Button
                           key={r}
@@ -1806,12 +1819,19 @@ export const Screen1UpiSimulator: React.FC<Props> = ({
                   variant="primary"
                   size="lg"
                   fullWidth
+                  disabled={activeBill <= 0}
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                   onClick={handlePay}
                   className="mt-4 tabular-nums"
                 >
-                  Pay <AnimatedRupee value={totalToPay} durationMs={260} />
-                  {!roundUpEnabled && activeBill > 0 ? ' (No Round-Off)' : ''}
+                  {activeBill <= 0 ? (
+                    'Enter ₹ amount to Pay'
+                  ) : (
+                    <>
+                      Pay <AnimatedRupee value={totalToPay} durationMs={260} />
+                      {!roundUpEnabled ? ' (No Round-Off)' : ''}
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

@@ -259,7 +259,7 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                   </div>
                   <span
                     className={`text-[9px] mt-1 font-bold ${
-                      bar.isToday ? 'text-[#0F172A]' : 'text-slate-400'
+                      bar.isToday ? 'text-[#0F172A]' : 'text-slate-600'
                     }`}
                   >
                     {bar.label}
@@ -267,6 +267,9 @@ export const DailySpendTargetPanel: React.FC<Props> = ({
                 </div>
               ))}
             </div>
+            <p className="text-[10px] text-center text-slate-600 pt-1.5">
+              Illustrative simulation, not investment advice
+            </p>
           </div>
         </div>
 

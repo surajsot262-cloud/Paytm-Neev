@@ -76,7 +76,6 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
   const level2Corpus = projectFiveYearCorpus(dailySpareChange, 0.108, 4850);
 
   const extraOverFd = level2Corpus - fdCorpus;
-  const extraOverSavings = level2Corpus - savingsCorpus;
 
   return (
     <motion.div
@@ -115,7 +114,7 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
             />
           </div>
           <div className="flex justify-between text-[10px] text-emerald-100 mt-1.5">
-            <span>Level 1: Gentle Shield (80:20)</span>
+            <span>Level 1: Suraksha Shield (80:20)</span>
             <span className="font-bold text-emerald-300">
               {level2Unlocked
                 ? 'Level 2 Unlocked!'
@@ -234,13 +233,18 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         variants={fadeUpCardVariants}
         className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-200/80 space-y-3"
       >
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
-            5-Year Wealth vs Bank FD (6.5%)
-          </h4>
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
-            <AnimatedRupee value={extraOverFd} prefix="+₹" durationMs={550} /> Extra
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+              <TrendingUp className="h-4 w-4 text-[#047857]" />
+              5-Year Projection vs Bank FD (6.5%)
+            </h4>
+            <p className="text-[10px] text-slate-600">
+              Estimated, not guaranteed (assumes 9.2% / 10.8% p.a. blend)
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900 tabular-nums shrink-0">
+            <AnimatedRupee value={extraOverFd} prefix="+₹" durationMs={550} /> Est. Extra
           </span>
         </div>
 
@@ -276,14 +280,14 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
               barClass: 'bg-amber-400',
             },
             {
-              label: 'Neev Level 1 (80:20 Shield)',
+              label: 'Level 1 (80:20 Shield • assumes 9.2% p.a.)',
               value: level1Corpus,
               barClass: 'bg-[#10B981]',
             },
             {
-              label: 'Neev Level 2 (65:35 Builder)',
+              label: 'Level 2 (65:35 Builder • assumes 10.8% p.a.)',
               value: level2Corpus,
-              barClass: 'bg-emerald-500',
+              barClass: 'bg-[#047857]',
               highlight: true,
             },
           ].map((row) => {
@@ -327,17 +331,17 @@ export const Screen4GraduatePortfolio: React.FC<Props> = ({
         <div className="rounded-xl bg-[#0F172A]/5 border border-[#0F172A]/15 p-2.5 flex items-start gap-2">
           <ShieldCheck className="h-4 w-4 text-[#0F172A] shrink-0 mt-0.5" />
           <p className="text-[11px] text-[#0F172A] leading-snug tabular-nums">
-            Graduating to <span className="font-bold">Level 2 (65:35)</span> earns{' '}
-            <span className="font-extrabold text-emerald-700">
-              ₹{extraOverFd.toLocaleString('en-IN')} more than a 6.5% Bank FD
-            </span>{' '}
-            and{' '}
-            <span className="font-bold">
-              ₹{extraOverSavings.toLocaleString('en-IN')} more than a 3% savings account
-            </span>{' '}
-            in 5 years — purely from spare change!
+            Estimated for 3+ year goals: <span className="font-bold">Level 2 (65:35)</span>{' '}
+            assumes 10.8% p.a. (~
+            <span className="font-extrabold text-[#047857]">
+              ₹{extraOverFd.toLocaleString('en-IN')} est. above 6.5% Bank FD
+            </span>
+            , not guaranteed).
           </p>
         </div>
+        <p className="text-[10px] text-center text-slate-600">
+          Illustrative simulation, not investment advice
+        </p>
       </motion.div>
     </motion.div>
   );

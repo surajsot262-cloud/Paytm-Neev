@@ -354,27 +354,55 @@ export function isOwnerUser(userId?: string | null): boolean {
 }
 
 function seedInitialLeaderboard(db: DatabaseSync) {
-  const cnt = (db.prepare(`SELECT COUNT(*) AS c FROM leaderboard_members`).get() as { c: number }).c;
-  if (cnt > 0) return;
-
   const suraj = db.prepare(`SELECT id FROM users WHERE id = 'user-suraj'`).get();
   const ananya = db.prepare(`SELECT id FROM users WHERE id = 'user-ananya'`).get();
   const rohan = db.prepare(`SELECT id FROM users WHERE id = 'user-rohan'`).get();
   if (!suraj || !ananya || !rohan) return;
 
+  // Ensure 5 seeded demo savers exist so Leaderboard never shows #1 with 0 competitors
+  const meeraExists = db.prepare(`SELECT id FROM users WHERE id = 'user-meera'`).get();
+  if (!meeraExists) {
+    seedUserRecords(db, {
+      id: 'user-meera',
+      name: 'Meera Nair',
+      phone: '+91 98112 33445',
+      upiHandle: 'meera.kochi@paytm',
+      language: 'en',
+      principal: 4620,
+      goldValue: 4096,
+      equityValue: 1024,
+      trustDays: 21,
+    });
+  }
+  const karthikExists = db.prepare(`SELECT id FROM users WHERE id = 'user-karthik'`).get();
+  if (!karthikExists) {
+    seedUserRecords(db, {
+      id: 'user-karthik',
+      name: 'Karthik Shetty',
+      phone: '+91 98440 22334',
+      upiHandle: 'karthikm@okicici',
+      language: 'kn',
+      principal: 2680,
+      goldValue: 2352,
+      equityValue: 588,
+      trustDays: 7,
+    });
+  }
+
   const now = Date.now();
-  // Give Ananya and Rohan distinct baseline monthly savings so Leaderboard Week/Month competition looks lively
   db.prepare(`UPDATE portfolios SET monthly_saved_amount = 2480 WHERE user_id = 'user-ananya' AND monthly_saved_amount = 1850`).run();
+  db.prepare(`UPDATE portfolios SET monthly_saved_amount = 1640 WHERE user_id = 'user-meera' AND monthly_saved_amount = 1850`).run();
   db.prepare(`UPDATE portfolios SET monthly_saved_amount = 1420 WHERE user_id = 'user-rohan' AND monthly_saved_amount = 1850`).run();
+  db.prepare(`UPDATE portfolios SET monthly_saved_amount = 1180 WHERE user_id = 'user-karthik' AND monthly_saved_amount = 1850`).run();
 
   const ins = db.prepare(
     `INSERT OR IGNORE INTO leaderboard_members (user_id, friend_user_id, joined_via, created_at)
      VALUES (?, ?, 'friend', ?)`
   );
-  ins.run('user-suraj', 'user-ananya', now - 2000);
-  ins.run('user-suraj', 'user-rohan', now - 1000);
-  ins.run('user-ananya', 'user-suraj', now - 2000);
-  ins.run('user-rohan', 'user-suraj', now - 1000);
+  for (const fid of ['user-ananya', 'user-rohan', 'user-meera', 'user-karthik']) {
+    ins.run('user-suraj', fid, now - 2000);
+    ins.run(fid, 'user-suraj', now - 2000);
+  }
 }
 
 const SAMPLE_BANK_PROFILES = [
@@ -477,7 +505,7 @@ function seedUserRecords(
       monthly_base_spend, monthly_saved_amount, trading_cash, app_opens_today,
       withdraw_clicks, calm_deposits_count, panic_withdrawals_count, trust_days,
       last_action_label, updated_at
-    ) VALUES (?, ?, ?, ?, 1, 'calm', 0, 0, 18000, 3500, 9420, 1850, 25000, 1, 0, 0, 0, ?, 'Account initialized', ?)`
+    ) VALUES (?, ?, ?, ?, 1, 'calm', 0, 0, 18000, 3500, 9420, 1850, 25000, 1, 0, 2, 0, ?, '2 calm UPI deposits recorded', ?)`
   ).run(user.id, user.principal, user.goldValue, user.equityValue, user.trustDays, now);
 
   const txStmt = db.prepare(
@@ -581,7 +609,7 @@ function seedInitialUsers(db: DatabaseSync) {
       principal: 4350,
       goldValue: 3880,
       equityValue: 970,
-      trustDays: 68,
+      trustDays: 14,
     });
     seedUserRecords(db, {
       id: 'user-ananya',
@@ -592,7 +620,7 @@ function seedInitialUsers(db: DatabaseSync) {
       principal: 6100,
       goldValue: 5440,
       equityValue: 1360,
-      trustDays: 74,
+      trustDays: 28,
     });
     seedUserRecords(db, {
       id: 'user-rohan',
@@ -603,7 +631,7 @@ function seedInitialUsers(db: DatabaseSync) {
       principal: 3200,
       goldValue: 2800,
       equityValue: 700,
-      trustDays: 42,
+      trustDays: 14,
     });
     db.exec('COMMIT');
   } catch (err) {
@@ -1224,7 +1252,7 @@ export function resetUserState(userId: string) {
       principal: 4350,
       goldValue: 3880,
       equityValue: 970,
-      trustDays: 68,
+      trustDays: 14,
     });
     seedDemoAiRecordsForUser(db, userId);
     db.exec('COMMIT');

@@ -121,7 +121,7 @@ export const INITIAL_STOCK_HOLDINGS: StockHolding[] = [
 export const INITIAL_PORTFOLIO = {
   principal: 4350,
   profit: 500,
-  monthlyGain: 142,
+  monthlyGain: 500,
   goldLiquidValue: 3880, // 80% of 4850
   equityValue: 970, // 20% of 4850
   baseCalmGainToday: 34,

@@ -71,6 +71,7 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
   const [mobileDigits, setMobileDigits] = useState<string>('9845011223');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [demoMode, setDemoMode] = useState<boolean>(false);
 
   const [otpInput, setOtpInput] = useState<string>('');
   const [fullNameInput, setFullNameInput] = useState<string>('');
@@ -376,29 +377,43 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
             </div>
           </div>
 
-          {/* Quick Demo Account Helper */}
-          <div className="relative z-10 rounded-2xl bg-black/25 border border-white/15 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-              <span>Quick Demo Accounts</span>
-              <span className="font-mono text-amber-300">Pass: neev1234</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
+          {/* Demo Account Selector (only revealed when Demo mode is toggled on in footer) */}
+          {demoMode ? (
+            <div className="relative z-10 rounded-2xl bg-black/25 border border-white/15 p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                <span>Demo Profiles</span>
                 <Button
-                  key={acc.phone}
-                  variant={mobileDigits === acc.phone ? 'primary' : 'secondary'}
+                  variant="primary"
                   size="sm"
-                  onClick={() => {
-                    setMobileDigits(acc.phone);
-                    setErrorMsg(null);
-                    setOtpSentInfo(null);
-                  }}
+                  onClick={() => completeLogin(buildStaticAuthSession(mobileDigits, 'password'))}
                 >
-                  {acc.label} ({acc.phone.slice(-4)})
+                  Enter Demo →
                 </Button>
-              ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <Button
+                    key={acc.phone}
+                    variant={mobileDigits === acc.phone ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => {
+                      setMobileDigits(acc.phone);
+                      setErrorMsg(null);
+                      setOtpSentInfo(null);
+                    }}
+                  >
+                    {acc.label} ({acc.phone.slice(-4)})
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="relative z-10 rounded-2xl bg-black/20 border border-white/10 p-3.5 text-[11px] text-emerald-100/90">
+              Sign in with your mobile number &amp; password or 4-digit OTP. Enable{' '}
+              <strong className="text-white">Demo mode</strong> in the footer to explore sample
+              profiles quickly.
+            </div>
+          )}
         </motion.div>
 
         {/* Right Login Form Card */}
@@ -548,24 +563,14 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
                     className="space-y-4"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-extrabold text-slate-700">
-                          Password
-                        </label>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setPassword('neev1234')}
-                          className="text-[#059669]"
-                        >
-                          Fill demo password (neev1234)
-                        </Button>
-                      </div>
-                      <div className="relative flex items-center rounded-2xl border border-stone-200 bg-[#F6F5F0] focus-within:border-[#10B981] focus-within:bg-white transition-colors">
-                        <KeyRound className="h-4 w-4 text-slate-400 ml-3.5 shrink-0" />
+                      <label className="text-xs font-extrabold text-slate-700 block">
+                        Password
+                      </label>
+                      <div className="relative flex items-center rounded-2xl border border-stone-200 bg-[#F6F5F0] focus-within:border-[#047857] focus-within:bg-white transition-colors">
+                        <KeyRound className="h-4 w-4 text-slate-500 ml-3.5 shrink-0" />
                         <input
                           type={showPassword ? 'text' : 'password'}
-                          placeholder="Enter password (demo: neev1234)"
+                          placeholder="Enter your password"
                           value={password}
                           onChange={(e) => {
                             setPassword(e.target.value);
@@ -729,9 +734,17 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess, pendingInviteCode }
             </div>
           )}
 
-          <p className="text-[11px] text-slate-400 pt-5 mt-5 border-t border-slate-100 text-center">
-            Protected by KoshWealth One-Time Login • SQLite WAL verified credentials &amp; OTP
-          </p>
+          <div className="pt-5 mt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span>Protected by KoshWealth One-Time Login</span>
+            <Button
+              variant={demoMode ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => setDemoMode((v) => !v)}
+              aria-pressed={demoMode}
+            >
+              Demo mode: {demoMode ? 'ON' : 'OFF'}
+            </Button>
+          </div>
         </motion.div>
       </div>
     </div>

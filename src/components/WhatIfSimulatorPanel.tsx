@@ -583,6 +583,9 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            <p className="text-[10px] text-center text-slate-600">
+              Illustrative simulation, not investment advice
+            </p>
           </div>
 
           {/* Stacked Bar: Spend Cut vs Saved vs Growth */}
@@ -609,6 +612,9 @@ export const WhatIfSimulatorPanel: React.FC<Props> = ({
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <p className="text-[10px] text-center text-slate-600">
+              Illustrative simulation, not investment advice
+            </p>
           </div>
 
           {/* AI 2-Line Summary & Practical Tip */}

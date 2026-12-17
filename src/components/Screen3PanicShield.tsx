@@ -9,7 +9,10 @@ import {
   X,
   CheckCircle2,
   RotateCcw,
+  HelpCircle,
+  Clock,
 } from 'lucide-react';
+import { computeAnxietyBreakdown } from '../ai/neevEngine';
 import { QUICK_FEAR_PROMPTS } from '../data/presets';
 import {
   AnimatedRupee,
@@ -48,7 +51,9 @@ interface Props {
   isThinking: boolean;
   onSimulateAppCheck: () => void;
   onTriggerWithdrawAll: () => Promise<void>;
-  onWithdrawProfitOnly: () => void;
+  onStayInvested?: () => void;
+  onWithdrawQuarter: () => void;
+  onRemindLater: () => void;
   onConfirmFullWithdraw: () => void;
   onRestoreDemo: () => void;
   onSendChat: (question: string) => Promise<void>;
@@ -66,7 +71,6 @@ export const Screen3PanicShield: React.FC<Props> = ({
   language,
   onChangeLanguage,
   totalBalance,
-  principal,
   profit,
   marketRegime,
   telemetry,
@@ -75,7 +79,9 @@ export const Screen3PanicShield: React.FC<Props> = ({
   isThinking,
   onSimulateAppCheck,
   onTriggerWithdrawAll,
-  onWithdrawProfitOnly,
+  onStayInvested,
+  onWithdrawQuarter,
+  onRemindLater,
   onConfirmFullWithdraw,
   onRestoreDemo,
   onSendChat,
@@ -85,6 +91,8 @@ export const Screen3PanicShield: React.FC<Props> = ({
   const prefersReduced = useReducedMotion();
   const [inputText, setInputText] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [showCalcInfo, setShowCalcInfo] = useState<boolean>(false);
+  const [withdrawCountdown, setWithdrawCountdown] = useState<number>(10);
   const [streamedId, setStreamedId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -96,7 +104,27 @@ export const Screen3PanicShield: React.FC<Props> = ({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, isThinking]);
 
+  // 10-second friction countdown inside the Panic-Shield withdraw modal
+  useEffect(() => {
+    if (!showInterventionModal) {
+      setWithdrawCountdown(10);
+      return;
+    }
+    setWithdrawCountdown(10);
+    const timer = window.setInterval(() => {
+      setWithdrawCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [showInterventionModal]);
+
   const anxiety = latestDecision.anxiety_score;
+  const anxietyBreakdown = computeAnxietyBreakdown(marketRegime, telemetry);
+  const withdraw25Amount = Math.round(totalBalance * 0.25);
+
+  // Estimated 5-yr opportunity loss vs 6.5% FD (assumes 9.06% p.a. blend, not guaranteed)
+  const fiveYrKoshEst = Math.round(totalBalance * Math.pow(1.0906, 5));
+  const fiveYrFdEst = Math.round(totalBalance * Math.pow(1.065, 5));
+  const estLossVsFd = Math.max(0, fiveYrKoshEst - fiveYrFdEst);
   const anxietyLevel =
     anxiety >= 65 ? 'High' : anxiety >= 40 ? 'Moderate' : 'Calm';
   const anxietyBadgeClass =
@@ -149,43 +177,72 @@ export const Screen3PanicShield: React.FC<Props> = ({
         </div>
 
         {/* Live Behavioral Anxiety Telemetry Strip */}
-        <div className="mt-3 rounded-xl bg-white/10 p-2.5 border border-white/15 flex items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${anxietyBadgeClass}`}
-              >
-                Anxiety: {anxiety}/100 ({anxietyLevel})
-              </span>
+        <div className="mt-3 rounded-xl bg-white/10 p-2.5 border border-white/15 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${anxietyBadgeClass}`}
+                >
+                  Anxiety: {anxiety}/100 ({anxietyLevel})
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowCalcInfo((v) => !v)}
+                  leftIcon={<HelpCircle className="w-4 h-4" />}
+                  className="!text-emerald-100 hover:!bg-white/15 !px-2 !text-[10px]"
+                >
+                  How is this calculated?
+                </Button>
+              </div>
+              <p className="text-[10px] text-emerald-100 mt-1 flex items-center gap-1">
+                <Eye className="h-3 w-3 text-[#10B981]" />
+                Opened {telemetry.appOpensToday}x in 10 mins •{' '}
+                {marketRegime === 'crash' ? 'Nifty Dip Active' : 'Calm Market'}
+              </p>
             </div>
-            <p className="text-[10px] text-emerald-100 mt-1 flex items-center gap-1">
-              <Eye className="h-3 w-3 text-[#10B981]" />
-              Checked app {telemetry.appOpensToday}x in 10 mins •{' '}
-              {marketRegime === 'crash' ? 'Nifty Dip Active' : 'Calm Market'}
-            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onSimulateAppCheck}
+              className="shrink-0"
+            >
+              +1 App Check
+            </Button>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onSimulateAppCheck}
-            className="shrink-0"
-          >
-            +1 App Check
-          </Button>
+
+          {showCalcInfo && (
+            <div className="rounded-xl bg-slate-950/60 border border-white/15 p-2.5 text-[10px] text-emerald-100 space-y-1">
+              <p className="font-extrabold text-white">Anxiety Score Formula (0–100):</p>
+              <p>
+                • Market dip size: <strong>+{anxietyBreakdown.marketDipWeight} pts</strong> (42 in -4% dip, 14 calm)
+              </p>
+              <p>
+                • App opens in 10 mins: <strong>+{anxietyBreakdown.appOpensWeight} pts</strong> (+9 per extra open, max 30)
+              </p>
+              <p>
+                • Exit attempts: <strong>+{anxietyBreakdown.exitAttemptsWeight} pts</strong> (+18 per withdraw tap, max 28)
+              </p>
+              <p>
+                • Time since last deposit: <strong>+{anxietyBreakdown.inactivityWeight} pts</strong> (+2/day, max 10) minus calm credit (<strong>-{anxietyBreakdown.calmDepositCredit} pts</strong>)
+              </p>
+            </div>
+          )}
         </div>
       </motion.div>
 
-      {/* Withdraw All Action Card */}
+      {/* Withdraw All Action Card (Neutral/Muted style, not bright red) */}
       <motion.div
         variants={fadeUpCardVariants}
         className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-200/80 space-y-2.5"
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-slate-500">Available Vault Value</p>
+            <p className="text-[11px] font-semibold text-slate-600">Available My Vault Value</p>
             <p className="text-lg font-extrabold text-[#0F172A] tabular-nums">
               <AnimatedRupee value={totalBalance} />{' '}
-              <span className="text-xs font-semibold text-emerald-600">
+              <span className="text-xs font-semibold text-[#047857]">
                 (Profit: <AnimatedRupee value={profit} />)
               </span>
             </p>
@@ -203,16 +260,16 @@ export const Screen3PanicShield: React.FC<Props> = ({
         </div>
 
         <Button
-          variant="danger"
+          variant="secondary"
           size="lg"
           fullWidth
           disabled={totalBalance <= 0}
-          leftIcon={<ShieldAlert className="w-4 h-4" />}
+          leftIcon={<ShieldAlert className="w-4 h-4 text-slate-600" />}
           onClick={async () => {
             setFeedbackMsg(null);
             await onTriggerWithdrawAll();
           }}
-          className="mt-4 tabular-nums"
+          className="mt-4 !bg-stone-100 hover:!bg-stone-200 !text-slate-700 !border-stone-300 tabular-nums"
         >
           Withdraw All Money (₹{Math.round(totalBalance).toLocaleString('en-IN')})
         </Button>
@@ -239,10 +296,10 @@ export const Screen3PanicShield: React.FC<Props> = ({
       >
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
-            <HeartHandshake className="h-4 w-4 text-[#10B981]" />
-            Ask Neev AI Anything
+            <HeartHandshake className="h-4 w-4 text-[#047857]" />
+            Ask Neev
           </h4>
-          <span className="text-[10px] font-semibold text-emerald-600">Zero Jargon</span>
+          <span className="text-[10px] font-semibold text-[#047857]">Zero Jargon</span>
         </div>
 
         {/* Quick Beginner Fear Prompts (staggered from left) */}
@@ -286,8 +343,8 @@ export const Screen3PanicShield: React.FC<Props> = ({
                   }`}
                 >
                   {msg.role === 'assistant' && (
-                    <span className="block text-[9px] font-extrabold text-[#10B981] uppercase mb-0.5">
-                      Neev AI Co-Pilot
+                    <span className="block text-[9px] font-extrabold text-[#047857] uppercase mb-0.5">
+                      Neev
                     </span>
                   )}
                   <StreamingText
@@ -376,9 +433,9 @@ export const Screen3PanicShield: React.FC<Props> = ({
                   </div>
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                      Neev AI Panic-Shield
+                      Neev Panic-Shield
                     </p>
-                    <h3 className="text-sm font-extrabold">Wait — Let’s Protect Your Gains</h3>
+                    <h3 className="text-sm font-extrabold">Take a Calm Pause Before Exiting</h3>
                   </div>
                 </div>
                 <Button
@@ -403,77 +460,97 @@ export const Screen3PanicShield: React.FC<Props> = ({
                   </span>
                 </div>
 
+                {/* (a) Kind AI Message in Selected Language */}
                 <p className="text-xs leading-relaxed text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-200/80">
                   {latestDecision.nudge_message}
                 </p>
 
-                {profit > 0 ? (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center">
-                    <p className="text-xs font-extrabold text-emerald-950 tabular-nums">
-                      Withdraw only your ₹{Math.round(profit).toLocaleString('en-IN')} profit, keep
-                      ₹{Math.round(principal).toLocaleString('en-IN')} growing?
-                    </p>
-                  </div>
-                ) : (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center">
-                    <p className="text-xs font-bold text-[#0F172A] tabular-nums">
-                      Your ₹{Math.round(principal).toLocaleString('en-IN')} principal is protected in{' '}
-                      {latestDecision.recommended_gold_pct}:
-                      {latestDecision.recommended_equity_pct} shield mode.
-                    </p>
-                  </div>
-                )}
+                {/* (b) Estimated Gain vs Bank FD Given Up by Leaving Now */}
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-1">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                    What leaving early may cost (assumes 9.06% p.a. vs 6.5% FD)
+                  </p>
+                  <p className="text-xs font-extrabold text-emerald-950 tabular-nums">
+                    Estimated 5-yr difference: ~₹{estLossVsFd.toLocaleString('en-IN')}
+                  </p>
+                  <p className="text-[10px] text-slate-600">
+                    Estimated, not guaranteed. Illustrative simulation for 3+ year goals, not
+                    investment advice.
+                  </p>
+                </div>
 
-                <div className="space-y-3 mt-4">
+                {/* (c) 3 Calm Choices + (d) 10s Countdown Final Withdraw */}
+                <div className="space-y-2.5 pt-1">
                   <Button
                     variant="primary"
                     size="lg"
                     fullWidth
-                    onClick={onCloseModal}
+                    onClick={() => {
+                      onStayInvested?.();
+                      onCloseModal();
+                      setFeedbackMsg(
+                        'You chose Stay invested — logged to AI Telemetry. Your shield keeps working!'
+                      );
+                    }}
                   >
-                    Keep Growing ({latestDecision.recommended_gold_pct}:
-                    {latestDecision.recommended_equity_pct} Shield)
+                    Stay invested ({latestDecision.recommended_gold_pct}:
+                    {latestDecision.recommended_equity_pct})
                   </Button>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {profit > 0 && (
-                      <Button
-                        variant="secondary"
-                        size="md"
-                        fullWidth
-                        onClick={() => {
-                          const withdrawn = Math.round(profit);
-                          onWithdrawProfitOnly();
-                          onCloseModal();
-                          setFeedbackMsg(
-                            `Smart move! ₹${withdrawn.toLocaleString(
-                              'en-IN'
-                            )} profit sent to UPI. Your ₹${Math.round(
-                              principal
-                            ).toLocaleString('en-IN')} principal stays growing!`
-                          );
-                        }}
-                        className="tabular-nums"
-                      >
-                        Withdraw Profit Only (₹{Math.round(profit).toLocaleString('en-IN')})
-                      </Button>
-                    )}
-
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <Button
-                      variant="danger"
+                      variant="secondary"
                       size="md"
                       fullWidth
                       onClick={() => {
-                        onConfirmFullWithdraw();
+                        onWithdrawQuarter();
                         onCloseModal();
                         setFeedbackMsg(
-                          'Full balance withdrawn to bank. You can restore the demo portfolio anytime.'
+                          `Withdrew only 25% (₹${withdraw25Amount.toLocaleString(
+                            'en-IN'
+                          )}) and kept 75% compounding. Choice logged!`
+                        );
+                      }}
+                      className="tabular-nums"
+                    >
+                      Withdraw only 25% (₹{withdraw25Amount.toLocaleString('en-IN')})
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      leftIcon={<Clock className="w-4 h-4" />}
+                      onClick={() => {
+                        onRemindLater();
+                        onCloseModal();
+                        setFeedbackMsg(
+                          'Paused for 24 hours — we will remind you calmly tomorrow before any withdrawal.'
                         );
                       }}
                     >
-                      Withdraw All Anyway
+                      Remind me in 24 hours
                     </Button>
                   </div>
+
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    fullWidth
+                    disabled={withdrawCountdown > 0}
+                    onClick={() => {
+                      onConfirmFullWithdraw();
+                      onCloseModal();
+                      setFeedbackMsg(
+                        'Full balance withdrawn. You can restore the demo portfolio anytime.'
+                      );
+                    }}
+                    className="!text-slate-600 hover:!bg-stone-100 tabular-nums"
+                  >
+                    {withdrawCountdown > 0
+                      ? `Withdraw anyway (wait ${withdrawCountdown}s)`
+                      : 'Withdraw anyway'}
+                  </Button>
                 </div>
               </div>
             </motion.div>

@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   BrainCircuit,
   Cpu,
-  KeyRound,
   Activity,
   ChevronDown,
   ChevronUp,
@@ -12,8 +11,9 @@ import {
   ShieldCheck,
   PanelRightClose,
   PanelRightOpen,
+  HelpCircle,
 } from 'lucide-react';
-import { NEEV_AI_SYSTEM_PROMPT } from '../ai/neevEngine';
+import { NEEV_AI_SYSTEM_PROMPT, computeAnxietyBreakdown } from '../ai/neevEngine';
 import { SkeletonShimmer } from '../motion/MotionPrimitives';
 import {
   MOTION_EASINGS,
@@ -38,8 +38,6 @@ interface Props {
   level: PortfolioLevel;
   language: Language;
   logs: AiLogEntry[];
-  geminiApiKey: string;
-  onChangeGeminiKey: (key: string) => void;
   onRefreshAiNow: () => Promise<void>;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
@@ -55,17 +53,16 @@ export const AiBrainInspector: React.FC<Props> = ({
   level,
   language,
   logs,
-  geminiApiKey,
-  onChangeGeminiKey,
   onRefreshAiNow,
   isCollapsed,
   onToggleCollapse,
   isEvaluating = false,
 }) => {
   const [showPrompt, setShowPrompt] = useState(false);
-  const [showApiConfig, setShowApiConfig] = useState(false);
+  const [showAnxietyFormula, setShowAnxietyFormula] = useState(false);
   const [payloadTab, setPayloadTab] = useState<'response' | 'request'>('response');
   const [hasEnvKey, setHasEnvKey] = useState(false);
+  const anxietyBreakdown = computeAnxietyBreakdown(marketRegime, telemetry);
 
   useEffect(() => {
     fetch('/api/env-status')
@@ -117,7 +114,7 @@ export const AiBrainInspector: React.FC<Props> = ({
             <BrainCircuit className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-extrabold text-[#0F172A]">Neev AI Engine Telemetry</p>
+            <p className="text-xs font-extrabold text-[#0F172A]">Neev Telemetry</p>
             <p className="text-[11px] text-slate-500 tabular-nums">
               Anxiety: {decision.anxiety_score}/100 • Split: {goldPct}:{equityPct}
             </p>
@@ -151,11 +148,11 @@ export const AiBrainInspector: React.FC<Props> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-extrabold tracking-tight text-white">
-                Neev AI Engine Telemetry
+                Neev Telemetry
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                LIVE
+                {hasEnvKey ? 'SERVER AI READY' : 'LIVE'}
               </span>
             </div>
             <p className="text-[11px] text-emerald-100/80">
@@ -166,13 +163,12 @@ export const AiBrainInspector: React.FC<Props> = ({
 
         <div className="flex items-center gap-2">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            onClick={() => setShowApiConfig((v) => !v)}
-            leftIcon={<KeyRound className="h-4 w-4 text-[#10B981]" />}
-            className="!bg-white/10 hover:!bg-white/20 !border !border-white/20 !text-emerald-100 shrink-0"
+            onClick={onRefreshAiNow}
+            className="shrink-0"
           >
-            {geminiApiKey.trim() ? 'Gemini Live ON' : 'Gemini Hook'}
+            Run AI
           </Button>
 
           <Button
@@ -189,81 +185,60 @@ export const AiBrainInspector: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Optional Live Gemini API Hook Drawer */}
-      <AnimatePresence>
-        {showApiConfig && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="bg-[#F6F5F0] px-5 py-3 border-b border-slate-200 space-y-2"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#0F172A] flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
-                Backend /api/neev-ai Hook (Gemini 2.5 Flash)
-                {hasEnvKey && (
-                  <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[9px] font-extrabold">
-                    .env Key Loaded ✓
-                  </span>
-                )}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowPrompt((v) => !v)}
-                rightIcon={
-                  showPrompt ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )
-                }
-              >
-                {showPrompt ? 'Hide' : 'View'} System Prompt
-              </Button>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={geminiApiKey}
-                onChange={(e) => onChangeGeminiKey(e.target.value)}
-                placeholder={
-                  hasEnvKey
-                    ? 'Using GEMINI_API_KEY from .env (or override here)'
-                    : 'Paste key here or set GEMINI_API_KEY in .env'
-                }
-                className="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#10B981] focus:outline-none"
-              />
-              <Button variant="primary" size="sm" onClick={onRefreshAiNow} className="shrink-0">
-                Run AI
-              </Button>
-            </div>
-
-            {showPrompt && (
-              <pre className="rounded-xl bg-slate-900 border border-slate-800 p-3 text-[10px] text-slate-200 whitespace-pre-wrap max-h-36 overflow-y-auto inspector-scroll">
-                {NEEV_AI_SYSTEM_PROMPT}
-              </pre>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Server Route Info Strip (Zero API keys stored in frontend) */}
+      <div className="bg-[#F6F5F0] px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-[#0F172A] flex items-center gap-1.5">
+          <Sparkles className="h-3.5 w-3.5 text-[#047857]" />
+          Server Route /api/neev-ai (.env managed)
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowPrompt((v) => !v)}
+          rightIcon={
+            showPrompt ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )
+          }
+        >
+          {showPrompt ? 'Hide' : 'View'} System Prompt
+        </Button>
+      </div>
+      {showPrompt && (
+        <div className="px-5 py-2.5 bg-[#F6F5F0] border-b border-slate-200">
+          <pre className="rounded-xl bg-slate-900 border border-slate-800 p-3 text-[10px] text-slate-200 whitespace-pre-wrap max-h-36 overflow-y-auto inspector-scroll">
+            {NEEV_AI_SYSTEM_PROMPT}
+          </pre>
+        </div>
+      )}
 
       {/* Main Inspector Body */}
       <div className="p-5 space-y-4 overflow-y-auto inspector-scroll flex-1">
         {/* Top Metrics Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 tabular-nums">
           <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Anxiety Score
-            </p>
+            <div className="flex items-center justify-between gap-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                Anxiety Score
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label="How is Anxiety Score calculated?"
+                onClick={() => setShowAnxietyFormula((v) => !v)}
+                className="!min-h-[28px] !h-7 !w-7 !p-0 text-slate-600"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+            </div>
             <div className="flex items-baseline gap-1 mt-1">
               <span className={`text-2xl font-extrabold ${anxietyColor}`}>
                 {decision.anxiety_score}
               </span>
-              <span className="text-[11px] text-slate-400">/ 100</span>
+              <span className="text-[11px] text-slate-600">/ 100</span>
             </div>
             <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
               <motion.div
@@ -274,6 +249,15 @@ export const AiBrainInspector: React.FC<Props> = ({
                 className={`h-full w-full rounded-full ${anxietyBarColor}`}
               />
             </div>
+            {showAnxietyFormula && (
+              <p className="text-[10px] text-slate-700 mt-2 leading-snug">
+                Dip (+{anxietyBreakdown.marketDipWeight}) + opens/10m (+
+                {anxietyBreakdown.appOpensWeight}) + exit taps (+
+                {anxietyBreakdown.exitAttemptsWeight}) + inactivity (+
+                {anxietyBreakdown.inactivityWeight}) − calm streak (−
+                {anxietyBreakdown.calmDepositCredit}).
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl bg-[#F6F5F0] border border-slate-200/80 p-3">
